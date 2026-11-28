@@ -74,6 +74,8 @@ rm -r "$EZ/locks/<backend-host>"
 
 If `mkdir` fails, another session holds it. Read `owner`, tell the user, and wait or ask.
 
+When several sessions share one stack, hold the lock for one batch, not for the whole stage. If another session asks for it while your helpers still have flows to record, hand it over between takes: wait until you can create your own media folder's `.recording.lock` (the current take has ended), keep holding it so `withlock.sh` pauses your helpers, remove the stack lock, and take the stack lock back only after the waiting session has held it and removed it. A script that polls `owner` does this without anyone watching; `touch` your `.recording.lock` while you wait, because `withlock.sh` clears one older than 30 minutes. Tell your helpers that the pause is expected, so they do not remove a lock or change data on the stack meanwhile. On 29 November 2026 three sessions shared one stack this way, and a session that grabbed the lock the moment it was free would have pushed another session's queued recordings back by half an hour.
+
 ## Set up the recording kit
 
 Copy the kit into the session and install Playwright at the version the product uses, so the two agree on browser builds:
