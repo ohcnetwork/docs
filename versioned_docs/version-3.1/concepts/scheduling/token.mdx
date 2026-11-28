@@ -20,7 +20,7 @@ Staff generate a token for a patient's appointment. If your deployment has turne
 | Token Category | The category of the token. This is required. |
 | Service Point | The service point that the token is called to, is served at, or was served at. A token with the label Waiting has no service point. |
 | Status | The state of the token. Every new token starts as Created. |
-| Note | Free text about the token. This is optional. |
+| Note | Free text about the token. This is optional. Care saves the note, but no screen in Care shows it. |
 | Appointment | The appointment that the token was generated for, if the token came from an appointment. |
 | Encounter | The encounter of the token's appointment, after staff create an encounter from that appointment. |
 
@@ -36,6 +36,8 @@ Care also creates a queue on its own when a new token needs one:
 - For a token from an appointment, Care uses a queue that Care generates for the appointment's resource and date, and creates that queue if it does not exist yet. Staff cannot choose the queue, so these tokens never go to a queue that staff create.
 
 The queue list shows a queue named "System Generated" with the name **Primary Queue**. The queue board does not show the name of a queue that Care generated, only its date.
+
+A token stays in the queue and the category that it was created with. Staff can move a token between the service points of its resource, but Care cannot move a token to another practitioner, location, healthcare service, queue or category. To change one of these, cancel the token and give the patient a new token. An appointment keeps its cancelled token, so the new token comes from the patient's page, if your deployment has turned that on, or from a new appointment.
 
 ### Service points
 
@@ -71,7 +73,7 @@ Care gives each new token its number, and staff do not choose it. Care counts th
 
 Staff generate a token for an appointment with **Generate Token** on the appointment page. An appointment can have only one token, even after that token is cancelled: the appointment page keeps showing the token, and Care does not offer **Generate Token** again. Care does not offer **Generate Token** when the appointment has the status Cancelled, Entered in Error, Rescheduled, No Show or Fulfilled.
 
-The token is for the appointment's patient, and its queue date is the date of the appointment's slot. Its category must be a category of the appointment's resource type. Cancelling or rescheduling the appointment does not change its token. The appointments list shows the token number of each appointment that has a token, also after the token is cancelled.
+The token is for the appointment's patient, and its queue date is the date of the appointment's slot. Its category must be a category of the appointment's resource type. Cancelling or rescheduling the appointment does not change its token. The token stays in its queue, and if it is not served yet, **Serve Next Patient** can still call it. Rescheduling books a new appointment, which has no token. To take the old token out of the queue, cancel it on the queue board, or with **Cancel Token** on the page of the cancelled or rescheduled appointment, which still shows the token card. The appointments list shows the token number of each appointment that has a token, also after the token is cancelled.
 
 On the queue board, each token card has an **Encounter** button. If the token's appointment has an encounter, the button opens the **Updates** tab of that encounter. If the appointment has no encounter yet, Care opens the appointment with the **Start Consultation** form. For a token without an appointment, Care opens the patient's page with the **Create Encounter** form.
 
