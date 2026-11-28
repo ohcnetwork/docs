@@ -336,7 +336,7 @@ The Care frontend makes only three kinds of report write.
 | Action in the Care frontend | Request | Content |
 | --- | --- | --- |
 | **Create Report** | `POST .../diagnostic_report/` | `status` `preliminary`, the category Laboratory (`LAB`), the service request, and the chosen report type as `code` when the activity definition has `diagnostic_report_codes` |
-| **Save Results** | `POST /api/v1/batch_requests/` that holds `upsert_observations` (when results changed) and a `PUT` on the report | The `PUT` resends the stored `status`, `category`, `code` and `note` with the edited conclusion |
+| **Save Results** | `POST /api/v1/batch_requests/` that holds `upsert_observations` (when a result has a value or a saved result is removed) and a `PUT` on the report | `upsert_observations` resends every result that has a value, also results saved before, each with `effective_datetime` set to the time of the save. The `PUT` resends the stored `status`, `category`, `code` and `note` with the edited conclusion |
 | **Approve Results**, then **Approve** | `PUT .../diagnostic_report/{external_id}/` | `status` `final` and the conclusion shown in the review card |
 
 - A batch request runs all its calls in one transaction. If one call fails, Care rolls all of them back.
