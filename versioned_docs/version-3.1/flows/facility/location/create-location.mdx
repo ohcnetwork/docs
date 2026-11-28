@@ -6,74 +6,118 @@ sidebar_position: 1
 
 ## Overview
 
-This flow describes how to add a new [location](../../../concepts/facility/location.mdx) to a facility in Care.
+This flow describes how to add a [location](../../../concepts/facility/location.mdx) to a facility in Care, from Settings. You can create a top-level location, such as a building, or a location inside another location, such as a ward inside a building.
+
+To add beds, use the same sheet with the Location Form **Bed**. See [Add beds to a location](./add-beds.mdx).
 
 ## Pre-requisites
 
-- You are a member of the facility.
-- If you create a Bed, select a parent location first. Care does not create a Bed without a parent location.
+- You can open the facility in Care. You hold a role in the facility, or you belong to a government organization that covers the facility.
+- If you create a location inside another location, that location is not a bed. A bed cannot hold other locations.
+- If you create a location inside another location, the new location stays within your deployment's depth limit. By default, a top-level location can have 10 levels of locations below it.
+- The facility has fewer locations than your deployment's limit. By default, a facility can have 1000 locations. Deleted locations do not count.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create/Update Facility Locations | Lets you create a location under an existing location and update locations. |
+| Can Create Facility Organizations | Lets you create a top-level location, which has no parent location. You need it in the facility's root department, Administration. By default, only the Facility Admin role holds it. |
+| Can Create/Update Facility Locations | Lets you create a location inside another location. You need it on the parent location. By default, the Facility Admin and Staff roles hold it. |
+| Can List Facility Locations | Lets you see the locations and open the parent location. You need it on the parent location, only to open its page. Care does not check it when it saves the new location. By default, the Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin roles hold it. |
 
-Note: To create a top-level location, which has no parent location, you need a different permission. That permission covers the management of the facility's departments.
+What you need depends on where you create the location:
+
+- To create a top-level location: Can Create Facility Organizations in the facility's root department, Administration.
+- To create a location inside another location: Can List Facility Locations and Can Create/Update Facility Locations on the parent location.
+
+You hold a permission on a location when a role in one of these places gives it to you:
+
+- A department linked to the location, or to a location that holds the location.
+- A parent department of such a department.
+- The facility's root department, Administration. A role there reaches every location of the facility.
+
+Care gives the Facility Admin role in the root department to the person who creates the facility. By default, that role has every permission in this flow.
+
+By default, the Staff role can create a location inside another location, but it cannot create a top-level location.
 
 ## Steps
 
-### 1. Open the locations settings
+### 1. Open the Locations page
 
-1. Open the facility.
-2. Select **Settings**.
-3. Select **Locations**.
+Open the facility.
 
-### 2. Start a new location
+In the facility sidebar, select **Settings**.
 
-Select **Add Location**.
+In the settings sidebar, under **Facility**, select **Locations**.
 
-### 3. Choose the location form
+Care shows the **Locations** page. With no location open, the page lists the top-level locations of the facility.
 
-Choose the Location Form. The Location Form is the type of place, for example Building, Ward, Room, or Bed.
+### 2. Open the Add Location sheet
 
-Note: You cannot change the Location Form after you create the location.
+To create a top-level location, keep no location open. Select **Add Location** beside the search box.
 
-### 4. Create multiple beds (optional)
+To create a location inside another location, open that location first. Select it in the location tree, or select its row in the list.
 
-This step applies only if you choose Bed and select a parent location.
+Then select **Add Location** beside the search box.
 
-1. Turn on **Create Multiple Beds**.
-2. Choose how many beds to create. The count is from 2 to 15.
-3. Keep the default names. Care names each bed with the parent location's name and a number.
-4. To set each name yourself, turn on **Customize Names**. Then enter a name for each bed.
+Care opens the **Add Location** sheet, with the text **Create a Location such as Rooms/Beds**.
 
-### 5. Enter the location details
+Care creates the new location inside the open location. If no location is open, Care creates a top-level location. The sheet has no field for the parent location.
+
+Note: The page of a bed has no **Add Location** button.
+
+### 3. Enter the location details
+
+Fill in the fields.
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the location. This field is mandatory. |
-| Description | More information about the location. This field is optional. |
-| Status | The status of the location. The default value is Active. |
-| Operational Status | The operational status of the location. The default value is Unoccupied. |
+| **Location Form** | The type of place. Select **Site**, **Building**, **Wing**, **Ward**, **Level**, **Corridor**, **Room**, **Bed**, **Vehicle**, **House**, **Cabinet**, **Road**, **Area**, **Jurisdiction** or **Virtual**. The default is **Room**. You cannot change it after you create the location. |
+| **Name** | The name of the location. This field is required. If you leave it empty, Care shows **This field is required**. Two locations can have the same name. |
+| **Description** | More information about the location. This field is optional. |
+| **Status** | Select **Active**, **Inactive** or **Unknown**. The default is **Active**. |
+| **Operational Status** | Select **Closed**, **Housekeeping**, **Isolated**, **Contaminated**, **Occupied** or **Unoccupied**. The default is **Unoccupied**. |
+| **Inventory Usage** | Which pharmacy and inventory pages the location has. Select **None**, **Store**, **Supplier**, **Consumption** or **Adjustment**. The default is **None**. |
 
-### 6. Save the location
+The **Inventory Usage** value changes the sidebar of the location's own pages:
 
-Select **Add Location**.
+- **None**: The sidebar does not show **Pharmacy** and **Inventory**. If you open one of these pages at the location, except **To Receive**, Care shows **Inventory and pharmacy aren't available here**.
+- **Store**: The sidebar shows **Pharmacy** and **Inventory**. Under **Inventory**, it also shows **External Supply**, with **Purchase Orders** and **Purchase Deliveries**.
+- **Supplier**, **Consumption** or **Adjustment**: The sidebar shows **Pharmacy** and **Inventory**, but not **External Supply**.
+
+To open the location's own pages, see [Open a location's overview](./open-a-location-overview.mdx).
+
+If you select **Bed**, Care shows the options to create several beds at once. See [Add beds to a location](./add-beds.mdx).
+
+If no location is open and you select **Bed**, Care shows **Beds can only be created under a parent location**. Care keeps the previous choice.
+
+### 4. Create the location
+
+Select **Create**.
+
+**Create** stays disabled until the form is valid. For example, the **Name** field must have a value.
 
 ## Expected Outcome
 
-- Care creates the location in the facility.
-- If you create multiple beds, Care creates each bed under the parent location.
+- Care shows the message **Location Created**.
+- Care adds the new location at the end of the list of locations at the same level.
+- The **Add Location** sheet has no fields for departments and tags. To add them, open the **Edit Location** sheet of the new location. See [Edit a location](./edit-location.mdx).
+- You cannot move the location to another parent location later. To change its position among the locations at the same level, see [Reorder locations](./reorder-locations.mdx).
 
 ## Related
 
 Concepts:
 
 - [Locations](../../../concepts/facility/location.mdx)
+- [Department](../../../concepts/facility/department.mdx)
 
 Flows:
 
+- [Add beds to a location](./add-beds.mdx)
 - [View locations](./view-locations.mdx)
 - [Edit a location](./edit-location.mdx)
+- [Manage a location's tags](./manage-location-tags.mdx)
+- [Manage a location's organizations](./manage-location-organizations.mdx)
+- [Reorder locations](./reorder-locations.mdx)
+- [Open a location's overview](./open-a-location-overview.mdx)

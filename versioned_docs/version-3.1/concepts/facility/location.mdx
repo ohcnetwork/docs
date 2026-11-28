@@ -6,26 +6,31 @@ sidebar_position: 4
 
 ## Definition
 
-A **[location](https://build.fhir.org/location.html)** in Care is a physical place inside a facility. A location can be a building, a ward, a room, or a bed. Locations sit inside one another and form a hierarchy. For example, a building contains wards, a ward contains rooms, and a room contains beds.
+A [location](https://build.fhir.org/location.html) in Care is a place in a facility, such as a building, a ward, a room or a bed. Locations sit inside one another and form a hierarchy. For example, a building can hold wards, a ward can hold rooms, and a room can hold beds.
+
+Patients are assigned to beds from their encounter. A location can also have its own pharmacy and inventory pages, and staff can fill in forms about a location.
+
+You create and change locations in the facility's **Settings**, on the **Locations** page.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the location. You must enter a name. |
-| Description | A description of the location. This is optional. |
-| Location Form | The type of place that the location represents. You must choose a Location Form when you create the location. You cannot change it later. |
-| Status | The state of the location. You must choose a status. |
-| Operational Status | The current use of the location. You must choose an operational status. |
-| Parent location | The location that this location sits under in the hierarchy. You set the parent location when you create the location. |
-| Order among siblings | The position of the location among the locations under the same parent location. |
-| Organizations | The facility departments that you link to the location. |
-| Availability | Whether the location is Available or Reserved. |
-| Current Encounter | The encounter of the patient who uses this location now. |
+| Name | The name of the location. You must enter a name. Two locations can have the same name. |
+| Description | A description of the location. The description is optional. |
+| Location Form | The type of place, such as a building, a ward, a room or a bed. You choose the Location Form when you create the location. The **Edit Location** sheet names it below the title, but has no field to change it. |
+| Status | Whether the location is Active, Inactive or Unknown. A new location is Active by default. |
+| Operational Status | The operational state of the location, such as Unoccupied, Occupied or Housekeeping. A new location is Unoccupied by default. |
+| Inventory Usage | Whether the location has its own pharmacy and inventory pages. A new location has the value None by default. |
+| Parent location | The location that holds this location. A location without a parent location is a top-level location. You cannot change the parent location after you create the location. |
+| Order among siblings | The position of the location among the locations with the same parent location. Care adds a new location at the end. |
+| Departments | The facility departments linked to the location. They decide which members can see and manage the location. |
+| Tags | Tags that you add to the location. You choose from the active location tags of this facility and the location tags that every facility can use. |
+| Current Encounter | For a bed, the encounter of the patient who is on the bed now. Care sets it when the bed is assigned to the encounter now. A bed that is only scheduled for later or reserved has no current encounter. |
 
 ### Location Form
 
-The Location Form tells Care what type of place the location is. Choose one of these forms:
+The Location Form says what type of place the location is. A new location has the Location Form Room by default. The options are:
 
 - Site
 - Building
@@ -43,57 +48,133 @@ The Location Form tells Care what type of place the location is. Choose one of t
 - Jurisdiction
 - Virtual
 
+A location with the Location Form Bed is a bed. Patients can be assigned only to beds. When you add beds, you can create up to 15 beds at once. See [Add beds to a location](../../flows/facility/location/add-beds.mdx).
+
+Care shows the Location Form in the **Type** column of the list of sub-locations, and on the location's own page.
+
 ### Parent location and hierarchy
 
-A location with no parent location is a top-level location for the facility. Only some Location Forms can hold child locations. A Ward can hold child locations. A Bed cannot hold child locations.
+A location without a parent location is a top-level location of the facility. To create a location inside another location, you add it from that location's page in Settings. The **Add Location** sheet has no field for the parent location.
 
-Note: You must choose a parent location before you create a Bed.
+Any location that is not a bed can hold other locations. A bed cannot hold other locations, and a bed's page has no **Add Location** button.
 
-Note: Your deployment sets the limit for the depth of the hierarchy. Your deployment also sets the limit for the total number of locations in one facility.
+You can create a bed only inside another location. At the top level of the facility, Care does not accept Bed as the Location Form. It shows **Beds can only be created under a parent location**.
 
-You can change the order of the locations under the same parent location. See [Reorder locations](../../flows/facility/location/reorder-locations.mdx).
+Your deployment sets two limits: how many levels of locations a top-level location can have below it, and how many locations a facility can have. By default, a top-level location can have 10 levels below it, and a facility can have 1000 locations. Deleted locations do not count toward the limit.
 
-### Organizations
+You cannot move a location to another parent location after you create it.
 
-Organizations are the facility departments that you link to the location. The linked departments control which members can access the location. See [Manage a location's organizations](../../flows/facility/location/manage-location-organizations.mdx).
+Locations with the same parent location appear in a set order, and Care adds a new location at the end. You can move a location up or down among them. See [Reorder locations](../../flows/facility/location/reorder-locations.mdx).
 
-### Availability
+On a location's page in Settings, the locations inside it are listed in two groups, **Sub-locations** and **Beds**. The location tree shows locations only, without beds.
 
-Care sets the availability of the location. The location is Reserved when a patient is assigned to it. In all other cases the location is Available. You cannot set the availability yourself.
+Care offers to delete a location only when it holds no other locations and no patient is on it. See [Delete a location](../../flows/facility/location/delete-location.mdx).
+
+### Departments
+
+Departments are facility organizations that you link to a location. The location's page lists them under **Departments**, and you link or unlink them with **Manage Organizations** in the **Edit Location** sheet. See [Manage a location's organizations](../../flows/facility/location/manage-location-organizations.mdx).
+
+The **Add Location** sheet does not link departments, so a new location has no departments until you add them.
+
+The linked departments decide which members can see and manage the location. You hold a permission on a location when a role in one of these places gives it to you:
+
+- A department linked to the location, or to a location that holds the location.
+- A parent department of such a department.
+- The facility's root department, Administration. A role there reaches every location of the facility.
+
+A department linked to a building reaches the wards, rooms and beds inside it.
+
+A role in any other department gives no access to the location.
+
+### Inventory Usage
+
+Inventory Usage decides which of the location's own pages are available. A new location has the value None by default. You can change the value later in the **Edit Location** sheet, also back to None.
+
+- None: the location sidebar does not show **Pharmacy** and **Inventory**. If you open one of their pages from a link, most of them show **Inventory and pharmacy aren't available here**.
+- Store: the location sidebar shows **Pharmacy** and **Inventory**. **Inventory** also has **External Supply**, with **Purchase Orders** and **Purchase Deliveries**.
+- Supplier, Consumption or Adjustment: the location sidebar shows **Pharmacy** and **Inventory**.
+
+Only Store turns on **External Supply**. If you open an **External Supply** page at a location with any other value, Care shows **External supply isn't available here**.
+
+### Beds and the bed board
+
+A bed is a location with the Location Form Bed. Patients are assigned to beds from their encounter. See [Assign an encounter location](../../flows/clinical/encounter/assign-encounter-location.mdx).
+
+A patient is on a bed when the bed is assigned to the patient's encounter now. A bed that is only scheduled for later or reserved does not hold a patient yet.
+
+The bed board shows the beds of a location and the patient on each bed. You open it with **Search by Location** in the facility sidebar, or with **Beds** in a location's sidebar. With **Search by Location**, the board starts from the locations linked to your departments and shows only those that hold beds or lead to beds.
+
+The bed board shows each bed in one of four states. Care works out the state from whether a patient is on the bed, the bed's Status and its Operational Status:
+
+- **Occupied**: a patient is on the bed, whatever the bed's Status and Operational Status are. The tile shows the patient and links to the encounter.
+- **Reserved**: no patient is on the bed, the bed is Active, and its Operational Status is Occupied. A bed is in this state when it is scheduled for later or reserved from an encounter. It is also in this state when someone sets it to Occupied in Settings.
+- **Free**: no patient is on the bed, the bed is Active, and its Operational Status is Unoccupied. The tile shows **Ready for admission**.
+- **Unavailable**: no patient is on the bed, and the bed is not Active, or its Operational Status is Closed, Housekeeping, Isolated or Contaminated. The tile shows the reason.
+
+The bed board cannot assign or move a patient, and it cannot change the status of a bed. See [View the bed board](../../flows/facility/location/view-the-bed-board.mdx).
+
+When staff end or cancel a bed from the encounter, Care sets the bed back to Unoccupied. When the patient's encounter is completed, Care takes the patient off the bed. A bed of that encounter that is still Occupied goes back to Unoccupied.
+
+### Location overview and forms
+
+Each location has its own pages, with a location sidebar that includes **Overview**, **Beds** and **Responses** and, depending on Inventory Usage, **Pharmacy** and **Inventory**. See [Open a location's overview](../../flows/facility/location/open-a-location-overview.mdx).
+
+Staff can submit forms about a location from its **Overview**, and see the submitted forms on its **Responses** page. See [Location, device and facility forms](./facility-forms.mdx).
 
 ## Status
 
 | Status | Description |
 | --- | --- |
-| Active | The facility uses the location. |
-| Inactive | The facility does not use the location. |
-| Unknown | The state of the location is not known. |
+| Active | The default for a new location. In Settings, Care shows no status badge for an Active location. On the bed board, an Active bed with no patient takes its state from its Operational Status. |
+| Inactive | In Settings, Care shows an Inactive badge next to the location's name. On the bed board, a bed with this status is Unavailable, unless a patient is on it. |
+| Unknown | In Settings, Care shows an Unknown badge next to the location's name. On the bed board, a bed with this status is Unavailable, unless a patient is on it. |
 
 ## Operational Status
 
+In Settings, each bed tile shows the bed's Operational Status when the bed is Active. On the bed board, it decides the state of an Active bed with no patient on it.
+
 | Operational Status | Description |
 | --- | --- |
-| Closed | The location is closed for use. |
-| Housekeeping | Housekeeping staff prepare the location. |
-| Occupied | A patient uses the location. |
-| Unoccupied | No patient uses the location. |
-| Isolated | The location is under isolation. |
-| Contaminated | The location is contaminated. |
+| Closed | An Active bed with this status and no patient is Unavailable on the bed board, with Closed as the reason. |
+| Housekeeping | An Active bed with this status and no patient is Unavailable on the bed board, with Housekeeping as the reason. |
+| Isolated | An Active bed with this status and no patient is Unavailable on the bed board, with Isolated as the reason. |
+| Contaminated | An Active bed with this status and no patient is Unavailable on the bed board, with Contaminated as the reason. |
+| Occupied | Care sets a bed to Occupied when the bed is assigned from an encounter. An Active bed with this status and no patient is Reserved on the bed board. |
+| Unoccupied | The default for a new location. An Active bed with this status and no patient is Free on the bed board. Care sets a bed back to Unoccupied when the bed is ended or cancelled from the encounter, or when the encounter is completed. |
 
 ## Permissions
 
 | Permission | What it allows |
 | --- | --- |
-| Can List Facility Locations | View locations. |
-| Can Create/Update Facility Locations | Create, edit, reorder, and delete locations. |
+| Can List Facility Locations | See the facility's locations, open them, and use the bed board. On a bed, this includes the patient who is on it. Without it, you do not see a location, even if you hold the other permissions below. By default, the Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin roles hold it. |
+| Can Create/Update Facility Locations | Create a location inside another location, and edit, reorder, tag and delete a location. By default, the Facility Admin and Staff roles hold it. |
+| Can Apply Tag Config to Resources | Add a tag to a location or remove it, together with Can Create/Update Facility Locations on the location. Care checks it for each tag. If a department or a government organization manages the tag, you need it there or in a parent of it. Otherwise, a role in any department of the facility is enough. By default, the Facility Admin, Staff, Doctor, Nurse and Pharmacist roles hold it. |
+| Can Create Facility Organizations | Create a top-level location. You need it in the facility's root department, Administration. By default, only the Facility Admin role holds it. |
+| Can Manage Facility Organizations | Link a department to a location or unlink it, together with Can Create/Update Facility Locations on the location. You need it in that department, in a parent department, or in the facility's root department. By default, the Facility Admin and Administrator roles hold it. |
+| Can Read Tag Config | See the tags in the tag picker, where you add and remove the tags of a location. You need it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Pharmacist and Volunteer roles hold it. |
+| Can View Facility Organizations | See the departments in the **Select Department** picker of **Manage Organizations**, where you choose the departments to link. You need it in any department of the facility. By default, the Facility Admin, Staff, Doctor, Nurse, Administrator and Volunteer roles hold it. |
 
-Note: To manage the organizations of a location, you also need permission to manage the facility department that you link or unlink.
+To edit, reorder or delete a location, you need Can List Facility Locations and Can Create/Update Facility Locations on the location. To change its tags or departments, you also need the tag or department permission in the table. To create a location inside another location, you need Can Create/Update Facility Locations on the parent location. The places that give you a permission on a location are listed under [Departments](#departments).
+
+The person who creates a facility gets the Facility Admin role in the root department. By default, that role holds every permission in this table.
+
+**Search by Location** is the entry to the bed board in the facility sidebar. It appears only for users who hold Can list encounters, Can Create encounter or Can update bookings on Object. The role can be in the facility's root department or in any other department of the facility. By default, the Doctor, Nurse, Staff and Facility Admin roles hold at least one of them.
+
+The permissions for forms about a location are described in [Location, device and facility forms](./facility-forms.mdx).
 
 ## Related
 
 - Flow: [Create a location](../../flows/facility/location/create-location.mdx)
+- Flow: [Add beds to a location](../../flows/facility/location/add-beds.mdx)
 - Flow: [View locations](../../flows/facility/location/view-locations.mdx)
 - Flow: [Edit a location](../../flows/facility/location/edit-location.mdx)
+- Flow: [Manage a location's tags](../../flows/facility/location/manage-location-tags.mdx)
+- Flow: [Manage a location's organizations](../../flows/facility/location/manage-location-organizations.mdx)
 - Flow: [Reorder locations](../../flows/facility/location/reorder-locations.mdx)
 - Flow: [Delete a location](../../flows/facility/location/delete-location.mdx)
-- Flow: [Manage a location's organizations](../../flows/facility/location/manage-location-organizations.mdx)
+- Flow: [Open a location's overview](../../flows/facility/location/open-a-location-overview.mdx)
+- Flow: [View the bed board](../../flows/facility/location/view-the-bed-board.mdx)
+- Concept: [Location, device and facility forms](./facility-forms.mdx)
+- Concept: [Department](./department.mdx)
+- Concept: [Encounter](../clinical/encounter.mdx)
+- Reference: [Location](../../references/facility/location.mdx)
