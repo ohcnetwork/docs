@@ -1,63 +1,112 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Cancel a service request
 
 ## Overview
 
-This flow describes how to cancel a [service request](../../../concepts/clinical/service-request.mdx) that the care team no longer needs.
+<video src="/media/clinical/service-request/cancel-a-service-request.mp4" poster="/media/clinical/service-request/cancel-a-service-request.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/service-request/cancel-a-service-request.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to cancel a [service request](../../../concepts/clinical/service-request.mdx) with **Mark as entered in error** or **Mark as revoked**.
+
+When you cancel a request, Care also sets every [charge item](../../../concepts/billing/charge-item.mdx) linked to it to Aborted. Care does not ask you to confirm, and you cannot undo the cancel.
 
 ## Pre-requisites
 
-- You raised a service request for the patient, or another user raised it, and you can open its detail page.
-- The service request is not complete and not already cancelled.
+- The service request is not Completed, Revoked or Entered in Error.
+- If a charge item of the request is on an [invoice](../../../concepts/billing/invoice.mdx), that invoice is in Draft.
 - You have the permissions listed below.
+
+The encounter of the request can be active or closed. Care does not check the status of the encounter when you cancel the request.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Write Service Request on Facility | Cancel a service request at the facility. Facility Admin, Admin, Doctor, and Nurse hold this permission. |
+| Can Write Service Request on Facility | Cancel the request with **Mark as entered in error** or **Mark as revoked**. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Doctor and Nurse roles hold this permission. |
+| Can Read Service Request | Open the service request page. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Read Activity Definition | Load the activity definition of the request, which the page needs. Without it, the page shows only "Error loading service request or activity definition details." You must hold it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
+
+The encounter's departments are the departments of the encounter, their parent departments, the facility's Administration department, and the departments of the patient's current location in the encounter.
+
+The request's locations are the locations of its activity definition and of the activity definition's healthcare service.
+
+A location's departments are the departments of the location, their parent departments, the departments of its parent location, and the facility's Administration department.
+
+By default, the Administrator, Staff, Volunteer and Pharmacist roles cannot cancel a service request. A Pharmacist also cannot open the service request page, because the role does not hold "Can Read Activity Definition".
+
+These are the default roles. Your installation can also have other roles with their own permissions.
+
+To reach the page from an encounter or from a location, you also need the permissions in [View service requests](./view-service-requests.mdx) or [Find service requests for a location](./find-service-requests-for-a-location.mdx).
 
 ## Steps
 
 ### 1. Open the service request
 
-Open the detail page of the service request that you want to cancel.
+Open the service request page in one of these ways:
 
-### 2. Open the actions menu
+- From the encounter: open the **Service Requests** tab, and select **See Details** on the request. See [View service requests](./view-service-requests.mdx).
+- From a location: open the **Service Requests** page of the location, and select **See Details** on the request. See [Find service requests for a location](./find-service-requests-for-a-location.mdx).
 
-Select the actions menu at the top of the detail page. Care shows the two cancel actions.
+The request shows on the **Service Requests** page of each of its locations.
 
-### 3. Select the end state
+Note: If the encounter is Completed, Cancelled, Discontinued or Entered in error, its **Service Requests** tab shows no **See Details**. Open the request from the **Service Requests** page of one of its locations. You can do this only if you hold "Can Read Service Request" in a department of that location.
+
+![The See Details button outlined in the encounter's list of service requests](/media/clinical/service-request/cancel-a-service-request-1.png)
+
+### 2. Open More Actions
+
+Select the ⋮ button (**More Actions**).
+
+Care shows **More Actions** unless the request is Completed or Revoked.
+
+Note: Care also shows **More Actions** on a request that is Entered in Error. That request is already cancelled, so Care refuses both actions with "Service request is already in a cancelled state". The status stays Entered in Error.
+
+![The More Actions button outlined at the top right of the service request page](/media/clinical/service-request/cancel-a-service-request-2.png)
+
+### 3. Select how to cancel the request
 
 Select one of the two actions.
 
-| Action | What it means |
+| Action | Status of the request after the cancel |
 | --- | --- |
-| Mark as revoked | The care team called off the request. Care sets the status to Revoked. |
-| Mark as entered in error | The care team created the request by mistake. Care sets the status to Entered in Error. |
+| **Mark as entered in error** | Entered in Error |
+| **Mark as revoked** | Revoked |
 
-Note: Care cancels the service request at once. Care does not ask you to confirm.
+Care cancels the request at once. Care does not ask you to confirm.
 
-Note: If the service request is complete or already cancelled, Care blocks the cancellation.
+Note: If a charge item is on an invoice that is not in Draft, Care does not cancel the request. Care says "Cannot cancel charge item in a non-draft invoice". The request and all its charge items stay as they were.
+
+![Mark as revoked outlined in the More Actions menu, below Mark as entered in error](/media/clinical/service-request/cancel-a-service-request-3.png)
+
+![The Revoked status badge outlined, and the message Service request cancelled](/media/clinical/service-request/cancel-a-service-request-4.png)
 
 ## Expected Outcome
 
-- Care sets the service request to Revoked or to Entered in Error.
-- The service request becomes read-only. You can no longer change it.
-- If the service request has a linked billing charge, Care sets that charge to Aborted. Care also removes the charge from the draft invoice.
-- If the linked invoice is not a draft, Care blocks the cancellation.
+- Care shows "Service request cancelled".
+- The status of the request is Entered in Error or Revoked.
+- Care sets every charge item of the request to Aborted. If a charge item was on a draft invoice, Care first removes it from that invoice.
+- The charge items section of the open page shows the new status after you reload the page.
+- The page no longer shows the **Complete Service Request** bar.
+- If the request is Revoked, the page no longer shows **More Actions**.
+- The page no longer allows changes to specimens, results or charge items.
+- You cannot change the status of the request again. Care refuses to complete or cancel it.
+- You can still add or remove tags on the request.
+- On the **Service Requests** page of a location, the request no longer shows under Active.
 
 ## Related
 
 Concepts:
 
 - [Service Request](../../../concepts/clinical/service-request.mdx)
+- [Charge Item](../../../concepts/billing/charge-item.mdx)
+- [Invoice](../../../concepts/billing/invoice.mdx)
 
 Flows:
 
-- [Create a service request](./create-a-service-request.mdx)
 - [View service requests](./view-service-requests.mdx)
+- [Find service requests for a location](./find-service-requests-for-a-location.mdx)
 - [Complete a service request](./complete-a-service-request.mdx)

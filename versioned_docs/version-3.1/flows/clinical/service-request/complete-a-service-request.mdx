@@ -1,64 +1,134 @@
 ---
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Complete a service request
 
 ## Overview
 
-This flow describes how to mark a [service request](../../../concepts/clinical/service-request.mdx) as complete in Care. You complete the service request after the requested work is finished.
+<video src="/media/clinical/service-request/complete-a-service-request.mp4" poster="/media/clinical/service-request/complete-a-service-request.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/service-request/complete-a-service-request.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to mark a [service request](../../../concepts/clinical/service-request.mdx) as Completed after the requested work is done. You do this on the service request page with **Mark as Complete**.
+
+If you enter a completion note, it becomes the note of the request. After you complete the request, Care refuses any change to the status of the request.
 
 ## Pre-requisites
 
-- You raised a service request for the patient, or another user raised it, and you can open its detail page.
-- The requested work is finished. For a laboratory request, the staff collected and processed the specimens. The staff also entered the results. For a surgical procedure or a counselling request, the staff finished the work.
-- The service request is not complete and not cancelled.
+- The service request is Draft or Active.
+- The category of the request is Procedure or Counselling, or at least one diagnostic report of the request is final.
+- No diagnostic report of the request is pending final review.
+- If the request needs results, the staff record them in a diagnostic report on the service request page. See [Enter diagnostic report results](../diagnostic-report/enter-diagnostic-report-results.mdx).
 - You have the permissions listed below.
+
+The encounter of the request can be active or closed. Care does not check the status of the encounter when you complete the request.
+
+Care shows **Mark as Complete** only for a Draft or Active request. The request must also be in the category Procedure or Counselling, or have a final report. So you cannot complete these requests from the screen:
+
+- A Laboratory, Imaging or Education request that has no final report.
+- A Laboratory, Imaging or Education request whose page has no results section. Without that section, the page offers no way to add a report.
+
+You can still cancel such a request. See [Cancel a service request](./cancel-a-service-request.mdx).
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Write Service Request on Facility | Lets you complete a service request. Facility Admin, Admin, Doctor, and Nurse roles have this permission. |
+| Can Write Service Request on Facility | Complete the request with **Save & Complete**. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Doctor and Nurse roles hold this permission. |
+| Can Read Service Request | Open the service request page. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Read Activity Definition | Load the activity definition of the request, which the page needs. Without it, the page shows only "Error loading service request or activity definition details." You must hold it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
+
+The encounter's departments are the departments of the encounter, their parent departments, the facility's Administration department, and the departments of the patient's current location in the encounter.
+
+The request's locations are the locations of its activity definition and of the activity definition's healthcare service.
+
+A location's departments are the departments of the location, their parent departments, the departments of its parent location, and the facility's Administration department.
+
+By default, the Administrator, Staff, Volunteer and Pharmacist roles cannot complete a service request. A Pharmacist also cannot open the service request page, because the role does not hold "Can Read Activity Definition".
+
+These are the default roles. Your installation can also have other roles with their own permissions.
+
+To reach the page from an encounter or from a location, you also need the permissions in [View service requests](./view-service-requests.mdx) or [Find service requests for a location](./find-service-requests-for-a-location.mdx).
 
 ## Steps
 
 ### 1. Open the service request
 
-Open the detail page of the service request that you want to complete.
+Open the service request page in one of these ways:
 
-### 2. Confirm that the work is finished
+- From the encounter: open the **Service Requests** tab, and select **See Details** on the request. See [View service requests](./view-service-requests.mdx).
+- From a location: open the **Service Requests** page of the location, and select **See Details** on the request. See [Find service requests for a location](./find-service-requests-for-a-location.mdx).
 
-Check that the staff finished the requested work.
+The request shows on the **Service Requests** page of each of its locations.
 
-Note: For a laboratory request, check that the staff collected the specimens, processed them, and entered the results.
+Note: If the encounter is Completed, Cancelled, Discontinued or Entered in error, its **Service Requests** tab shows no **See Details**. Open the request from the **Service Requests** page of one of its locations. You can do this only if you hold "Can Read Service Request" in a department of that location.
 
-Note: For a surgical procedure or a counselling request, complete the service request directly.
+![The See Details button outlined in the encounter's list of service requests](/media/clinical/service-request/complete-a-service-request-1.png)
 
-### 3. Mark the service request as complete
+### 2. Check the Complete Service Request bar
 
-1. Select **Mark as Complete** in the **Complete Service Request** bar at the foot of the page.
-2. Enter a completion note in the **Add Completion Note** dialog. This note records the key findings or remarks for the request.
-3. Select **Save and Complete**. Care sets the status of the service request to Completed.
+Find the **Complete Service Request** bar at the bottom of the page.
 
-Note: Press M to start the **Mark as Complete** action.
+If the page has no such bar, Care does not offer completion for this request. Check the pre-requisites.
 
-Note: You cannot undo this action. Care blocks the action when the service request is already complete. Care also blocks the action when somebody cancelled the service request.
+Read the text under **Complete Service Request**.
+
+| Text in the bar | What to do |
+| --- | --- |
+| "Ensure all invoices, observations, and results are completed before marking this request as complete." | Make sure that the requested work is done. Then go to step 3. |
+| The number of reports that are pending final review | **Mark as Complete** is disabled while a report is pending final review. Go to step 3 when no report is pending. |
+
+![The Complete Service Request bar outlined at the bottom of the service request page](/media/clinical/service-request/complete-a-service-request-2.png)
+
+### 3. Enter the completion note
+
+1. Select **Mark as Complete**. Care opens **Add Completion Note**.
+2. Read the text in the **Completion Note** box. The box starts with the current note of the request.
+3. Enter the key findings or remarks for the request.
+
+Note: If **Completion Note** has text when you save, that text replaces the note of the request. Keep any part of the old note that you still need.
+
+![The Mark as Complete button outlined in the bar](/media/clinical/service-request/complete-a-service-request-3.png)
+
+![The Add Completion Note dialog with the Completion Note box outlined, holding the current note](/media/clinical/service-request/complete-a-service-request-4.png)
+
+### 4. Save and complete
+
+Select **Save & Complete**.
+
+To close the dialog without a change, select **Cancel**.
+
+Note: If another user completed or cancelled the request after you opened the page, Care refuses the change.
+
+![The Save & Complete button outlined in the dialog, with the completion note typed in](/media/clinical/service-request/complete-a-service-request-5.png)
+
+![The Completed status badge outlined, and the message Service request marked as completed](/media/clinical/service-request/complete-a-service-request-6.png)
 
 ## Expected Outcome
 
-- The status of the service request changes to Completed.
-- The service request becomes read-only. You can no longer change it.
-- The specimens and the diagnostic reports of the service request do not change. The complete action changes only the status of the service request.
+- Care shows "Service request marked as completed".
+- The status of the request is Completed.
+- If you entered text in **Completion Note**, the note of the request is now that text.
+- The page no longer shows the **Complete Service Request** bar or the **More Actions** menu.
+- The page no longer allows changes to specimens, results or charge items. You cannot start a new report on the page.
+- You cannot change the status of the request again, and you cannot cancel it.
+- You can still add or remove tags on the request.
+- If a report of the request is final, **View Full Report** opens the printable reports page. See [Print a diagnostic report](../diagnostic-report/print-a-diagnostic-report.mdx).
+- On the **Service Requests** page of a location, the request no longer shows under Active. It shows under Completed.
 
 ## Related
 
 Concepts:
 
 - [Service Request](../../../concepts/clinical/service-request.mdx)
+- [Diagnostic Report](../../../concepts/clinical/diagnostic-report.mdx)
 
 Flows:
 
-- [Create a service request](./create-a-service-request.mdx)
 - [View service requests](./view-service-requests.mdx)
+- [Find service requests for a location](./find-service-requests-for-a-location.mdx)
 - [Cancel a service request](./cancel-a-service-request.mdx)
+- [Enter diagnostic report results](../diagnostic-report/enter-diagnostic-report-results.mdx)
+- [Update a diagnostic report](../diagnostic-report/update-a-diagnostic-report.mdx)
+- [Print a diagnostic report](../diagnostic-report/print-a-diagnostic-report.mdx)
