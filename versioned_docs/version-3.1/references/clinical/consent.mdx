@@ -189,13 +189,13 @@ The four consent schemas extend `EMRResource` through `ConsentBaseSpec`. `Consen
 
 ## Authorization checks
 
-The roles listed hold each permission by default. "Admin" is the facility and government organization Admin role, not the role-organization Admin.
+The roles listed hold each permission by default. The permission definitions also name an Admin role. Roles are matched by name, and the only role named Admin in the database is for role organizations, which the facility screens do not offer. The table below leaves it out.
 
 | Check | Passes when | Default roles |
 | --- | --- | --- |
-| Read check, patient branch | The user holds "Can view clinical data about patients" on the patient. The role can come from a facility organization of an encounter of the patient that is not closed, or of that encounter's current location. It can also come from one of the patient's organizations, or a direct link to the patient | Staff, Doctor, Nurse, Admin, Facility Admin |
-| Read check, encounter branch | Only when the patient branch fails and the request has `?encounter=` with an encounter `external_id`. The user holds "Can Read encounter related clinical data" in that encounter's organizations or its current location's organizations. The encounter status does not matter. Else the request fails with "Permission denied to user" | Admin, Doctor, Nurse, Facility Admin |
-| Write check | The encounter is not closed, and the user holds "Update Encounter related clinical data" in the encounter's organizations or its current location's organizations. Else the request fails with "You do not have permission to update encounter" | Admin, Doctor, Nurse, Facility Admin |
+| Read check, patient branch | The user holds "Can view clinical data about patients" on the patient. The role can come from a facility organization of an encounter of the patient that is not closed, or of that encounter's current location. It can also come from one of the patient's organizations, or a direct link to the patient | Staff, Doctor, Nurse, Facility Admin |
+| Read check, encounter branch | Only when the patient branch fails and the request has `?encounter=` with an encounter `external_id`. The user holds "Can Read encounter related clinical data" in that encounter's organizations or its current location's organizations. The encounter status does not matter. Else the request fails with "Permission denied to user" | Doctor, Nurse, Facility Admin |
+| Write check | The encounter is not closed, and the user holds "Update Encounter related clinical data" in the encounter's organizations or its current location's organizations. Else the request fails with "You do not have permission to update encounter" | Doctor, Nurse, Facility Admin |
 | Patient match | On create and update, the encounter exists and belongs to the patient in the URL. Else the request fails with "Patient external ID mismatch with encounter's patient". An unknown encounter on create gives 404 | Not a permission |
 
 An encounter's organizations are its assigned organizations, their parent organizations, and the facility's root organization, "Administration". A role in "Administration" applies to every encounter of the facility.
