@@ -1,0 +1,174 @@
+---
+sidebar_position: 4
+---
+
+# Link a patient's existing ABHA number
+
+## Overview
+
+ABDM applies to deployments in India. To learn what ABDM and the ABHA number are, see [ABDM and ABHA](./abdm.mdx).
+
+This flow describes how to link the existing ABHA number of a [patient](../../concepts/clinical/patient) to the patient in Care. You find the ABHA account with its mobile number, ABHA number or ABHA address, and verify it with an OTP.
+
+You can start from the registration form of a new patient, or from the page of a patient who is already registered. If the patient has no ABHA number, see [Create an ABHA number for a patient](./create-abha-number.mdx).
+
+## Pre-requisites
+
+- Your deployment has installed the ABDM app with its backend, and connected the app to ABDM.
+- Your facility has a Health Facility Id in Care. See [Link your facility to ABDM](./configure-health-facility.mdx).
+- The patient has no ABHA number linked in Care.
+- You are a member of an organization of the facility.
+- The patient has an ABHA number, and can give you its mobile number, ABHA number or ABHA address.
+- The patient is with you and can receive an OTP for the ABHA account.
+- If the patient is new, you can register patients in Care. See [Register a patient](../../flows/clinical/patient/register-patient.mdx).
+- If the patient is already registered, you can open the page of the patient. See [View a patient's profile](../../flows/clinical/patient/view-patient-profile.mdx).
+- You have the permissions listed below.
+
+## Permissions
+
+| Permission | Access |
+| --- | --- |
+| Can Create Patient | Lets Care link the ABHA number to the patient. Hold it in the facility. Default roles: Staff, Doctor, Nurse, Administrator, Facility Admin. |
+
+Check that you have this permission before you start. Without it, Care cannot link the ABHA number at the end.
+
+## Steps
+
+### 1. Open Generate/Link ABHA Number
+
+Start from one of these places:
+
+- For a new patient, open the registration form. At the top of the form, above **Patient Basics**, select **Generate/Link ABHA Number**.
+- For a registered patient, open the page of the patient. In the **Actions** column, under **Patient Home**, select **Generate/Link ABHA Number**.
+
+Care opens a drawer with the title **Generate/Link ABHA Number**.
+
+Note: Care shows the button only while the patient has no ABHA number. The update form of a registered patient also shows it.
+
+Note: Care does not show the **Actions** column on the **Notes** tab of the page of the patient.
+
+Note: If your facility has no Health Facility Id, the button is disabled. Hold the pointer on it to read **Abha linking is disabled for this facility as it doesn't have health facility id configured.**
+
+Note: Your deployment can make this step required on the registration form. Then the drawer opens by itself. To leave without an ABHA number, select **Go back**. Care opens the patient search page of the facility.
+
+### 2. Enter the ABHA details
+
+In **Enter any ID linked with your ABHA number**, enter one of these:
+
+- The 10-digit mobile number that is linked to the ABHA number.
+- The 14-digit ABHA number.
+- The ABHA address.
+
+Care removes hyphens and spaces. Care treats 10 digits as a mobile number, 14 digits as an ABHA number, and any other ID as an ABHA address.
+
+Note: If you enter a 12-digit or 16-digit number, Care treats it as an Aadhaar number. Then Care follows the steps in [Create an ABHA number for a patient](./create-abha-number.mdx).
+
+### 3. Accept the consent statements
+
+Care shows five consent statements:
+
+- The linking of the health records of the patient.
+- The sharing of the health records of the patient for this encounter.
+- The use of anonymized health records for public health.
+- Your confirmation that you explained the consent to the patient. The statement shows your name.
+- The confirmation and consent of the patient. The statement has a field for the name of the patient.
+
+Explain each statement to the patient.
+
+Enter the name of the patient in the field in the last statement.
+
+Tick each statement. To tick all the statements at once, select **Check all terms**.
+
+### 4. Get the authentication methods
+
+Select **Get Available Authentication Methods**.
+
+Care shows the methods for the ID that you entered.
+
+| ID that you entered | Methods |
+| --- | --- |
+| Mobile number | **Mobile OTP** |
+| ABHA number | **Aadhaar OTP** and **Mobile OTP** |
+| ABHA address | The methods that ABDM supports for that ABHA account. |
+
+### 5. Select a method
+
+Select a method. Care sends an OTP.
+
+### 6. Enter the OTP
+
+Care shows the ID that you entered. You cannot change it in this step.
+
+Enter the OTP in **One-Time Password**.
+
+Select **Verify and Link**.
+
+If the OTP does not arrive, select **Resend OTP**. You can resend the OTP at most 3 times.
+
+### 7. Choose the ABHA account, if more than one matches
+
+If the OTP matches more than one ABHA account, Care shows **Choose an ABHA Account**. If only one account matches, Care skips this step.
+
+Each account shows the name, the ABHA number and the preferred ABHA address. Select the account of the patient.
+
+### 8. Check the ABHA profile
+
+Care shows the ABHA profile of the patient: ABHA number, ABHA address, full name, date of birth, gender, address, district, state, pincode, mobile number and email.
+
+Care shows the gender as the code that ABDM sends, for example M or F.
+
+To save the ABHA card, select **Download ABHA Card**. To print it, select **Print ABHA Card**.
+
+### 9. Proceed
+
+Select **Proceed**.
+
+If you started from the registration form, Care fills the form from the ABHA profile. Care fills the name, the phone number with +91, the date of birth, the gender, both addresses and the pincode.
+
+Care selects Male for M, Female for F and Transgender for O. Care selects the geo organization that matches the district in the ABHA profile. Care sets the blood group to unknown.
+
+Check the filled details. Change the blood group if you know it.
+
+Save the registration form. Care links the ABHA number to the new patient after the save.
+
+If you started from the page of the patient, Care links the ABHA number to the patient at once.
+
+After the link, Care shows **ABHA Number has been linked successfully.**
+
+On the registration form, Care shows an **ABHA Info** card with the ABHA number and the ABHA address. To see the full profile, select **Show ABHA Profile**.
+
+### What to do when Care shows a message
+
+| Message | What to do |
+| --- | --- |
+| **Abha linking is disabled for this facility as it doesn't have health facility id configured.** | Ask a person who manages the facility settings to link the facility to ABDM. See [Link your facility to ABDM](./configure-health-facility.mdx). |
+| **Enter a valid ID** | Enter the full ID. Care needs at least 4 characters. |
+| **Please read and accept this policy** | Tick the consent statement. |
+| **Could not find any supported authentication methods, Please try again with a different authentication method** | ABDM returned no method for this ABHA address. Enter the mobile number or the ABHA number of the account. |
+| **Patient already linked to an ABHA Number** | The patient already has an ABHA number in Care. Care does not link a second one. |
+| **ABHA Number already linked to a patient** | Another patient in Care has this ABHA number. Check whether the patient is already registered. See [Search for a patient](../../flows/clinical/patient/search-patient.mdx). |
+| **Patient not found or you do not have permission to access the patient** | Ask for a role that holds Can Create Patient. |
+| **Error linking ABHA number.** | Care could not link the ABHA number to the patient. Read the reason, if Care shows one in place of this message. |
+
+## Expected Outcome
+
+- Care links the ABHA number to the patient.
+- Care saves the ABHA number as a patient identifier, named ABHA Number by default.
+- Care links the existing records of the patient at ABDM-registered facilities to the ABHA number.
+- The **Demography** tab of the patient shows the ABHA number and the ABHA address. See [View or print a patient's ABHA card](./view-abha-card.mdx).
+- Care no longer shows **Generate/Link ABHA Number** for this patient.
+
+## Related
+
+Concepts:
+
+- [ABDM and ABHA](./abdm.mdx)
+- [Patient](../../concepts/clinical/patient)
+
+Flows:
+
+- [Create an ABHA number for a patient](./create-abha-number.mdx)
+- [Link your facility to ABDM](./configure-health-facility.mdx)
+- [View or print a patient's ABHA card](./view-abha-card.mdx)
+- [Register a patient](../../flows/clinical/patient/register-patient.mdx)
+- [Search for a patient](../../flows/clinical/patient/search-patient.mdx)
