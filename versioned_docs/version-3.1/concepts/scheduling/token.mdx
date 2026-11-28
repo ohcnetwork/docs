@@ -69,9 +69,9 @@ Care gives each new token its number, and staff do not choose it. Care counts th
 
 ### Appointment and encounter
 
-Staff generate a token for an appointment with **Generate Token** on the appointment page. An appointment can have only one token. Care does not offer **Generate Token** when the appointment has the status Cancelled, Entered in Error, Rescheduled, No Show or Fulfilled.
+Staff generate a token for an appointment with **Generate Token** on the appointment page. An appointment can have only one token, even after that token is cancelled: the appointment page keeps showing the token, and Care does not offer **Generate Token** again. Care does not offer **Generate Token** when the appointment has the status Cancelled, Entered in Error, Rescheduled, No Show or Fulfilled.
 
-The token is for the appointment's patient, and its queue date is the date of the appointment's slot. Its category must be a category of the appointment's resource type. Cancelling or rescheduling the appointment does not change its token. The appointments list shows the token number of each appointment that has a token.
+The token is for the appointment's patient, and its queue date is the date of the appointment's slot. Its category must be a category of the appointment's resource type. Cancelling or rescheduling the appointment does not change its token. The appointments list shows the token number of each appointment that has a token, also after the token is cancelled.
 
 On the queue board, each token card has an **Encounter** button. If the token's appointment has an encounter, the button opens the **Updates** tab of that encounter. If the appointment has no encounter yet, Care opens the appointment with the **Start Consultation** form. For a token without an appointment, Care opens the patient's page with the **Create Encounter** form.
 
@@ -79,9 +79,11 @@ On an encounter that came from an appointment, **Mark as Complete** closes the e
 
 Token cards on the patient's page and on the appointment page have a **Queue board** link to the token's queue. So does the header of an encounter that came from an appointment with a token.
 
+The token card on the appointment page has a three-dot button with **Cancel Token** while the token is Created, In Progress or Unfulfilled. After the token is finished or cancelled, the card shows its status as a badge.
+
 ### Status
 
-A token has one of six statuses. Care sets Created for every new token, and staff set the other statuses with the actions on the queue board and on the encounter.
+A token has one of six statuses. Care sets Created for every new token, and staff set the other statuses with the actions on the queue board, on the encounter and on the appointment page.
 
 | Status | Description |
 | --- | --- |
@@ -89,7 +91,7 @@ A token has one of six statuses. Care sets Created for every new token, and staf
 | In Progress | A service point serves the token. **Serve Next Patient**, **Mark as Now Serving**, **Move back to In-service** and the actions that put a token in service at another service point set this status. |
 | Unfulfilled | The token is awaiting recall. On the queue board it has the label **Recall**. **Move to Awaiting Recall** sets this status and takes the token off its service point. |
 | Fulfilled | The token is complete. **Mark as Complete** on the queue board sets this status. For a token that came from an appointment, completing the encounter or closing the appointment also sets it. |
-| Cancelled | Staff cancelled the token with **Cancel Token**. Care also takes the token off its service point. |
+| Cancelled | Staff cancelled the token with **Cancel Token**, on the queue board or on the appointment page. Care also takes the token off its service point. |
 | Entered in Error | Staff marked the token with **Mark as entered in error**. Care also takes the token off its service point. |
 
 The queue board has two tabs. The **Ongoing** tab is for the tokens that are still in the queue: Created, In Progress and Unfulfilled. A token at a service point shows only when the board shows that service point. The tab shows each token with one of these labels:
@@ -114,7 +116,7 @@ Where you must hold a token permission depends on the resource of the queue, the
 | Can list token category on Facility | See the token categories: the **Token Category** settings page, the category lists in the token forms, and **Set Category** on the queue board. Care also checks it before a category is edited or made the default. | The Administration organization, or a department or team of the facility. | Staff, Facility Admin, Doctor, Nurse, Administrator |
 | Can Create on Token Category | Create and edit token categories, and make a category the default. | The Administration organization only. | Staff, Facility Admin |
 | Can list token on Object | See the queues and service points of a resource, open its queue board, and see its tokens. See a patient's tokens on the patient's page. | For a queue or a service point: as in the list above, for its resource. For a patient's tokens: the Administration organization, or a department or team of the facility. | Staff, Facility Admin, Doctor, Nurse, Administrator |
-| Can Create on Token | Create a queue, rename it and set it as the primary queue. Add and edit service points. Create a token from the patient's page. Use **Serve Next Patient** and every token action on the queue board. Care also shows **Generate Token** on the patient's page and on the appointment page only to holders of this permission. | For the queue, service point or token: as in the list above, for its resource. For **Generate Token** to show: the Administration organization, or a department or team of the facility. | Staff, Facility Admin, Doctor, Nurse, Administrator |
+| Can Create on Token | Create a queue, rename it and set it as the primary queue. Add and edit service points. Create a token from the patient's page. Use **Serve Next Patient** and every token action on the queue board. Care also shows **Generate Token** on the patient's page and on the appointment page, and **Cancel Token** on the appointment page, only to holders of this permission. | For the queue, service point or token: as in the list above, for its resource. For **Generate Token** and the appointment page's **Cancel Token** to show: the Administration organization, or a department or team of the facility. | Staff, Facility Admin, Doctor, Nurse, Administrator |
 | Can list bookings on Object | Show **Queues** under **Patient Management** in the facility sidebar, which opens the queues of a practitioner. Open an appointment and its Token section. The **Queues** item in the sidebar of a location or a healthcare service does not check this permission. | For the sidebar and the appointment page: the Administration organization, or a department or team of the facility. For the appointment itself, also: as in the list above, for the appointment's resource. | Staff, Facility Admin, Doctor, Nurse, Administrator |
 | Can update bookings on Object | Generate a token for an appointment. Care checks this permission when it saves the token, not a token permission. It is also one of the permissions that show **Search patients** in the facility sidebar. | For an appointment: as in the list above, for the appointment's resource. For the sidebar: the Administration organization, or a department or team of the facility. | Staff, Facility Admin, Doctor, Nurse |
 | Can Read Healthcare Service | See the healthcare services on the **Services** page, and open a service's page, which leads to the service's queues and its locations. Pick a healthcare service in the **Create Token** form. | Any organization of the facility. | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist |
@@ -128,7 +130,7 @@ You hold a permission in an organization when you are a member of that organizat
 
 To generate a token for an appointment, you need both "Can Create on Token" to see **Generate Token** and "Can update bookings on Object" to save the token.
 
-The buttons and menus on the queue list and the queue board, and the buttons in the token forms, do not check your permissions. If you do not have the permission for an action, Care shows an error message when it tries to save the change.
+The buttons and menus on the queue list and the queue board, and the buttons in the token forms, do not check your permissions. If you do not have the permission for an action, Care shows an error message when it tries to save the change. The three-dot button of the token card on the appointment page is different: it shows only if you hold "Can Create on Token". Care still checks that permission for the queue's resource when it saves the cancellation.
 
 Your deployment can change the roles, so the table shows the roles that hold each permission by default.
 
