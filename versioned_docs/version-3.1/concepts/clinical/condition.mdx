@@ -6,92 +6,175 @@ sidebar_position: 4
 
 ## Definition
 
-A **[condition](https://build.fhir.org/condition.html)** in Care is a clinical problem that affects a patient. Care records a condition as a symptom or as a diagnosis. A symptom is what the patient reports or the clinician observes. A diagnosis is the clinician's determination of the condition.
+A **[condition](https://build.fhir.org/condition.html)** in Care is a symptom or a diagnosis recorded for a [patient](./patient). You record it during an [encounter](./encounter.mdx), and Care takes the patient from that encounter.
 
-Every symptom and every diagnosis belongs to one patient. You record it against one encounter. You do not select the patient separately, because Care uses the patient of the encounter.
+Symptoms and diagnoses have the same attributes, but each has its own form, value set, encounter panel and clinical history tab. The clinical history lists them from every encounter of the patient.
 
 ## Key Attributes
 
-Symptoms and diagnoses capture the same attributes.
-
 | Components | What it captures |
 | --- | --- |
-| Clinical Term | The clinical term for the condition. You select it from a standard SNOMED CT clinical-finding terminology. There is no default, so you must select one. |
-| Status | The current clinical state of the condition. The default is Active. |
-| Verification | How certain the record is. The default is Confirmed. |
-| Severity | How severe the condition is. The default is Moderate. For a diagnosis you can leave it empty, and the field then shows "Choose severity". |
-| Onset Date | When the condition started. The default is today. Care does not accept a future date. |
-| Note | Free text about the condition. The default is empty. |
+| Symptom or Diagnosis | The symptom or diagnosis itself. You search for it in the "Symptom" value set or the "Condition" value set. It is required, and you cannot change it after you add it. See "Symptoms and diagnoses" below. |
+| Status | The clinical status: Active, Recurrence, Relapse, Inactive, Remission or Resolved. A new symptom or diagnosis starts as Active. See "Status" below. |
+| Verification | The verification status: Unconfirmed, Provisional, Differential, Confirmed, Refuted or Entered in Error. A new symptom or diagnosis starts as Confirmed. See "Verification" below. |
+| Severity | Mild, Moderate or Severe. A new symptom or diagnosis starts as Moderate. |
+| Onset Date | The date on which the symptom or diagnosis began. A new symptom or diagnosis starts with today's date. See "Onset Date" below. |
+| Note | Free text about the symptom or diagnosis. It is optional. In the form, you open it from the row menu with **Add notes**. |
+| Encounter | The encounter in which the symptom or diagnosis was recorded. Every new symptom or diagnosis needs one, and a saved one cannot move to another encounter. See "Encounter" below. |
+| Patient | The patient of that encounter. Care takes the patient from the encounter. |
+| Reported by | Who recorded the symptom or diagnosis. The lists show it in the menu of each row, under **Reported by**. |
+
+### Symptoms and diagnoses
+
+You record symptoms with the Symptom form and diagnoses with the Diagnosis form.
+
+The two forms search different [value sets](../definitions/valueset.mdx). The Symptom form searches the "Symptom" value set, and the Diagnosis form searches the "Condition" value set.
+
+By default, both value sets hold SNOMED CT terms, and no term is in both of them. The content of each value set in your deployment can differ from this default.
+
+The separate "Symptom" value set is new in Care 3.1.
+
+The form shows the term of each row as text and has no way to change it. To replace a wrong term, mark the row as entered in error and add the right term.
+
+If you pick a term that the form already lists, the form shows "Symptom already exists!" or "Diagnosis already exists!" and does not add it again. A listed row that is marked as entered in error does not count.
+
+Diagnoses brought into Care from outside can be chronic conditions. The Diagnosis form marks them **Chronic Condition**, and the narrow layout of the **Diagnoses** panel marks them **Chronic**, but no screen in Care creates one.
 
 ### Status
 
-The Status shows the current clinical state of the condition. Select one of these values:
+| Status | Description |
+| --- | --- |
+| Active | A new symptom or diagnosis starts as Active. The **Diagnoses** panel and the **Past Diagnoses** tab list diagnoses with this status. |
+| Recurrence | The **Diagnoses** panel and the **Past Diagnoses** tab list diagnoses with this status. |
+| Relapse | The **Diagnoses** panel and the **Past Diagnoses** tab list diagnoses with this status. |
+| Inactive | The **Diagnoses** panel and the **Past Diagnoses** tab leave out diagnoses with this status. The panel counts them as resolved in its summary. |
+| Remission | The **Diagnoses** panel and the **Past Diagnoses** tab leave out diagnoses with this status. The panel counts them as resolved in its summary. |
+| Resolved | The **Diagnoses** panel and the **Past Diagnoses** tab leave out diagnoses with this status. The panel counts them as resolved in its summary. |
 
-- Active
-- Recurrence
-- Relapse
-- Inactive
-- Remission
-- Resolved
+The Diagnosis form and its **Diagnosis History** sheet list diagnoses of every status. You use them to see diagnoses with the status Inactive, Remission or Resolved.
+
+The status does not filter symptoms. The **Symptoms** panel and the **Past Symptoms** tab list symptoms of every status.
 
 ### Verification
 
-The Verification shows how certain the record is. Select one of these values:
+For a new row, the form offers Unconfirmed, Provisional, Differential, Confirmed and Refuted. A new row starts as Confirmed.
 
-- Unconfirmed
-- Provisional
-- Differential
-- Confirmed
-- Refuted
-- Entered in Error
+For a saved row, the form also offers Entered in Error. See "Entered in Error" below.
 
-### Severity
+### Onset Date
 
-The Severity shows how severe the condition is. Select one of these values:
+The form does not let you pick an onset date after today.
 
-- Mild
-- Moderate
-- Severe
+After a row is saved, the form locks its **Onset Date**. You can still change the **Status**, **Verification**, **Severity** and note of a saved row.
 
-### Category
+The panels and the clinical history show the onset date in the **Onset** column.
 
-A diagnosis also shows a category badge with the label **Diagnosis**. This badge marks the record as specific to that visit.
+The **Past Symptoms** tab groups symptoms by the day on which they were recorded in Care, not by the onset date.
 
-### Terminology
+### Entered in Error
 
-The clinical terms come from a standard SNOMED CT clinical-finding terminology. The same terminology serves symptoms and diagnoses.
+The forms do not delete a saved symptom or diagnosis. Instead, you mark it as entered in error, and Care saves the change when you select **Save Changes**.
 
-Note: Your deployment's administrator can change the available terminology.
+To mark a saved row, select **Remove Symptom** or **Remove Diagnosis** in its row menu, or choose Entered in Error in its **Verification** list.
 
-## Lifecycle
+If you remove a row that is not saved yet, the form drops it.
 
-You record symptoms and diagnoses from the **Overview** tab of the encounter. Use the **Symptoms** section and the **Diagnoses** section.
+Care keeps a symptom or diagnosis marked as entered in error. The panels, the **Past Symptoms** and **Past Diagnoses** tabs, and the history sheets of the forms leave it out.
 
-You cannot record a symptom or a diagnosis without an active encounter. Without an active encounter, the screen shows "Symptoms cannot be recorded without an active encounter" or "Diagnosis cannot be recorded without an active encounter".
+The Symptom form still lists such a symptom, grayed out, and you cannot change it there. Its row menu reads **Already marked as error**.
 
-While the encounter is open, you can change the Status, the Verification, the Severity, and the Note of a saved record. You cannot change the Onset Date after you save the record.
+### Encounter
 
-Care never deletes a saved symptom or diagnosis. To retract one, set its Verification to Entered in Error. The record stays visible with that label. Care leaves the records with the Verification value Entered in Error out of the **Past Symptoms** list and the **Past Diagnoses** list.
+You record symptoms and diagnoses in the Symptom form and the Diagnosis form of an encounter. These forms are built-in questionnaires, so their messages say "questionnaire".
 
-Symptoms and diagnoses stay with the patient. The clinical history of the patient shows them across all encounters. Use the **Past Symptoms** tab and the **Past Diagnoses** tab.
+In the standard encounter workspace, you open them from the **Overview** tab. You use the **Symptoms** or **Diagnosis** quick action, or the **Edit** pencil of the **Symptoms** or **Diagnoses** panel.
+
+**Add Symptom** and **Add Diagnosis** in **Encounter Actions** also open them.
+
+A facility can customize the encounter workspace, so your **Overview** can look different.
+
+The **Symptoms** and **Diagnoses** panels appear only when they have something to list. So for the first symptom or diagnosis of an encounter, you open the form with the quick action or from **Encounter Actions**.
+
+Each form lists the symptoms or diagnoses already saved in its encounter. So you use the same form to add new ones and to change saved ones.
+
+The form loads only the records of its own encounter, so you change a symptom or diagnosis only from the encounter in which it was recorded.
+
+You can record a new symptom or diagnosis only while the encounter is open. You can change a symptom or diagnosis recorded with the forms only while its encounter is open.
+
+An encounter is closed when its status is **Completed**, **Cancelled**, **Discontinued** or **Entered in error**. On a closed encounter, Care shows no quick actions, and the panels have no **Edit** pencil.
+
+Whether you can still open a closed encounter depends on where you hold your role. See "Permissions" below.
+
+A facility's own encounter forms can include a Symptoms or Diagnosis question. It records symptoms or diagnoses in the encounter, as the built-in forms do.
+
+For each symptom or diagnosis that Care saves, it also adds a "Symptom" or "Diagnosis" entry to the responses of the encounter. See [questionnaire response](./questionnaire-response.mdx).
+
+The **Symptom History** and **Diagnosis History** buttons of the forms show the past records of the patient from every encounter. If you add a past record and save the form, Care creates a copy of that record in the encounter of the form.
+
+The **Symptoms** panel lists the symptoms of the encounter, and its summary counts them, for example "3 recorded".
+
+The **Diagnoses** panel lists the diagnoses of the encounter with the status Active, Recurrence or Relapse. Its summary also counts the others, for example "2 active · 1 resolved".
+
+On wide screens, both panels show the columns **Symptom** or **Diagnosis**, **Status**, **Severity**, **Verification** and **Onset**. The menu of each row shows who recorded it, under **Reported by**.
+
+### Clinical history
+
+The clinical history of the patient shows symptoms and diagnoses from every encounter, in the **Past Symptoms** and **Past Diagnoses** tabs.
+
+**Past Diagnoses** uses the same filter as the **Diagnoses** panel, so it lists only diagnoses with the status Active, Recurrence or Relapse.
+
+You reach the clinical history from the **Clinical History** link on the **Overview** or from the **History** link of a panel. The **Clinical History** tab of the patient page also opens it.
+
+While you fill in a form, its **Patient Clinical History** tab shows the same tabs, read-only.
 
 ## Permissions
 
-Your role controls what you can do with a symptom or a diagnosis.
+Care controls symptoms and diagnoses with patient and encounter permissions, and where you hold a permission matters.
 
-| Permission | What it allows |
-| --- | --- |
-| Can view clinical data about patients | View the symptoms and the diagnoses of a patient. |
-| Can Read encounter related clinical data | View the symptoms and the diagnoses of an encounter. |
-| Update Encounter related clinical data | Record and change symptoms and diagnoses. |
+| Permission | Description | System Roles |
+| --- | --- | --- |
+| Update Encounter related clinical data | Lets you save a new symptom or diagnosis, and changes to symptoms and diagnoses recorded with the forms, such as marking one as entered in error. You need it in the encounter, and the encounter must be open. | By default, Doctor, Nurse and Facility Admin |
+| Can view clinical data about patients | Shows you the **Symptoms** and **Diagnoses** panels of an encounter, and the **Past Symptoms** and **Past Diagnoses** tabs of the clinical history. On an open encounter, it also shows you the quick actions and lets the forms load saved and past records. You need it through a role on the patient. | By default, Staff, Doctor, Nurse and Facility Admin |
+| Can Read encounter related clinical data | Shows you the **Symptoms** and **Diagnoses** panels of the encounter in which you hold it, and of no other encounter. On an open encounter, it also shows you the quick actions and lets the forms load the saved records of the encounter. It does not load the **Past Symptoms** and **Past Diagnoses** tabs, or the history sheets of the forms. You need it in the encounter. | By default, Doctor, Nurse and Facility Admin |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. | By default, Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. | By default, Doctor, Nurse and Facility Admin |
 
-By default, doctors, nurses, administrators, and facility administrators can record and change clinical data. Staff can view patient clinical data, but staff do not have encounter clinical-data access.
+This is what you need for each step:
 
-All add and edit controls are read-only when the encounter status is Completed, Cancelled, Discontinued, or Entered in Error.
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the panels and fill in the forms: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To see **Past Symptoms**, **Past Diagnoses** and the history sheets of the forms: "Can view clinical data about patients" through a role on the patient.
+- To save a new symptom or diagnosis, or changes to one recorded with the forms: "Update Encounter related clinical data" in the encounter, while the encounter is open.
 
-## FHIR R5 alignment
+You hold a permission in the encounter when a role in one of these departments gives it to you:
 
-Care follows FHIR R5 for conditions. The clinical term, the status, the verification, the severity, the category, the onset date, and the note map to the FHIR Condition resource.
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+By default, the Doctor, Nurse or Facility Admin role in a department of an open encounter gives you all these permissions for that encounter.
+
+By default, the Staff role holds "Can view clinical data about patients" and does not hold "Update Encounter related clinical data". With only the Staff role, you see the symptoms and diagnoses, the quick actions and the forms.
+
+Care then refuses to save a new symptom or diagnosis, or changes to symptoms and diagnoses recorded with the forms, and shows "Failed to submit questionnaire".
+
+By default, the Administrator, Volunteer and Pharmacist roles cannot see symptoms or diagnoses.
+
+When an encounter is **Completed**, **Cancelled**, **Discontinued** or **Entered in error**, a role that you hold only through that encounter no longer counts as a role on the patient.
+
+You can still open that encounter and see its **Symptoms** and **Diagnoses** panels if you hold "Can Read encounter" and "Can Read encounter related clinical data" in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold both.
+
+To see **Past Symptoms** and **Past Diagnoses** after that, you need a role on the patient in another way. It can come through another open encounter of the patient, an organization that the patient belongs to, or a direct role on the patient.
+
+The term search in the forms needs no other permission.
+
+Your deployment can let every user open every patient. This setting is off by default.
 
 ## Related
 
@@ -100,4 +183,8 @@ Care follows FHIR R5 for conditions. The clinical term, the status, the verifica
 - Flow: [Add a symptom or diagnosis from past records](../../flows/clinical/condition/add-condition-from-past-records.mdx)
 - Flow: [Update a symptom or diagnosis](../../flows/clinical/condition/update-condition.mdx)
 - Flow: [Mark a symptom or diagnosis as entered in error](../../flows/clinical/condition/condition-entered-in-error.mdx)
-- Flow: [View the clinical history](../../flows/clinical/condition/view-clinical-history.mdx)
+- Flow: [View a patient's symptoms and diagnoses](../../flows/clinical/condition/view-clinical-history.mdx)
+- Concept: [Encounter](./encounter.mdx)
+- Concept: [Questionnaire Response](./questionnaire-response.mdx)
+- Concept: [Value Set](../definitions/valueset.mdx)
+- Reference: [Condition](../../references/clinical/condition.mdx)

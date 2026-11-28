@@ -6,108 +6,186 @@ sidebar_position: 2
 
 ## Overview
 
-This flow describes how to record one or more diagnoses for a patient during an encounter. Care stores each diagnosis as a [condition](../../../concepts/clinical/condition.mdx).
+<video src="/media/clinical/condition/record-diagnosis.mp4" poster="/media/clinical/condition/record-diagnosis.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/condition/record-diagnosis.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to record a diagnosis of a patient in Care. Care stores each diagnosis as a [condition](../../../concepts/clinical/condition.mdx). You record the diagnosis in an encounter of the patient, with the Diagnosis form of that encounter.
+
+Symptoms and diagnoses are both conditions. Care records them with separate forms, and each form searches its own list of terms. To record a symptom, see [Record a symptom](./record-symptom.mdx).
 
 ## Pre-requisites
 
-- The patient has an open encounter at the facility, and that encounter is the patient's active encounter. Without an active encounter, the screen shows "Diagnosis cannot be recorded without an active encounter".
-- The encounter is not Completed, Cancelled, Discontinued, or Entered in Error. In these states, all add and edit controls are read-only.
+- The patient has an open encounter at your facility, and you record the diagnosis in that encounter.
+- If the encounter status is **Completed**, **Cancelled**, **Discontinued** or **Entered in error**, the encounter is closed. Care then does not show the controls that open the Diagnosis form, and Care refuses the save.
+- You open the encounter from your facility. Care shows the controls that add diagnoses only on an encounter that you open from a facility.
+- If you view another encounter of the patient from inside this encounter's page, Care does not show these controls.
+- If your facility customized the encounter workspace, your **Overview** tab can differ from the one in these steps.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can view clinical data about patients | Lets you open the clinical data of the encounter. |
-| Can Read encounter related clinical data | Lets you see the diagnoses of the encounter. |
-| Update Encounter related clinical data | Lets you record a diagnosis. |
+| Update Encounter related clinical data | Lets you save the Diagnosis form. You need it in the encounter, and the encounter must be open. By default, the Doctor, Nurse and Facility Admin roles hold it. By default, the Staff role does not hold it. |
+| Can view clinical data about patients | Shows you the content of the **Overview** tab and the **Diagnosis** quick action, and lets the form load the diagnoses of the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter related clinical data | Shows you the content of the **Overview** tab and the **Diagnosis** quick action, and lets the form load the diagnoses of the encounter. It applies to this encounter only. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 
-Doctors, nurses, administrators, and facility administrators have the Update Encounter related clinical data permission by default.
+For this flow, you need all of these:
 
-Without view access, the encounter shows "You do not have permission to view clinical data for this encounter".
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the **Overview** content and fill in the form: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To save: "Update Encounter related clinical data" in the encounter, while the encounter is open.
+
+You hold a permission in the encounter when a role in one of these departments gives it to you:
+
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+By default, if you hold the Doctor, Nurse or Facility Admin role in a department of this open encounter, you have all these permissions.
+
+By default, the Staff role holds "Can view clinical data about patients" and does not hold "Update Encounter related clinical data". With only the Staff role, you see the **Diagnosis** quick action and you can fill in the form. Care then refuses the save and shows "Failed to submit questionnaire".
+
+The term search in the form needs no other permission.
+
+Note: Your deployment can let every user open every patient. This setting is off by default.
 
 ## Steps
 
-### 1. Open the diagnosis screen
+### 1. Open the encounter
 
-Open the encounter. Go to the **Overview** tab. Find the **Diagnoses** section. Select the edit (pencil) icon.
+Open the patient's encounter from your facility, so that Care shows the controls that add diagnoses. To find the patient, see [View a patient's profile](../patient/view-patient-profile.mdx).
 
-You can also press the keyboard shortcut **d** on any encounter screen. The shortcut opens the same diagnosis screen.
+If another tab of the encounter is open, select the **Overview** tab.
 
-The diagnosis screen shows the diagnoses that the encounter already has.
+![The quick actions outlined on the Overview tab of the encounter](/media/clinical/condition/record-diagnosis-1.png)
 
-### 2. Start a new diagnosis
+### 2. Open the Diagnosis form
 
-Select **Add Diagnosis**. For each further diagnosis, the control reads **Add another Diagnosis**.
+Select the **Diagnosis** quick action.
+
+Care opens the Diagnosis form. Its title is "Diagnosis".
+
+The Diagnosis form is a built-in questionnaire, so its messages say "questionnaire".
+
+For the first diagnosis of the encounter, use the quick action. The **Diagnoses** panel shows on the **Overview** tab only when it has a diagnosis to list. It lists only diagnoses with the status **Active**, **Recurrence** or **Relapse** that are not marked as entered in error.
+
+If the encounter already has diagnoses, the form shows them as rows. To change a saved diagnosis, see [Update a symptom or diagnosis](./update-condition.mdx).
+
+You can also open the same form in these ways:
+
+- If the **Diagnosis** quick action is on the screen, press D.
+- Select **Encounter Actions**, or press Shift+E. In the dialog that opens, select **Add Diagnosis** under **Encounter Actions**.
+- If the **Overview** tab shows the **Diagnoses** panel, select the **Edit** pencil on the panel.
+
+These steps use a wide browser window, where the form shows each diagnosis as a row in a table.
+
+![The Diagnosis quick action outlined on the Overview tab of the encounter](/media/clinical/condition/record-diagnosis-2.png)
 
 ### 3. Search for the diagnosis
 
-A search box opens. Type a minimum of 3 characters. The screen shows a message below the search box that tells you the minimum length.
+Select the search box. It reads **Add Diagnosis**, or **Add another Diagnosis** when the form already has diagnoses.
 
-The results come from a standard SNOMED CT clinical-finding terminology.
+Type the name of the diagnosis. Care shows matching terms while you type, from the first character.
 
-The search box has two tabs:
+Note: The search uses the "Condition" [value set](../../../concepts/definitions/valueset.mdx) of your deployment. By default, it holds SNOMED CT terms. The Symptom form uses another value set, "Symptom". By default, the two value sets have no terms in common.
 
-- **Search**: the terms that match the text that you type.
-- **Starred**: the terms that you pinned. Select the star icon on a result to pin it.
+To copy a diagnosis from an earlier encounter of the patient, see [Add a symptom or diagnosis from past records](./add-condition-from-past-records.mdx).
 
-Note: Your administrator sets the clinical terminology for your deployment. Your administrator can also change it.
+![The Diagnosis form with Type 2 diabetes typed in the Add Diagnosis search, and the first result, Type 2 diabetes mellitus, outlined](/media/clinical/condition/record-diagnosis-3.png)
 
-### 4. Select the term
+### 4. Select the diagnosis
 
-Select a term. A new row appears with these default values:
+Select the diagnosis in the results. Care adds a new row to the form.
 
-| Component | Default |
+On a phone, Care first opens a drawer titled **Select Diagnosis**, with the buttons **Back** and **Done**. Select **Done** to add the row.
+
+The new row shows the badge **Diagnosis**.
+
+If the form already lists the same diagnosis, Care shows the warning "Diagnosis already exists!". Care does not add the row. A row that is marked as entered in error does not count.
+
+![The Diagnosis form with a new Type 2 diabetes mellitus row outlined, with its Diagnosis badge, today's onset date, Active, Moderate and Confirmed](/media/clinical/condition/record-diagnosis-4.png)
+
+### 5. Set the values of the diagnosis
+
+The new row starts with the values below. Change them if necessary.
+
+| Components | What it captures |
 | --- | --- |
-| Status | Active |
-| Verification | Confirmed |
-| Severity | Moderate |
-| Onset Date | Today |
+| **Diagnosis** | The diagnosis that you selected. You cannot change it in the row. |
+| **Onset Date** | The day when the diagnosis started. The default is today. You cannot pick a date after today. After you save, you cannot change it. |
+| **Status** | **Active**, **Recurrence**, **Relapse**, **Inactive**, **Remission** or **Resolved**. The default is **Active**. |
+| **Severity** | **Severe**, **Moderate** or **Mild**. The default is **Moderate**. The list has no empty choice. |
+| **Verification** | **Unconfirmed**, **Provisional**, **Differential**, **Confirmed** or **Refuted**. The default is **Confirmed**. **Entered in Error** is not offered for a new diagnosis. |
 
-The row shows a badge with the label **Diagnosis**. This badge marks the record as specific to this visit.
+To add a note, select the button with three vertical dots in the **Action** column of the row. This button opens the row menu.
 
-### 5. Change the values
+In the row menu, select **Add notes**. Type the note in the field that reads **Enter additional notes**.
 
-Change the values of the row if you need to.
+To hide the note field, select **Hide notes**. To show it again, select **Show notes**.
 
-| Component | What it captures |
-| --- | --- |
-| Status | The current state of the diagnosis: Active, Recurrence, Relapse, Inactive, Remission, or Resolved. The placeholder reads "Select diagnosis status". |
-| Verification | The certainty of the diagnosis: Unconfirmed, Provisional, Differential, Confirmed, or Refuted. The placeholder reads "Select verification status". |
-| Severity | The severity of the diagnosis: Mild, Moderate, or Severe. You can leave this field empty. The field then shows "Choose severity". |
-| Onset Date | The date when the diagnosis started. Care does not accept a future date. |
+To take out a new row that you added by mistake, open the row menu. Select **Remove Diagnosis**. Care takes the row out of the form.
 
-Note: Care does not offer Entered in Error as a verification value for a new diagnosis.
+![The Verification list of the Type 2 diabetes mellitus row open, with Provisional outlined](/media/clinical/condition/record-diagnosis-5.png)
 
-### 6. Add a note
+![The Type 2 diabetes mellitus row with Verification set to Provisional, outlined](/media/clinical/condition/record-diagnosis-6.png)
 
-To add a note, open the more-options (**⋮**) menu of the row. Select **Add notes**. Type the note.
+### 6. Add more diagnoses
 
-Select **Show notes** to open the note text. Select **Hide notes** to close the note text.
+To record another diagnosis, repeat steps 3 to 5. The search box now reads **Add another Diagnosis**.
 
-### 7. Add the other diagnoses
+![A second row, Hypertensive disorder, added below the Type 2 diabetes mellitus row and outlined](/media/clinical/condition/record-diagnosis-7.png)
 
-Repeat from step 2 for each further diagnosis.
+### 7. Save the diagnoses
 
-If you select a term that the encounter already has, Care shows the warning "Diagnosis already exists!". Care does not add a second row.
+Select **Save Changes**, next to **Cancel**. You can also press Shift+Enter.
 
-### 8. Submit the diagnoses
+Care saves the diagnoses together. If Care refuses one diagnosis, it saves none of them.
 
-Select **Submit**.
+The Diagnosis form does not offer **Save as Draft**.
+
+![The Save Changes button outlined at the top of the Diagnosis form](/media/clinical/condition/record-diagnosis-8.png)
+
+![The encounter Overview with the message Questionnaire submitted successfully and the Diagnoses panel listing Hypertensive disorder and Type 2 diabetes mellitus, outlined](/media/clinical/condition/record-diagnosis-9.png)
 
 ## Expected Outcome
 
-- Care shows the confirmation "Questionnaire submitted successfully".
-- The diagnoses appear in the **Diagnoses** section of the encounter **Overview** tab.
-- The diagnoses appear in the **Past Diagnoses** clinical history of the patient.
+- Care shows the message "Questionnaire submitted successfully".
+- If its status is **Active**, **Recurrence** or **Relapse**, the diagnosis shows in the **Diagnoses** panel on the **Overview** tab. If the panel was not shown before, it shows now.
+- The panel shows 14 diagnoses at a time. To see more, select **Load More**.
+- In the same case, the diagnosis also shows on the **Past Diagnoses** tab of the patient's clinical history. See [View a patient's symptoms and diagnoses](./view-clinical-history.mdx).
+- Each saved diagnosis also shows among the [questionnaire responses](../../../concepts/clinical/questionnaire-response.mdx) of the encounter, as an entry titled "Diagnosis".
 
-When the encounter has no diagnosis, the section shows "No Diagnoses" with the message "No Diagnoses have been recorded".
+If you record a diagnosis with the status **Inactive**, **Remission** or **Resolved**, the **Diagnoses** panel does not list it. The **Past Diagnoses** tab also does not list it. The header of the panel counts it as resolved, for example "2 active · 1 resolved". If the panel has no other diagnosis to list, the panel does not show. The Diagnosis form still shows the diagnosis as a row.
+
+If Care refuses the save, it shows the message "Failed to submit questionnaire". Care saves nothing.
+
+| If you see | What it means | What to do |
+| --- | --- | --- |
+| "Failed to submit questionnaire" | You do not hold "Update Encounter related clinical data" in the encounter. By default, a user with only the Staff role is in this case. | Ask a user who holds the permission in the encounter to record the diagnosis. By default, the Doctor, Nurse and Facility Admin roles hold it. You can also ask your administrator for the permission. |
+| "Failed to submit questionnaire" | The encounter is closed. Care refuses every save on a closed encounter, also when you hold the permission. | Record the diagnosis in an open encounter of the patient. |
+| "Nothing to submit yet — answer at least one question" | The Diagnosis form already lists diagnoses, and you did not add or change any of them. Care sent nothing. | Add a diagnosis. Then select **Save Changes** again. |
+| "You do not have permission to view this encounter", and Care takes you back | You can read neither this encounter nor its clinical data. | Ask your administrator for the permissions listed above. |
+| "You do not have permission to view clinical data for this encounter" on the **Overview** tab | You do not hold "Can view clinical data about patients" through a role on the patient. You also do not hold "Can Read encounter related clinical data" in the encounter. | Ask your administrator for the permissions listed above. |
+| No **Diagnosis** quick action and no **Edit** pencil | The encounter is closed, or you did not open it from your facility. You can also be viewing another encounter of the patient from inside this encounter's page. | Use an open encounter of the patient, and open it from your facility. |
 
 ## Related
 
 Concepts:
 
 - [Condition](../../../concepts/clinical/condition.mdx)
+- [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Questionnaire response](../../../concepts/clinical/questionnaire-response.mdx)
+- [Value set](../../../concepts/definitions/valueset.mdx)
 
 Flows:
 
@@ -115,4 +193,6 @@ Flows:
 - [Add a symptom or diagnosis from past records](./add-condition-from-past-records.mdx)
 - [Update a symptom or diagnosis](./update-condition.mdx)
 - [Mark a symptom or diagnosis as entered in error](./condition-entered-in-error.mdx)
-- [View the clinical history](./view-clinical-history.mdx)
+- [View a patient's symptoms and diagnoses](./view-clinical-history.mdx)
+- [Create an encounter](../encounter/create-encounter.mdx)
+- [View a patient's profile](../patient/view-patient-profile.mdx)

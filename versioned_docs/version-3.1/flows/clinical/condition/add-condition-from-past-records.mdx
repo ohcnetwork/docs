@@ -6,66 +6,179 @@ sidebar_position: 3
 
 ## Overview
 
-This flow describes how to bring the earlier symptoms or diagnoses of a patient into the current encounter. You select the records that you want, instead of searching for each term again. Care stores each of these records as a [condition](../../../concepts/clinical/condition.mdx).
+<video src="/media/clinical/condition/add-condition-from-past-records.mp4" poster="/media/clinical/condition/add-condition-from-past-records.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/condition/add-condition-from-past-records.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to copy symptoms or diagnoses that are already recorded for a patient into the current encounter. Care stores each symptom and each diagnosis as a [condition](../../../concepts/clinical/condition.mdx).
+
+You pick the records from a list of the patient's past records, in the Symptom form or the Diagnosis form. When you save, Care creates a new record in this encounter for each copy, and the earlier records stay as they were.
 
 ## Pre-requisites
 
-- The patient has an open encounter at the facility, and that encounter is the patient's active encounter.
-- You or a colleague recorded symptoms or diagnoses for the patient in an earlier encounter.
-- The encounter is not Completed, Cancelled, Discontinued, or Entered in Error. In these states, all add and edit controls are read-only.
+- The patient has an open encounter at your facility, and you open that encounter from your facility. An encounter is open when its status is not **Completed**, **Cancelled**, **Discontinued** or **Entered in error**.
+- If the encounter is closed, Care does not show the controls that open the form. Care also refuses the save.
+- You or a colleague recorded symptoms or diagnoses for the patient in another encounter. The records of this encounter are already rows in the form.
+- If your facility customized the encounter workspace, your **Overview** can differ from the standard one that these steps use.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can view clinical data about patients | View the symptoms and the diagnoses of the patient. |
-| Can Read encounter related clinical data | View the symptoms and the diagnoses of the encounter. |
-| Update Encounter related clinical data | Add symptoms and diagnoses to the encounter. |
+| Update Encounter related clinical data | Lets you save the Symptom form or the Diagnosis form. You need it in the encounter, and the encounter must be open. By default, the Doctor, Nurse and Facility Admin roles hold it. By default, the Staff role does not hold it. |
+| Can view clinical data about patients | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. It also lets the history sheet load the patient's past records. "Can Read encounter related clinical data" does not load that sheet. You need it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter related clinical data | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. It applies to this encounter only. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+
+For this flow, you need all of these:
+
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the **Overview** content and fill in the form: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To load the history sheet: "Can view clinical data about patients" through a role on the patient.
+- To save: "Update Encounter related clinical data" in the encounter, while the encounter is open.
+
+You hold a permission in the encounter when a role in one of these departments gives it to you:
+
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+By default, if you hold the Doctor, Nurse or Facility Admin role in a department of this open encounter, you have all these permissions.
+
+By default, the Staff role holds "Can view clinical data about patients" and does not hold "Update Encounter related clinical data". With only the Staff role, you see the **Symptoms** or **Diagnosis** quick action and you can fill in the form. Care then refuses the save and shows "Failed to submit questionnaire".
+
+Note: Your deployment can let every user open every patient. This setting is off by default.
 
 ## Steps
 
-### 1. Open the symptom screen or the diagnosis screen
+### 1. Open the encounter
 
-Go to the **Overview** tab of the encounter.
+Open the patient's encounter from your facility. To find the patient, see [View a patient's profile](../patient/view-patient-profile.mdx).
 
-For symptoms, select the edit (pencil) icon in the **Symptoms** section. You can also press the keyboard shortcut **s**.
+If another tab of the encounter is open, select the **Overview** tab.
 
-For diagnoses, select the edit (pencil) icon in the **Diagnoses** section. You can also press the keyboard shortcut **d**.
+![The quick actions outlined on the Overview tab of the encounter](/media/clinical/condition/add-condition-from-past-records-1.png)
 
-### 2. Open the past records dialog
+### 2. Open the Symptom form or the Diagnosis form
+
+For symptoms, select the **Symptoms** quick action.
+
+For diagnoses, select the **Diagnosis** quick action.
+
+Care opens the Symptom form or the Diagnosis form. Its title is "Symptom" or "Diagnosis".
+
+The form is a built-in questionnaire, so its messages say "questionnaire".
+
+The form shows the symptoms or the diagnoses of this encounter as rows, up to 100.
+
+You can also open the same form in these ways:
+
+- If the **Symptoms** panel or the **Diagnoses** panel is on the **Overview** tab, select its **Edit** pencil.
+- If the **Symptoms** quick action is on the screen, press S to open the Symptom form.
+- If the **Diagnosis** quick action is on the screen, press D to open the Diagnosis form.
+- Select **Encounter Actions**, or press Shift+E. This opens the command dialog. Under **Encounter Actions**, select **Add Symptom** or **Add Diagnosis**.
+
+Note: Each panel shows only when it has a record to list. The **Diagnoses** panel lists only diagnoses with the status **Active**, **Recurrence** or **Relapse**. The quick actions show on an open encounter also when the panels do not.
+
+In this flow, the form is shown in a wide browser window. Each record is then a row in a table.
+
+![The Symptoms quick action outlined on the Overview tab of the encounter](/media/clinical/condition/add-condition-from-past-records-2.png)
+
+### 3. Open the history sheet
 
 Select **Symptom History** or **Diagnosis History**.
 
-A dialog opens with the title **Past Symptoms** or **Past Diagnoses**. The dialog lists the records of the patient from all encounters. The dialog leaves out the records with the Verification value Entered in Error.
+Care opens the history sheet. It is a side sheet with the title **Past Symptoms** or **Past Diagnoses**.
 
-Note: If the patient has nothing to show, the dialog shows "No Records Found".
+The history sheet lists the patient's records from every encounter. It leaves out the records marked as entered in error.
 
-### 3. Select the records
+For diagnoses, the history sheet shows every status, **Inactive**, **Remission** and **Resolved** included.
 
-Select the checkbox of each record that you want. The dialog shows the count under **Selected**.
+The history sheet groups the records by the date when they were recorded in Care, newest first. The first five dates open expanded.
 
-If the list is longer than one page, select **Load More** to see more records.
+If the patient has no record to show, the history sheet shows "No Records Found".
 
-### 4. Add the records
+![The Symptom History button outlined in the Symptom form](/media/clinical/condition/add-condition-from-past-records-3.png)
 
-Select **Add Selected**.
+![The Past Symptoms history sheet outlined, listing Dyspnoea and Wheezing with no record selected](/media/clinical/condition/add-condition-from-past-records-4.png)
 
-To leave the dialog without adding anything, select **Cancel**.
+### 4. Select the records
 
-Care adds the selected records to the list of the current encounter.
+Select the checkbox of each record that you want to copy.
 
-### 5. Review and submit
+To select all the records of one date, select the checkbox of that date.
 
-Change the Status, the Verification, the Severity, and the Note of each added record if you need to.
+If the record is not in the list, select **Load More**. The history sheet loads 14 records at a time.
 
-Select **Submit**.
+The dates that **Load More** adds start collapsed. To see the records of a collapsed date, select the date to expand it.
+
+The footer of the history sheet shows how many records you selected.
+
+![Dyspnoea and Wheezing selected in the Past Symptoms sheet, with the Dyspnoea row outlined and 2 Symptoms Selected in the footer](/media/clinical/condition/add-condition-from-past-records-5.png)
+
+### 5. Add the selected records
+
+Select **Add Selected**. You can select it only after you select at least one record.
+
+To close the history sheet without adding records, select **Cancel**. Care also clears your selection.
+
+Care adds a copy of each selected record to the form as a new row.
+
+Each copy keeps the **Status**, **Verification**, **Severity**, **Onset Date** and note of the record.
+
+If a copied diagnosis has no severity, Care sets its **Severity** to **Moderate**.
+
+If the form already lists the same term, Care does not add that record again. Care shows "Symptom already exists!" or "Diagnosis already exists!".
+
+The copies are not saved yet.
+
+![The Add Selected button outlined in the footer of the Past Symptoms sheet](/media/clinical/condition/add-condition-from-past-records-6.png)
+
+### 6. Check the new rows
+
+Check the values of each new row.
+
+If necessary, change the **Onset Date** of a new row. You can change it because the row is not saved yet. You cannot pick a date after today.
+
+If necessary, change the **Status**, **Verification** or **Severity** of a new row.
+
+If a new row has a note, the form shows its note field. Change the text there if necessary.
+
+To add a note to a row without one, select the button with three vertical dots in the **Action** column. This button opens the row menu.
+
+In the row menu, select **Add notes**.
+
+To hide the note, select **Hide notes** in the row menu. To show it again, select **Show notes**.
+
+To take out a new row, select **Remove Symptom** or **Remove Diagnosis** in its row menu. Care drops the row, because it is not saved.
+
+![The Symptom form with the new rows Wheezing and Dyspnoea outlined, each with the onset date October 19th, 2026, Active, Moderate and Confirmed](/media/clinical/condition/add-condition-from-past-records-7.png)
+
+### 7. Save the changes
+
+Select **Save Changes**, next to **Cancel**. You can also press Shift+Enter.
+
+![The Save Changes button outlined at the top of the Symptom form](/media/clinical/condition/add-condition-from-past-records-8.png)
+
+![The encounter Overview with the message Questionnaire submitted successfully and the Symptoms panel listing Dyspnoea and Wheezing, outlined](/media/clinical/condition/add-condition-from-past-records-9.png)
 
 ## Expected Outcome
 
-- Care shows the confirmation "Questionnaire submitted successfully".
-- The added records appear in the **Symptoms** section or the **Diagnoses** section of the encounter **Overview** tab.
-- If you select a term that the encounter already has, Care shows "Symptom already exists!" or "Diagnosis already exists!". Care does not add a second row.
+- Care shows the message "Questionnaire submitted successfully".
+- Care saves each copy as a new record in this encounter.
+- The records in the earlier encounters stay as they were.
+- The new symptoms show in the **Symptoms** panel of the **Overview** tab.
+- If a new diagnosis has the status **Active**, **Recurrence** or **Relapse**, it shows in the **Diagnoses** panel.
+
+If Care refuses the save, it shows the message "Failed to submit questionnaire". Care saves none of the rows.
 
 ## Related
 
@@ -79,4 +192,4 @@ Flows:
 - [Record a diagnosis](./record-diagnosis.mdx)
 - [Update a symptom or diagnosis](./update-condition.mdx)
 - [Mark a symptom or diagnosis as entered in error](./condition-entered-in-error.mdx)
-- [View the clinical history](./view-clinical-history.mdx)
+- [View a patient's symptoms and diagnoses](./view-clinical-history.mdx)

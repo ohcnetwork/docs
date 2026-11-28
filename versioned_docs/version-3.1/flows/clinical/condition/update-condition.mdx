@@ -6,67 +6,160 @@ sidebar_position: 4
 
 ## Overview
 
-This flow describes how to change a symptom or a diagnosis that you already recorded. Care stores each of them as a [condition](../../../concepts/clinical/condition.mdx). Use this flow when the patient improves, or when a provisional finding becomes confirmed.
+<video src="/media/clinical/condition/update-condition.mp4" poster="/media/clinical/condition/update-condition.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/condition/update-condition.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to change a saved symptom or diagnosis of a patient in Care. Care stores each symptom and each diagnosis as a [condition](../../../concepts/clinical/condition.mdx).
+
+You change the record in the Symptom form or the Diagnosis form of the encounter where it was recorded. You can change its status, verification, severity and note, but not its term or its onset date.
 
 ## Pre-requisites
 
-- You or a colleague recorded the symptom or the diagnosis on the encounter.
-- The encounter is the patient's active encounter.
-- The encounter status is not Completed, Cancelled, Discontinued, or Entered in Error. In these states you can only read the record.
+- The symptom or the diagnosis is saved in this encounter. The form loads only the records of the encounter where you open it. To record one, see [Record a symptom](./record-symptom.mdx) or [Record a diagnosis](./record-diagnosis.mdx).
+- The patient has an open encounter at your facility, and you open that encounter from your facility. An encounter is open when its status is not **Completed**, **Cancelled**, **Discontinued** or **Entered in error**.
+- If the encounter is closed, Care does not show the controls that open the form. Care also refuses the save.
+- If your facility customized the encounter workspace, your **Overview** can differ from the standard one that these steps use.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can view clinical data about patients | View the symptoms and the diagnoses of the patient |
-| Can Read encounter related clinical data | View the symptoms and the diagnoses of the encounter |
-| Update Encounter related clinical data | Change a recorded symptom or diagnosis |
+| Update Encounter related clinical data | Lets you save the Symptom form or the Diagnosis form. You need it in the encounter, and the encounter must be open. By default, the Doctor, Nurse and Facility Admin roles hold it. By default, the Staff role does not hold it. |
+| Can view clinical data about patients | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter related clinical data | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. It applies to this encounter only. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+
+For this flow, you need all of these:
+
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the **Overview** content and fill in the form: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To save: "Update Encounter related clinical data" in the encounter, while the encounter is open.
+
+You hold a permission in the encounter when a role in one of these departments gives it to you:
+
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+By default, if you hold the Doctor, Nurse or Facility Admin role in a department of this open encounter, you have all these permissions.
+
+By default, the Staff role holds "Can view clinical data about patients" and does not hold "Update Encounter related clinical data". With only the Staff role, you see the **Symptoms** or **Diagnosis** quick action and you can fill in the form. Care then refuses the save and shows "Failed to submit questionnaire".
+
+Note: Your deployment can let every user open every patient. This setting is off by default.
 
 ## Steps
 
-### 1. Open the symptom screen or the diagnosis screen
+### 1. Open the encounter
 
-Go to the **Overview** tab of the encounter.
+Open the patient's encounter from your facility. To find the patient, see [View a patient's profile](../patient/view-patient-profile.mdx).
 
-For a symptom, select the edit (pencil) icon in the **Symptoms** section. You can also press the keyboard shortcut **s**.
+If another tab of the encounter is open, select the **Overview** tab.
 
-For a diagnosis, select the edit (pencil) icon in the **Diagnoses** section. You can also press the keyboard shortcut **d**.
+![The quick actions outlined on the Overview tab, above the Symptoms panel with Headache and the Diagnoses panel with Migraine](/media/clinical/condition/update-condition-1.png)
 
-The records of the encounter show in a list. Each record shows in its own row.
+### 2. Open the Symptom form or the Diagnosis form
 
-### 2. Change the values
+For symptoms, select the **Symptoms** quick action.
 
-Change the values that you need. You can change these fields on a saved record:
+For diagnoses, select the **Diagnosis** quick action.
 
-| Component | What it captures |
+Care opens the Symptom form or the Diagnosis form. Its title is "Symptom" or "Diagnosis".
+
+The form is a built-in questionnaire, so its messages say "questionnaire".
+
+The form shows the symptoms or the diagnoses of this encounter as rows, up to 100.
+
+You can also open the same form in these ways:
+
+- If the **Symptoms** panel or the **Diagnoses** panel is on the **Overview** tab, select its **Edit** pencil.
+- If the **Symptoms** quick action is on the screen, press S to open the Symptom form.
+- If the **Diagnosis** quick action is on the screen, press D to open the Diagnosis form.
+- Select **Encounter Actions**, or press Shift+E. This opens the command dialog. Under **Encounter Actions**, select **Add Symptom** or **Add Diagnosis**.
+
+Note: Each panel shows only when it has a record to list. The **Diagnoses** panel lists only diagnoses with the status **Active**, **Recurrence** or **Relapse**. The quick actions show on an open encounter also when the panels do not.
+
+In this flow, the form is shown in a wide browser window. Each record is then a row in a table.
+
+![The Symptoms quick action outlined on the Overview tab of the encounter](/media/clinical/condition/update-condition-2.png)
+
+![The Diagnosis quick action outlined on the Overview tab of the encounter](/media/clinical/condition/update-condition-8.png)
+
+### 3. Find the record
+
+Find the row of the symptom or the diagnosis. The **Symptom** or **Diagnosis** column shows its term.
+
+The Diagnosis form also shows the diagnoses with the status **Inactive**, **Remission** or **Resolved**. The **Diagnoses** panel does not list them.
+
+For symptoms, a grayed-out row is marked as entered in error. You cannot change it.
+
+You cannot change the term of a row. If the wrong term was recorded, [mark the record as entered in error](./condition-entered-in-error.mdx). Then record the right term as a new record.
+
+![The Symptom form with the saved Headache row outlined, its onset date grayed out](/media/clinical/condition/update-condition-3.png)
+
+![The Diagnosis form with the saved Migraine row outlined, its Verification set to Provisional](/media/clinical/condition/update-condition-9.png)
+
+### 4. Change the values
+
+If necessary, change these values in the row:
+
+| Components | What it captures |
 | --- | --- |
-| Status | Active, Recurrence, Relapse, Inactive, Remission, or Resolved. |
-| Verification | Unconfirmed, Provisional, Differential, Confirmed, or Refuted. |
-| Severity | Mild, Moderate, or Severe. |
-| Note | Free text about the record. |
+| **Status** | **Active**, **Recurrence**, **Relapse**, **Inactive**, **Remission** or **Resolved**. |
+| **Verification** | **Unconfirmed**, **Provisional**, **Differential**, **Confirmed** or **Refuted**. On a saved row, the list also offers **Entered in Error**. If you select it, you mark the record as entered in error. See [Mark a symptom or diagnosis as entered in error](./condition-entered-in-error.mdx). |
+| **Severity** | **Severe**, **Moderate** or **Mild**. The list has no empty choice, so you cannot clear the severity. If a diagnosis has no severity, the list shows "Choose severity". |
 
-Note: The Verification value Entered in Error shows only if the record already has that value. To retract a record, see [Mark a symptom or diagnosis as entered in error](./condition-entered-in-error.mdx).
+You cannot change the **Onset Date** of a saved row.
 
-Note: For a diagnosis you can leave the Severity field empty. The field then shows "Choose severity".
+If the row has a note, the form shows its note field. Change the text there if necessary.
 
-To add a note, open the more-options (**⋮**) menu of the row. Select **Add notes**. Select **Show notes** to open the note text. Select **Hide notes** to close the note text.
+To add a note to a row without one, select the button with three vertical dots in the **Action** column. This button opens the row menu.
 
-### 3. Know the fields that you cannot change
+In the row menu, select **Add notes**.
 
-You cannot change the **Onset Date** of a saved record. The field is unavailable after the first submission.
+To hide the note, select **Hide notes** in the row menu. To show it again, select **Show notes**.
 
-You cannot change the clinical term of a saved record. To correct a wrong term, mark the record as entered in error. Then record the correct term.
+![The row menu of the Headache row open, with Add notes outlined](/media/clinical/condition/update-condition-4.png)
 
-### 4. Submit the changes
+![The Headache row with the note Worse in the mornings typed under it, outlined](/media/clinical/condition/update-condition-5.png)
 
-Select **Submit**.
+![The Verification list of the Migraine row open, with Confirmed outlined and Entered In Error offered last](/media/clinical/condition/update-condition-10.png)
+
+![The Migraine row with Verification set to Confirmed, outlined](/media/clinical/condition/update-condition-11.png)
+
+### 5. Save the changes
+
+Select **Save Changes**, next to **Cancel**. You can also press Shift+Enter.
+
+If you changed no row in the Diagnosis form, Care sends nothing. It shows "Nothing to submit yet — answer at least one question".
+
+![The Save Changes button outlined at the top of the Symptom form](/media/clinical/condition/update-condition-6.png)
+
+![The encounter Overview with the message Questionnaire submitted successfully and the Symptoms panel listing Headache, outlined](/media/clinical/condition/update-condition-7.png)
+
+![The Save Changes button outlined at the top of the Diagnosis form](/media/clinical/condition/update-condition-12.png)
+
+![The encounter Overview with the message Questionnaire submitted successfully and the Diagnoses panel listing Migraine as Confirmed, outlined](/media/clinical/condition/update-condition-13.png)
 
 ## Expected Outcome
 
-- Care shows the confirmation "Questionnaire submitted successfully".
-- The updated values show in the **Symptoms** section or the **Diagnoses** section of the encounter **Overview** tab.
-- The updated values show in the clinical history of the patient.
+- Care shows the message "Questionnaire submitted successfully".
+- The **Symptoms** panel of the **Overview** tab shows the symptom with its new values.
+- The **Past Symptoms** tab of the patient's clinical history also shows the new values. See [View a patient's symptoms and diagnoses](./view-clinical-history.mdx).
+- If the diagnosis has the status **Active**, **Recurrence** or **Relapse**, the **Diagnoses** panel shows its new values. The **Past Diagnoses** tab also shows them.
+- If you changed the status of a diagnosis to **Inactive**, **Remission** or **Resolved**, the **Diagnoses** panel no longer lists it. The panel header counts it as resolved, as in "2 active · 1 resolved".
+- The **Past Diagnoses** tab also leaves out a diagnosis with the status **Inactive**, **Remission** or **Resolved**. The Diagnosis form and its **Diagnosis History** sheet still show it.
+- If no diagnosis of the encounter has the status **Active**, **Recurrence** or **Relapse**, Care does not show the **Diagnoses** panel.
+
+If Care refuses the save, it shows the message "Failed to submit questionnaire". Care saves none of the rows.
 
 ## Related
 
@@ -80,4 +173,4 @@ Flows:
 - [Record a diagnosis](./record-diagnosis.mdx)
 - [Add a symptom or diagnosis from past records](./add-condition-from-past-records.mdx)
 - [Mark a symptom or diagnosis as entered in error](./condition-entered-in-error.mdx)
-- [View the clinical history](./view-clinical-history.mdx)
+- [View a patient's symptoms and diagnoses](./view-clinical-history.mdx)
