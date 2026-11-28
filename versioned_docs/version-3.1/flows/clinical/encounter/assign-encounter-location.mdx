@@ -6,99 +6,195 @@ sidebar_position: 3
 
 ## Overview
 
-This flow describes how to record the bed or room that a patient occupies during an [encounter](../../../concepts/clinical/encounter.mdx). It also describes how to move the patient to another location and how to correct earlier stays.
+This flow describes how to record the bed that a patient uses during an [encounter](../../../concepts/clinical/encounter.mdx). It also describes how to move the patient to another bed, end or correct a bed stay, and see the location history.
+
+Note: If your facility has set up an encounter workspace, the workspace can change or hide parts of the encounter page. This flow describes the standard encounter page.
 
 ## Pre-requisites
 
-- The patient has an open encounter at your facility, and you opened that encounter.
-- The facility has locations set up in Care.
-- The bed or room that you want belongs to the same facility as the encounter.
+- The patient has an encounter at your facility, and you can open it.
+- If you assign or change a bed, the encounter is not Completed, Cancelled, Discontinued or Entered in error.
+- Your facility has beds set up as locations. See [Create a location](../../facility/location/create-location.mdx).
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Update Encounter non clinical | Lets you assign, move, correct, close and cancel the locations of an encounter. Administrator, Doctor, Nurse and Facility Administrator hold this permission. |
+| Update Encounter non clinical | Save a bed stay for this encounter: assign, move, complete, change or cancel a bed. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. The Staff role does not. |
+| Can List Facility Locations | See the locations and beds in the sheet, and save a bed stay for a bed. Care lists only the locations of the departments where you hold it. For the save, you must hold it in a department of the bed. By default, the Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin roles hold this permission. |
+| Can Create/Update Facility Locations | Mark the bed as occupied or unoccupied. Care does this in the same save when you assign, move, complete or cancel a bed. You must hold it in a department of the bed. By default, the Staff and Facility Admin roles hold this permission. The Doctor and Nurse roles do not. |
+| Can Read encounter | Open the encounter, and see **Location History**. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can view clinical data about patients | Another way to open the encounter and see **Location History**. You need it for the patient, together with "Can list patients". It does not let you assign or change a bed. By default, the Staff, Doctor, Nurse and Facility Admin roles hold both permissions. |
 
-You also need permission to see the locations of the facility.
+When you assign, move, complete or cancel a bed, Care saves the bed stay and the change to the bed in one request. If one of these permissions is missing, Care saves nothing.
+
+By default, only the Facility Admin role holds all the permissions in this table.
+
+The encounter's departments include the departments above each linked department, at any level, and the facility's Administration department. The bed's departments include its own departments and the departments above them, at any level, the departments of the locations above the bed, and the Administration department.
 
 ## Steps
 
 ### 1. Open the location sheet
 
-Go to the encounter page. Then use one of these entry points:
+Open the encounter. Then use one of these entry points:
 
-- Open **Encounter Actions** with the shortcut `Shift+E`. Select **Assign Location**.
-- Press `l` on the encounter page.
-- On the **Overview** tab side panel, select **Update Location**.
+- Select **Encounter Actions**, or press `Shift+E`. Select **Assign Location**.
+- On the **Overview** tab, open the **Actions** tab of the side panel. Select **Update Location**.
+- On the **Overview** tab, open the **Details** tab of the side panel. On the **Location** panel, select the edit icon, **Update Location**.
+- Press `l`. This shortcut works when the edit icon of the **Location** panel is on the screen.
 
-The location sheet opens. The sheet has two tabs: **Assign** and **History**.
+Care opens the **Update Location** sheet. The sheet has two tabs: **Assign Location** and **Location History**.
 
-### 2. Assign a location
+Note: Care shows these entry points for an encounter that is not closed. Care checks "Update Encounter non clinical" and "Can Create/Update Facility Locations" only when you save.
 
-1. Open the **Assign** tab.
-2. Browse the locations of the facility.
-3. Select the bed or room that the patient occupies. You can select only a real place, such as a bed or a room. You cannot select a location category.
-4. Set the state of the stay. A stay is planned, reserved or active. Only one stay stays active at a time.
-5. Set the start time.
-6. If the stay has an end time, set the end time.
-7. Confirm.
+Note: If the encounter is closed, or you look at another encounter from **Encounter History**, the sheet shows only **Location History**.
 
-Note: Care groups locations in these forms:
+### 2. Find a bed
 
-- Site, Building, Wing, Ward, Level and Corridor
-- Room, Bed, Cabinet and House
-- Vehicle, Road, Area and Jurisdiction
-- Virtual
+If the encounter has no active, planned or reserved bed stay, the **Assign Location** tab shows the locations at once. Otherwise, the tab shows a card for each of these bed stays. To find a bed from the cards, select **Add Another Bed**.
 
-### 3. Move the patient to another location
+- Under **Locations under my care**, Care lists the locations that are linked to your departments. Select a location to see the locations and beds under it.
+- To search for a location or a bed, enter its name in **Search location**.
+- To show only the beds that are available, turn on **Show Available Beds Only**.
 
-1. Select the new bed or room.
-2. Choose the move action.
-3. Care asks whether to keep the previous bed reserved for the patient, or to free it. Choose one option.
-4. Confirm.
+Select a bed.
 
-### 4. Handle an occupied bed
+You can select only an unoccupied bed. Care dims the other beds, and you cannot select them.
 
-- If another patient occupies the bed in an open encounter, Care blocks the assignment. Care tells you that the bed is occupied. You cannot override this. Free that bed first.
-- If the patient who occupies the bed is discharged, Care asks you to confirm. Confirm to move the new patient in.
+If the patient in a bed is being discharged, you can select that bed. Care shows **Confirm Selection** with the text "The patient in this bed is being discharged. This bed will be available soon." Select **Proceed** to select the bed.
 
-### 5. Correct an earlier stay
+### 3. Assign the bed
 
-1. Open the **History** tab. The tab lists the earlier stays of the patient for this encounter.
-2. Select the stay that you want to change.
-3. Correct the times of the stay, close the stay, or cancel the stay.
-4. Care asks you to confirm before it removes a stay. Confirm.
+Care records each period that a patient holds a bed as a bed stay. A bed stay is planned, reserved, active or completed. An encounter has at most one active bed stay, and a bed has at most one active bed stay.
 
-### 6. Rules that Care applies
+Select one of these buttons:
 
-- The end time must be the same as or later than the start time. If it is earlier, Care shows "End Datetime should be greater than Start Datetime".
-- A closed stay needs an end time. If the end time is missing, Care shows "End Datetime is required for completed status".
-- After you close a stay, you cannot change the state of that stay again.
-- Two stays cannot overlap at the same location. If they overlap, Care shows "Conflict in schedule".
-- The location and the encounter must belong to the same facility.
+| Button | What it does |
+| --- | --- |
+| **Assign Bed Now** | The patient uses the bed from the start time. The bed stay is active. |
+| **Schedule for later** | The patient uses the bed later, from a start time to an end time. The bed stay is planned. |
+| **Add Reserved Bed** | Care holds the bed for the patient as a linked location. The bed stay is reserved. |
+
+Care shows the bed in a card titled **Patient's Next Location**, or **Reserved Bed** for a reserved bed.
+
+1. Set **Start Time**.
+2. For a planned bed, also set **End Time**.
+3. Select **Save**.
+
+Care shows "Bed Assigned Successfully".
+
+When you save a new bed with any of these three buttons, Care also marks the bed as occupied.
+
+If the end time is before the start time, Care shows "End time cannot be before start time".
+
+Note: If the encounter already has an active bed, use **Move to Another Bed** to change it (step 4). With an active bed, **Add Another Bed** offers only **Schedule for later** and **Add Reserved Bed**.
+
+### 4. Move the patient to another bed
+
+1. On the card of the current bed, select **Move to Another Bed**.
+2. Find and select the new bed, as in step 2.
+3. Select **Assign Bed Now**.
+4. Choose what happens to the old bed:
+   - To keep the old bed for the patient, select the **Bed Hold** checkbox. Care keeps the old bed as a reserved bed.
+   - To free the old bed, leave **Bed Hold** clear. Care completes the old bed stay and marks the old bed as unoccupied.
+5. Set **Start Time** for the new bed.
+6. Select **Save**.
+
+Under **Bed Hold**, Care shows the text "Keep this location active as a linked, billable location."
+
+Care lists the reserved beds of the encounter under **Linked Locations**.
+
+### 5. Use a planned or reserved bed now
+
+On the card of a planned or reserved bed, select **Assign Bed Now**.
+
+- For a planned bed, Care sets the start time to now. You can change **Start Time**.
+- For a reserved bed, Care keeps the start time of the reserved bed. You cannot change it.
+- If the patient has an active bed, choose **Bed Hold** for that bed, as in step 4.
+
+Select **Save**. Care makes the bed stay active and marks the bed as occupied.
+
+### 6. End a bed stay
+
+- To end the stay in the current bed, select **Complete Patient Stay** on its card.
+- To end a reserved bed only, open the ⋮ menu on its card. Select **Complete Bed Stay**.
+
+Care shows **End Time**, filled with the current time. If the stay ended earlier, change the time. Select **Complete**.
+
+Care completes the bed stay and marks the bed as unoccupied.
+
+When you complete the stay in the current bed, Care also completes the reserved beds of the encounter.
+
+### 7. Correct or cancel a bed stay
+
+Open the ⋮ menu on the card of the bed stay. Select one of these actions:
+
+| Action | Shown for | What it does |
+| --- | --- | --- |
+| **Update time** | Each bed card | Lets you change **Start Time**, and **End Time** for a planned bed. Select **Save** to keep the change. |
+| **Cancel Plan** | A planned bed | Removes the planned bed stay. |
+| **Mark as error** | The active bed, or a reserved bed | Removes the bed stay. |
+
+For **Cancel Plan** and **Mark as error**, Care asks you to confirm:
+
+- For a planned bed: "Are you sure you want to cancel the planned bed assignment?"
+- For a reserved bed: "Are you sure you want to cancel the reserved bed assignment?"
+- For the active bed: "Are you sure you want to mark the active bed assignment as an error?"
+
+Select **Confirm**. Care removes the bed stay and marks the bed as unoccupied.
+
+### 8. See the location history
+
+Use one of these entry points:
+
+- In **Encounter Actions**, select **Location History**.
+- On the **Location** panel, select the history icon, **View History**.
+- In the **Update Location** sheet, select the **Location History** tab.
+
+Care shows these entry points for every encounter that you can open, also for a closed encounter.
+
+The tab lists the bed stays of the encounter, with the newest start time first. Each entry shows the location path, the start and end time, and an icon for the status.
+
+If the encounter has no bed stay, the tab shows "No location history available".
+
+### 9. Fix a refused change
+
+Care shows the reason in a message.
+
+| Message | What to do |
+| --- | --- |
+| "You do not have permission to update this location" | Make sure that you have "Can Create/Update Facility Locations" in a department of the bed. |
+| "You do not have permission to given location" | Make sure that you have "Can List Facility Locations" in a department of the bed. |
+| "You do not have permission to update encounter" | Make sure that you have "Update Encounter non clinical" in a department of the encounter or of its current location. If the encounter is closed, you cannot change its beds. |
+| "Conflict in schedule" | An active or planned bed stay of this bed overlaps your times. Choose other times or another bed. |
+| "Another active encounter already exists for this location" | Another encounter has an active stay in this bed. Choose another bed. |
+| "Another active location already exists for this encounter" | The patient already has an active bed. Use **Move to Another Bed**. |
+| "End Datetime should be greater than Start Datetime" | Set an end time that is later than the start time. |
+| "End Datetime is required for completed status" | Set an end time. |
+| "Cannot change status after marking completed" | Do not change a completed bed stay. If necessary, assign a new bed. |
 
 ## Expected Outcome
 
-- The encounter shows the current bed or room of the patient.
-- While the patient occupies a bed, Care shows the bed as reserved. When the stay closes, Care shows the bed as available again.
-- The **History** tab lists each stay of the patient for this encounter.
-- When you set the encounter status to Completed, Cancelled, Discontinued or Entered in error, Care closes any open stay for you.
-- A discharged encounter still holds its location. Care frees the bed only when the stay closes, or when someone marks the encounter as complete.
-
-Note: A user who belongs to the department that owns the current bed of the patient can open the encounter. This applies even when that user does not belong to the departments of the encounter.
+- The **Location** panel and the encounter details bar show the bed of the active bed stay.
+- The bed of the active bed stay is the current location of the encounter. Roles that users hold in a department of that bed also count for the encounter.
+- **Location History** lists each bed stay of the encounter.
+- When the encounter becomes Completed, Cancelled, Discontinued or Entered in error, Care completes its open bed stays and frees the beds.
+- After the encounter closes, the encounter details bar and the **Location** panel can still show the last bed.
+- A Discharged encounter keeps its bed. To free the bed, complete the bed stay, or [complete the encounter](./complete-encounter.mdx).
 
 ## Related
 
 Concepts:
 
 - [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Location](../../../concepts/facility/location.mdx)
 
 Flows:
 
-- [Create an Encounter](./create-encounter.mdx)
-- [Update Encounter details](./update-encounter-details.mdx)
-- [Manage Encounter departments](./manage-encounter-departments.mdx)
+- [Create an encounter](./create-encounter.mdx)
+- [Update encounter details](./update-encounter-details.mdx)
+- [Manage encounter departments](./manage-encounter-departments.mdx)
 - [Discharge a patient](./discharge-patient.mdx)
-- [Complete an Encounter](./complete-encounter.mdx)
+- [Complete an encounter](./complete-encounter.mdx)
+- [Create a location](../../facility/location/create-location.mdx)
