@@ -6,45 +6,103 @@ sidebar_position: 11
 
 ## Definition
 
-The **[care team](https://build.fhir.org/encounter.html#Encounter.participant)** lists the staff who look after a patient during one encounter. Each entry names a staff member and the clinical role that person holds on that encounter. Care keeps the team as a list on the encounter. Care does not keep the team as a separate record with its own identifier, status, or time period. The list matches the participant part of the FHIR R5 Encounter resource. It does not match the standalone [FHIR CareTeam](https://build.fhir.org/careteam.html) resource.
+The **[care team](https://build.fhir.org/encounter.html#Encounter.participant)** of an encounter lists the staff who look after the patient during that encounter. Each member is a person, together with the clinical role that the person holds on that encounter.
+
+Care keeps the team as a list on the encounter itself, not as a separate record with its own identifier, status or time period. A patient has no care team of their own: each encounter of the patient has its own team.
+
+Being on the care team does not give a person access to the encounter or to the patient. Access comes only from the roles that the person holds in departments and organizations, or from a direct link to the patient, as the Permissions section describes.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Staff member | The person who looks after the patient during the encounter. |
-| Role | The clinical role that the staff member holds on the encounter. |
-| Primary member | The one member who leads the care of the patient. |
+| Member | A person on the care team. |
+| Role | The clinical role that the member holds on this encounter. |
+| Primary member | The first member of the list. Care marks this member **Primary**. |
 
 ### Role
 
-Care takes the roles from a clinical terminology set. The list of roles that you can choose differs between deployments.
+You choose the clinical role in **Select Role**, from a list of clinical terms. The list of roles can differ between deployments and between facilities.
 
-Note: The roles available to you depend on your deployment's configuration.
+The care team sheet has no control to change the clinical role of a member who is already on the team. To give a member a different role, remove the member and add them again with the new role. See [Modify the care team](../../flows/clinical/care-team/modify-the-care-team.mdx).
 
 ### Primary member
 
-Care marks one member of the list as Primary. Care always treats the first person in the list as the primary member. To change the primary member, move a different person to the top of the list.
+The first member of the list is the primary member and carries the **Primary** badge. The first person you add to an empty team becomes the primary member, and people you add later go to the bottom of the list.
+
+To make another member the primary member, select **Mark as Primary** on that member. Care moves that member to the top of the list.
+
+Care also shows the primary member outside the care team. Encounter cards show the primary member next to a stethoscope icon, or **No practitioner** when the team is empty. The facility encounter list shows the primary member under **Practitioner**, or under **Location & practitioner** on a compact layout.
+
+When you fill in a form for the encounter, the form header shows the primary member as **Assigned Doctor**, with the member's clinical role.
+
+### How you choose a member
+
+In the care team sheet, you find a person in two steps. First, you choose one department of the encounter's facility in **Select Department**. Then **Select Member** lists the people who are direct members of that department, not the members of its sub-departments. For more about departments, see [Department](../../concepts/facility/department.mdx).
+
+### When the team can change
+
+You can change the care team until the encounter is closed. An encounter is closed when its status is Completed, Cancelled, Entered in error or Discontinued. Care then refuses any change to the team, and the screen shows the team without the controls to change it. A Discharged encounter is not closed, so you can still change its team.
+
+The screen also shows the team without these controls when you open the encounter from an organization's patient page instead of from the facility, or when you look at another encounter from the **Encounter History** panel.
 
 ### How Care saves the team
 
-Care saves the whole team together as one list each time the team changes. Every change replaces the complete list. There is no separate action to add one member or to remove one member.
+Each change on screen, whether you add a member, remove a member or mark a new primary member, saves the complete team again. The saved list replaces the earlier list.
+
+### Where to find it
+
+On a wide screen, the encounter's **Overview** tab shows the care team in the **Details** tab of the side panel. The care team card is headed **Manage Care Team** when the team can be changed, and **View Care Team** when it cannot. It lists the first three members, and you can expand it to show the rest.
+
+On a narrow screen, the same tabs appear in the **Overview** tab itself, but only for users who can see the patient's clinical data (see Permissions). There, the **Details** tab shows the first two members on a **Care Team** line. When the team can be changed, the care team card also appears in the **Actions** tab.
+
+To change the team, open the care team sheet in one of these ways. Each one appears only when the team can be changed.
+
+- Select **Encounter Actions** (Shift+E), then select **Manage Care Team**.
+- Select the pencil icon on the care team card.
+- On wide screens, select **Manage Care Team** in the **Actions** tab of the side panel.
+
+A workspace can also show the care team card on its own, as a **Care Team** widget.
 
 ### Use in encounter lists
 
-Care lets you filter the encounters of a patient by care team member. Keep the team correct, so that these filters show the right encounters.
+The facility encounter list and the **Encounter History** panel of the encounter page both have a **Care Team** filter. Choose a person in the filter to see only the encounters whose care team includes that person.
+
+Keep the team correct, so that this filter and the primary member shown in encounter lists point to the right people.
+
+### Care team from a schedule
+
+A schedule can hold a default care team, under **Encounter defaults** in the schedule template. When you create an encounter from an appointment of that schedule, with **Start Consultation** or **Create Planned Encounter**, the form lists those people. After Care creates the encounter, it saves them as the care team of the new encounter. See [Create a schedule template](../../flows/scheduling/schedule/create-schedule-template.mdx).
+
+### In reports
+
+A report template can print the care team of an encounter, with each member and the member's clinical role. See [Report Template](../../concepts/platform/report-template.mdx).
 
 ## Permissions
 
-| Permission | Who holds it | What it allows |
-| --- | --- | --- |
-| Update Encounter non clinical | Administrator, Doctor, Nurse, Facility Administrator | Add members, remove members, and reorder members. |
+Care gives permissions through the roles that a user holds in departments and organizations. The roles named below hold each permission by default, and an installation can change the permissions of its roles.
 
-A user who can open the encounter but cannot change it sees the same list in read-only form.
+| Permission | What it allows |
+| --- | --- |
+| Update Encounter non clinical | Save a change to the care team: add a member, remove a member, or mark a new primary member. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open the encounter, see its care team, and save a change that leaves at least one member on the team. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can view clinical data about patients | Open the encounter, load the patient's record, and see the care team on a narrow screen, when you hold it for the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | Open the encounter, and see the care team on a narrow screen, in place of "Can view clinical data about patients". You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list patients | Load the encounter with its care team, when you hold it for the patient, in place of "Can Read encounter". It also loads the patient's record, when you hold it in one of the patient's organizations or you are linked to the patient directly. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
+| Can View Facility Organizations | Choose a department that you are not a member of in **Select Department**; your own departments are always offered. You can hold it in any department of the facility, but the Administration department is offered only if you hold it there. By default, the Facility Admin, Staff, Doctor, Administrator, Nurse and Volunteer roles hold this permission. |
+| Can List Users in a Facility Organizations | See the people of the chosen department in **Select Member**. You can hold it in any department of the facility. By default, the Facility Admin, Staff, Doctor, Administrator and Nurse roles hold this permission. |
 
-## Where to find it
+The encounter's departments include their parent departments and the facility's Administration department.
 
-Open an encounter. Select **Encounter Actions**, then select **Manage Care Team**. You can also select **Manage Care Team** on the side panel of the **Overview** tab.
+You hold a permission for the patient through a role in a department of one of the patient's open encounters, or of that encounter's current location. A role in one of the patient's organizations, such as the patient's geo organization or one of its parent organizations, also counts, and so does a direct link to the patient.
+
+Care refuses every change to the team of a closed encounter, whatever permissions you hold.
+
+To change the clinical role of a member, you remove the member and add the person again, so you also need the permissions for **Select Department** and **Select Member**.
+
+The screen shows the controls to change the team to anyone who can open an encounter that can be changed. Without "Update Encounter non clinical", Care refuses the save with "You do not have permission to update encounter". Without "Can Read encounter", Care refuses every change except removing the last member, with "Treating doctor does not have permission on encounter".
+
+While the encounter is not closed, a Doctor, Nurse or Facility Admin role in one of the encounter's departments gives every permission in this table, in the place where it is needed. A Staff role there lets you see the team but not change it.
 
 ## Related
 
@@ -52,3 +110,5 @@ Open an encounter. Select **Encounter Actions**, then select **Manage Care Team*
 - Flow: [View the care team](../../flows/clinical/care-team/view-the-care-team.mdx)
 - Flow: [Modify the care team](../../flows/clinical/care-team/modify-the-care-team.mdx)
 - Concept: [Encounter](../../concepts/clinical/encounter.mdx)
+- Concept: [Department](../../concepts/facility/department.mdx)
+- Reference: [Care team](../../references/clinical/care-team.mdx)
