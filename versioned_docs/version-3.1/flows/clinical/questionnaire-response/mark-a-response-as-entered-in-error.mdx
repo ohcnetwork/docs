@@ -1,71 +1,107 @@
 ---
-sidebar_position: 3
+sidebar_position: 5
 ---
 
 # Mark a response as entered in error
 
 ## Overview
 
-This flow describes how to mark a [questionnaire response](../../../concepts/clinical/questionnaire-response.mdx) as entered in error. Care then shows the response as invalid.
+This flow describes how to mark a [questionnaire response](../../../concepts/clinical/questionnaire-response.mdx) as entered in error. Care then shows the **Entered in Error** badge on the response and shows it faded. The next time a list loads, Care shows the response collapsed. This is the only change that Care allows to a response.
+
+<video src="/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error.mp4" poster="/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error.poster.png" controls width="720">
+  <track kind="captions" src="/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error.vtt" srcLang="en" label="English" default />
+</video>
 
 ## Pre-requisites
 
-- A user filed at least one response for the patient.
-- You can read the responses of the patient, as described in [View questionnaire responses](./view-questionnaire-responses.mdx).
-- A user filed the response through a form. Care does not offer this action for a response that a structured clinical record creates. An allergy record and a diagnosis record are structured clinical records.
-- The response is not marked as entered in error.
-- You mark the response inside the time limit that your deployment sets. After that time, only a system administrator can mark the response.
+- The response is not already marked entered in error. Care does not show the actions menu on such a response.
+- You mark the response within 120 minutes after it was filed. Your deployment can set a different time limit.
+- If the response was filed in an encounter, the encounter is open. Its status is not Completed, Cancelled, Entered in error or Discontinued.
+- If the response was filed in an encounter, you opened that encounter from the facility. You work on that encounter, not on an earlier encounter that you selected from the patient's history.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can submit questionnaire about patients | Lets you mark a patient-level response as entered in error. |
-| Can submit questionnaire about patient encounters | Lets you mark a response of an encounter as entered in error. |
+| Can submit questionnaire about patient encounters | Lets you mark a response that was filed in an encounter. Hold it in a department of the encounter, or in a department of the encounter's current location. By default: Staff, Doctor, Nurse and Facility Admin. |
+| Can submit questionnaire about patients | Lets you mark a response to a patient form, on the **Updates** tab. Hold it through a role on the patient. You have a role on the patient through a department of one of the patient's open encounters, or of that encounter's current location. A role in an organization that the patient belongs to also counts, and so does a direct link to the patient. By default: Volunteer, Staff, Doctor, Nurse, Facility Admin and Administrator. |
+| Can view clinical data about patients | Shows the list of responses on the **Overview** and the **Responses** tab of an encounter. Care checks it again when you confirm the change to a response of an encounter. Hold it through a role on the patient. By default: Staff, Doctor, Nurse and Facility Admin. |
+| Can Read encounter related clinical data | Gives the same access to the lists and the check in one encounter. Hold it in a department of the encounter, or in a department of the encounter's current location. In an encounter, you need this permission or the previous one. By default: Doctor, Nurse and Facility Admin. |
+| Can view questionnaire responses on patient | Shows the **Updates** tab of the patient, where you mark a response to a patient form. Care checks it again when you confirm the change to a response to a patient form. Hold it through a role on the patient. By default: Volunteer, Staff, Doctor, Nurse, Facility Admin, Administrator and Pharmacist. |
+| Can Read encounter | Lets Care load the encounter. Hold it in a department of the encounter. You need this permission or "Can list patients". By default: Doctor, Nurse and Facility Admin. |
+| Can list patients | Lets Care load the encounter instead of "Can Read encounter", when you hold it through a role on the patient. By default: Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist. |
 
-Note: You need the same access that lets you submit the response. The access must match the patient or the encounter of the response.
+:::note
+To mark a response on the **Updates** tab, you need "Can submit questionnaire about patients". The permission to view the tab is not enough.
+:::
 
 ## Steps
 
-### 1. Open the list of responses
+### 1. Open the list that shows the response
 
-Open the list of responses of the patient. [View questionnaire responses](./view-questionnaire-responses.mdx) describes this step.
+Open the list for the type of response.
+
+| Response | Where to open it |
+| --- | --- |
+| Filed in an encounter | The list on the **Overview**, or the **Responses** tab, of that encounter. |
+| Response to a patient form | The **Updates** tab of the patient. |
+
+The clinical history page does not offer this action. Its **Responses** tab is read only.
+
+[View questionnaire responses](./view-questionnaire-responses.mdx) describes how to open each list.
+
+:::note
+A facility can customise the encounter workspace. The list of responses can then sit somewhere else in the encounter.
+:::
+
+![The newest Vital Signs response in the list on the Overview of the encounter](/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error-1.png)
 
 ### 2. Open the actions menu of the response
 
-Find the response that you want to mark. Click **More Actions** on that response.
+Find the response that you want to mark.
 
-Note: Care hides this menu for a response that is already marked as entered in error.
+Select the actions menu (⋮) on that response. Screen readers call it "More Actions".
+
+![The actions menu (⋮) open on that response](/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error-2.png)
 
 ### 3. Select Mark as entered in error
 
-Select **Mark as entered in error**. Care opens a confirmation dialog.
+Select **Mark as entered in error**. Care opens a dialog with the same title.
 
-Note: Care does not show this option for a response that a structured clinical record creates.
+![Mark as entered in error in the actions menu](/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error-3.png)
 
 ### 4. Confirm the action
 
-Read the warning in the dialog. The dialog states that you cannot undo the action. It also states that Care marks the response as entered in error, and shows it as invalid.
+Read the warning in the dialog: "This action cannot be undone. The questionnaire response will be marked as entered in error and will appear as invalid in the system."
 
-Click **Confirm**. Care updates the status of the response.
+Select **Confirm**. Care shows "Questionnaire response marked as entered in error".
 
-Note: The time limit for this action depends on your deployment's configuration. After that time, only a system administrator can mark the response as entered in error.
+:::note
+If the time limit has passed, Care refuses the change. Care also refuses it if the encounter of the response is closed.
+:::
+
+![The Mark as entered in error dialog, with its warning, Cancel and Confirm](/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error-4.png)
+
+![The response with the Entered in Error badge, faded, after Confirm](/media/clinical/questionnaire-response/mark-a-response-as-entered-in-error-5.png)
 
 ## Expected Outcome
 
-- Care marks the response as entered in error.
-- Care shows the Entered in Error badge on the response, and closes the response in the list.
-- You cannot change the response.
-- You cannot remove the mark from the response.
+- The response shows the **Entered in Error** badge, and Care shows it faded. The next time the list loads, Care shows it collapsed.
+- The response has no actions menu.
+- You cannot undo the change, and you cannot change the response again.
+- If the response was filed in an encounter, Care also marks as entered in error the [observations](../../../concepts/clinical/observation.mdx) that it created from this response. Care created one observation for each answer.
 
 ## Related
 
 Concepts:
 
 - [Questionnaire Response](../../../concepts/clinical/questionnaire-response.mdx)
+- [Observation](../../../concepts/clinical/observation.mdx)
 
 Flows:
 
+- [Fill a form](./fill-a-form.mdx)
+- [Resume or discard a draft form](./resume-a-draft-form.mdx)
 - [View questionnaire responses](./view-questionnaire-responses.mdx)
 - [Print a questionnaire response](./print-a-questionnaire-response.mdx)

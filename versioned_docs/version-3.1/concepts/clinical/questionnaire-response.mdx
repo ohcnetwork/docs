@@ -6,63 +6,107 @@ sidebar_position: 10
 
 ## Definition
 
-A **[questionnaire response](https://build.fhir.org/questionnaireresponse.html)** in Care is the record of one submitted form. Care files a response each time a user submits a form for a patient. Care also files a response when a user saves a structured clinical record, such as an allergy or a diagnosis.
+A **[questionnaire response](https://build.fhir.org/questionnaireresponse.html)** in Care is one filed form. When you fill a form for an encounter or for a patient and save it, Care files a response with your answers.
 
-This module explains how to read the submission history. To learn how to fill in a form, read the module of that form.
+After the save, you cannot change the answers. If an answer is wrong, you can only mark the response as entered in error.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Form | The form that the response comes from. A response that a structured clinical record creates has no form. |
-| Filed By | The user who filed the response. |
-| Filed On | The date and the time of the submission. |
-| Status | The state of the response. |
-| Answers | The values that the user entered in the form, with the note on each answer. |
-| Patient | The patient that the response belongs to. |
-| Encounter | The encounter that the response belongs to. A patient-level form has no encounter. |
+| Form | The form that you filled. The response lists show the title of the form. See "Form" below. |
+| Form version | The version of the form that you answered. See "Form version" below. |
+| Answers | Your answers to the questions of the form, with the note on an answer when you added one. Answers to questions that record allergies, diagnoses, medications or other clinical records are not in the response. Care saves them as their own records. |
+| Patient | The patient that the response is about. Every response has a patient. See "Patient and encounter" below. |
+| Encounter | The encounter in which you filled the form. A response to a patient form has no encounter. |
+| Filed by | The user who saved the response. |
+| Date and time | The date and the time when the user saved the response. |
+| Status | Whether the response is valid or marked as entered in error. See "Status" below. |
 
-### Where Care shows responses
+### Form
 
-Care shows the responses of a patient in three places:
+The kind of form decides where you fill it:
 
-- The **Updates** tab of the patient. This tab lists the responses to patient-level forms.
-- The **Responses** tab of the encounter. This tab lists the responses to the forms of that encounter.
-- The **Clinical History** page of the patient. The **Responses** section lists the responses across all encounters of the patient.
+- Encounter form: you fill it in an [encounter](./encounter.mdx) of the patient, from **Forms** on the encounter Overview. You can fill a form of one facility only in an encounter of that facility. Care also records each answer as an [observation](./observation.mdx) of the encounter.
+- Patient form: you fill it with **Add Patient Updates** on the patient's **Updates** tab. Care files the response without an encounter and records no observations.
+
+Patient forms are set up for the whole deployment, not for one facility. You see a patient form only after your administrator shares it with your organization.
+
+You can fill more than one form at the same time: **Add Questionnaire** adds another form of the same kind. When you select **Save Changes**, Care files one response for each form. If Care refuses one of the forms, it saves none of them. See [Fill a form](../../flows/clinical/questionnaire-response/fill-a-form.mdx).
+
+Until you save a form, your answers are not a response. Care keeps your unsaved answers as a draft in this browser, only for you, for 24 hours. In an encounter, the **Draft Forms** card on the Overview lists the drafts of the encounter, so that you can continue them. See [Resume or discard a draft form](../../flows/clinical/questionnaire-response/resume-a-draft-form.mdx). A deployment can also turn on **Save as Draft**, which saves a draft on the server.
+
+### Form version
+
+A form can change after you fill it. The response keeps the version of the form that you answered. Care shows the response with the questions of that version, even after the form changes.
+
+### Patient and encounter
+
+Every response belongs to a patient. A response to an encounter form also belongs to the encounter in which you filled it.
+
+Care shows responses in four places:
+
+- The encounter Overview. The standard Overview ends with a list of the responses of the encounter.
+- The **Responses** tab of the encounter. It lists the responses of the encounter, newest first. You can filter the list by form with **Select Forms**, and by the role organization of the author with **Author role**.
+- The **Updates** tab of the patient. It lists the responses to patient forms.
+- The **Responses** tab of the clinical history page of the patient. It lists the responses to encounter forms from all the encounters of the patient, and it is read-only. To open the page, select the **Clinical History** tab of the patient, or the **Clinical History** link on the encounter Overview.
+
+A response to a patient form appears only on the **Updates** tab. A response to an encounter form appears in the encounter and on the clinical history page. See [View questionnaire responses](../../flows/clinical/questionnaire-response/view-questionnaire-responses.mdx).
+
+The actions menu of a response offers **Print this response**. See [Print a questionnaire response](../../flows/clinical/questionnaire-response/print-a-questionnaire-response.mdx). In the encounter and on the **Updates** tab, the menu can also offer **Mark as entered in error**.
 
 ### Status
 
-Care uses two states for a response.
-
 | Status | Description |
 | --- | --- |
-| Completed | The user filed the response, and the answers are valid. |
-| Entered in Error | The user filed the response by mistake. Care shows the response as invalid. |
+| Valid (no badge) | The answers are valid. Every new response starts with this status. Care shows no status on the response. |
+| **Entered in Error** | Someone marked the response as entered in error. Care keeps the response and shows it faded and collapsed, with the **Entered in Error** badge. |
 
-You cannot change a response after Care marks it as entered in error.
+Marking a response as entered in error is the only change that Care allows on a response. You cannot undo it.
 
-Note: A time limit applies to the Entered in Error status. After that time, only a system administrator can mark the response as entered in error. Your deployment's configuration sets the time limit.
+You can mark a response as entered in error only for 120 minutes after Care files it. Your deployment can change this time limit.
+
+For a response to an encounter form, the encounter must also be open. Care refuses the change when the status of the encounter is Completed, Cancelled, Entered in error or Discontinued.
+
+When you mark a response as entered in error, Care also marks each observation from that response as entered in error. See [Mark a response as entered in error](../../flows/clinical/questionnaire-response/mark-a-response-as-entered-in-error.mdx).
 
 ## Permissions
 
-| Permission | What it allows |
+Care controls responses with patient and encounter permissions. Where you hold a permission matters.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A [department](../facility/department.mdx) of an open encounter of the patient, or of the current location of that encounter. A closed encounter does not count.
+- An [organization](../access-governance/organization.mdx) that the patient belongs to.
+- A direct link between you and the patient.
+
+You hold a permission in the encounter when a role in a department of the encounter, or of its current location, gives it to you.
+
+| Permission | Access |
 | --- | --- |
-| Can view questionnaire responses on patient | View the responses of a patient. |
-| Can view clinical data about patients | View the responses of an encounter of the patient. |
-| Can Read encounter related clinical data | View the responses of an encounter. |
-| Can submit questionnaire about patients | Mark a patient-level response as entered in error. |
-| Can submit questionnaire about patient encounters | Mark a response of an encounter as entered in error. |
+| Can submit questionnaire about patient encounters | Lets you save an encounter form, and mark a response to an encounter form as entered in error. You need it in the encounter, and the encounter must not be closed. Without it, Care can still show **Forms**, but it refuses the save. By default: Staff, Doctor, Nurse, Facility Admin. |
+| Can submit questionnaire about patients | Lets you save a patient form, and mark a response to a patient form as entered in error. Care shows **Add Patient Updates** only with this permission. You need it through a role on the patient. By default: Volunteer, Staff, Doctor, Nurse, Facility Admin, Administrator. |
+| Can view clinical data about patients | Lets you see the responses of an encounter, on its **Responses** tab and in the Overview list. The permission also shows the **Clinical History** tab of the patient and the **Clinical History** link in the encounter. In an open encounter that you opened from the facility, it also shows **Forms**, the **Draft Forms** card and **Mark as entered in error**. You need it through a role on the patient. By default: Staff, Doctor, Nurse, Facility Admin. |
+| Can Read encounter related clinical data | Lets you see the responses of an encounter, on its **Responses** tab and in the Overview list. The permission also shows the **Clinical History** link in the encounter. In an open encounter that you opened from the facility, it also shows **Forms**, the **Draft Forms** card and **Mark as entered in error**. You need it in the encounter. By default: Doctor, Nurse, Facility Admin. |
+| Can view questionnaire responses on patient | Lets you see the **Updates** tab of the patient, with the responses to patient forms. It also lets you see the **Responses** tab of the clinical history page, with the responses to encounter forms from every encounter. You need it through a role on the patient. By default: Volunteer, Staff, Doctor, Nurse, Facility Admin, Administrator, Pharmacist. |
+| Can Read encounter, or Can list patients | Lets Care load the encounter. Hold "Can Read encounter" in a department of the encounter, or "Can list patients" through a role on the patient. By default, "Can Read encounter": Doctor, Nurse, Facility Admin. By default, "Can list patients": Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer, Pharmacist. |
+| Can Read Questionnaires | Lets you see a form in the **Forms** dialog, in the list of patient forms and in **Select Forms**. You need it in an organization or a department that the form is shared with. By default: Volunteer, Staff, Doctor, Nurse, Pharmacist, Administrator, Facility Admin, and the Admin, Manager and Member roles of role organizations. |
+| Can View Organizations | Lets the **Author role** picker list a role organization. You need it in that organization or in an organization above it. By default: Facility Admin, Staff, Doctor, Administrator, Nurse, Volunteer, Pharmacist, and the Admin, Manager and Member roles of role organizations. |
 
-## FHIR R5 alignment
+To open the clinical history **Responses** tab from the patient page, you need both "Can view clinical data about patients" and "Can view questionnaire responses on patient".
 
-Care follows the FHIR R5 QuestionnaireResponse resource as a concept model. The form, the answers, the author, and the submission time match that model. Care does not export a fully validated FHIR QuestionnaireResponse resource.
+On the **Updates** tab, Care shows **Mark as entered in error** on every response to a patient form that is not already marked entered in error. Care checks your permission when you confirm.
 
 ## Related
 
+- Flow: [Fill a form](../../flows/clinical/questionnaire-response/fill-a-form.mdx)
+- Flow: [Resume or discard a draft form](../../flows/clinical/questionnaire-response/resume-a-draft-form.mdx)
 - Flow: [View questionnaire responses](../../flows/clinical/questionnaire-response/view-questionnaire-responses.mdx)
 - Flow: [Print a questionnaire response](../../flows/clinical/questionnaire-response/print-a-questionnaire-response.mdx)
 - Flow: [Mark a response as entered in error](../../flows/clinical/questionnaire-response/mark-a-response-as-entered-in-error.mdx)
-- Concept: [Patient](../../concepts/clinical/patient)
-- Concept: [Encounter](../../concepts/clinical/encounter.mdx)
-- Concept: [Condition](../../concepts/clinical/condition.mdx)
-- Concept: [Allergy](../../concepts/clinical/allergy-intolerance.mdx)
+- Concept: [Patient](../clinical/patient)
+- Concept: [Encounter](./encounter.mdx)
+- Concept: [Observation](./observation.mdx)
+- Concept: [Questionnaire](../definitions/questionnaire.mdx)
+- Concept: [Questionnaire Response Template](../definitions/questionnaire-response-template.mdx)
+- Reference: [Questionnaire Response](../../references/clinical/questionnaire-response.mdx)
