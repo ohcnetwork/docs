@@ -16,10 +16,15 @@ test("Create a workspace", async ({ page }) => {
 
   await rec.step("1. Open the workspace list", async () => {
     await page.goto("/facility/FACILITY_ID/settings/workspaces");
+    // After the first paint the app refreshes its token and shows the loading screen again for
+    // about a second (seen on 29 Nov 2026). Wait for the network to settle, then for the element.
+    await page.waitForLoadState("networkidle");
     const create = page.getByRole("button", { name: t("create_workspace") });
     await expect(create).toBeVisible();
     // The first screen has loaded: start the video and the captions here, not on the loading screen.
     rec.ready();
+    // Picker popups also have the dialog role, so find a side form by its title, not by role alone:
+    // page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: t("<title key>") }) })
     await pointer.reset();
     await rec.shot({ highlight: create });
     await pointer.click(create);
