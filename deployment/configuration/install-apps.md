@@ -59,11 +59,15 @@ Older settings such as `REACT_ENABLE_ABDM`, `REACT_ENABLE_HCX` and `REACT_ENABLE
 
 If an entry is not in one of these forms, the frontend logs it and leaves it out. The setting then fails validation, and the frontend does not start.
 
-The ABDM frontend README gives this entry for a build served on a local machine:
+Care imports the URL exactly as given, so point it at the app's `remoteEntry.js`. On a test stack on 2026-11-29, entries that gave only a host failed to load with "Failed to fetch dynamically imported module"; the same entries ending in `/assets/remoteEntry.js` loaded.
+
+This entry loads the ABDM frontend from a build served on the local machine at port 5020, and Filly from its hosted 3.1 build:
 
 ```bash
-REACT_ENABLED_APPS="ohcnetwork/care_abdm_fe@localhost:5173"
+REACT_ENABLED_APPS="10bedicu/care_abdm_fe@localhost:5020/assets/remoteEntry.js,ohcnetwork/care_filly_fe@care-3-1.care-filly-fe.pages.dev/assets/remoteEntry.js"
 ```
+
+The ABDM frontend README gives `ohcnetwork/care_abdm_fe@localhost:5173`, with no path to `remoteEntry.js`.
 
 An app enabled this way is built in. Its slug is the repository name, and **Admin Dashboard** > **Apps** shows it as read-only: **View config** opens a form with the badges **Built-in** and **Read only** and no save button.
 
