@@ -179,6 +179,21 @@ export class Recording {
  */
 export async function startRecording(page: Page, name: string): Promise<Recording> {
   await installCursor(page);
+  // A Vite dev server adds TanStack devtools buttons that production builds do not have. Keep them
+  // out of the frame: they cover buttons such as Proceed to Dispense (medications, 28 Nov 2026).
+  await page.addInitScript(() => {
+    const css =
+      'button[aria-label="Open TanStack Router Devtools"], button[aria-label="Open Tanstack query devtools"], .tsqd-parent-container { display: none !important; }';
+    const add = () => {
+      const root = document.head ?? document.documentElement;
+      if (!root) return false;
+      const style = document.createElement("style");
+      style.textContent = css;
+      root.appendChild(style);
+      return true;
+    };
+    if (!add()) document.addEventListener("DOMContentLoaded", add, { once: true });
+  });
   const recording = new Recording(page, name);
   // EZ_CAPTURE=1 (Playwright's own video is then off, see playwright.config.ts) records a sharp 2x
   // video with an input log, for the finishing scripts. A screenshots-only run records nothing.
