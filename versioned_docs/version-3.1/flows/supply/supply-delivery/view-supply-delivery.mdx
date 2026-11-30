@@ -1,75 +1,161 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 ---
 
-# View a supply delivery
+# View an internal delivery
 
 ## Overview
 
-This flow describes how to open a [supply delivery](../../../concepts/supply/supply-delivery.mdx) in Care and read its details. You can also print a copy of the delivery.
+This flow describes how to find an [internal delivery](../../../concepts/supply/supply-delivery.mdx) in Care, open it, and read its details and its delivered items. You can open an internal delivery at the location that sends it and at the location that receives it.
+
+Viewing needs only read access. By default, most facility roles can view internal deliveries, although by default only the Facility Admin role can create or change them.
 
 ## Pre-requisites
 
-- Someone created the supply delivery at your facility.
-- You are a member of the facility that dispatches or receives the delivery.
+- You belong to a department of the facility.
+- A service of the facility lists the location under **Available Locations**.
+- The location sends or receives an internal delivery. If none exists, see [Create an internal delivery](./create-supply-delivery.mdx).
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Read Supply Delivery | Lets you open a supply delivery and read its details. |
+| Can Read Supply Delivery | Lets you see the internal deliveries of the location, open one, and see its delivered items. You must hold this permission in one of the departments of the location whose list you open. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the location. You must hold this permission in one of the departments of the location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Needed only to open the stock request of the items with **View Stock Request** or **View Dispatch Request**. You must hold this permission in one of the departments of the sending or the receiving location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
 
-Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, and Pharmacist have this permission.
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: By default, the Volunteer role holds Can Read Supply Delivery but not Can List Facility Locations. With only the Volunteer role, you cannot open the location.
+
+Note: Care does not check your permissions before it shows the controls in the table in step 4. With only the permissions above, Care does not save a change that you make with them.
 
 ## Steps
 
-### 1. Open the facility location
+### 1. Open the list of internal deliveries
 
-Select your facility. Open the location that holds the delivery.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the location.
+4. Under **Available Locations**, select the button on the card of the location.
+5. In the location sidebar, select **Inventory**.
+6. Open the list that you need:
+   - For the internal deliveries that the location sends, under **Internal Transfers**, select **To Dispatch**. Then select the **Outgoing Deliveries** tab.
+   - For the internal deliveries that the location receives, under **Internal Transfers**, select **To Receive**. Then select the **Incoming Deliveries** tab.
 
-### 2. Open the inventory
+Care lists the internal deliveries of the location.
 
-Click **Inventory**.
+Note: The button on the location card depends on the service type. For a Store service, it is **View Inventory**. For a Pharmacy service, it is **View Prescriptions**. Both open a page of the location that has the location sidebar.
 
-### 3. Select the delivery list
+Note: **To Receive** also opens at a location whose inventory usage is None. The location sidebar then does not show **Inventory**.
 
-Click **To Dispatch** to see the deliveries that leave the location. Click **To Receive** to see the deliveries that come to the location. Open the deliveries tab.
+Note: At such a location, use **To Receive** under **Quick links** on the overview page of the location.
 
-### 4. Open the delivery
+### 2. Find the delivery
 
-Select a delivery from the list. Care opens the delivery page.
+1. Select the tab for the status of the internal delivery.
+   - In **Outgoing Deliveries**, **Created** shows the internal deliveries with the status **Draft** or **Pending**. **Completed** shows those with the status **Completed**, **Abandoned**, or **Entered in Error**.
+   - In **Incoming Deliveries**, **In Transit** shows the internal deliveries with the status **Pending**. **Completed** shows those with the status **Completed**.
+2. To see only the internal deliveries created in a date range, use the **Date** filter.
+3. Find the internal delivery in the list.
 
-### 5. Read the delivery details
+Each row shows the **Name**, **Origin**, **Deliver To**, **Status**, **Tags**, and **Created By** of an internal delivery. **Origin** is the sending location, and **Deliver To** is the receiving location.
 
-The delivery page shows the details in the table below.
+Note: **Incoming Deliveries** does not list internal deliveries with the status **Draft**, **Abandoned**, or **Entered in Error**. To see them, open **Outgoing Deliveries** at the sending location.
+
+### 3. Open the delivery
+
+In the row of the internal delivery, select **View Details**.
+
+Care opens the **Delivery Order Details** page.
+
+### 4. Read the details
+
+The details card shows these components.
 
 | Components | What it shows |
 | --- | --- |
-| Name | The name of the supply delivery. |
-| Note | The note that the user added to the delivery. |
-| Deliver From | The source location of the delivery. |
-| Destination | The location that receives the delivery. |
-| Status | The current status of the delivery. |
-| Delivered items | Each inventory item in the delivery and the quantity moved. |
+| Deliver To | The receiving location. |
+| Origin | The sending location. |
+| Status | The status of the internal delivery: **Draft**, **Pending**, **Completed**, **Abandoned**, or **Entered in Error**. |
+| Note | The note of the internal delivery. Care shows it only when the internal delivery has a note. |
+| Tags | The tags of the internal delivery, and a picker to change them. You can change the tags in any status. |
+| Created By | The user who created the internal delivery. |
+
+Note: Your Care instance can add more fields to the details card.
+
+Note: To change tags, you need Can Create Supply Delivery on Facility in a department of the sending location. To add a tag, you also need Can Apply Tag Config to Resources for that tag. To see the tags that you can add, you need Can Read Tag Config in any department of the facility.
+
+The items card lists the delivered items of the internal delivery. Its title depends on your location and the status.
+
+- At the sending location, the title is **Supply Deliveries**.
+- At the receiving location, the title is **Items to Receive**. After the internal delivery is completed, the title is **Items updated to stock**.
+
+The columns of the items table are #, **Item**, **Batch**, **Expiry**, **Requested Qty.**, **Dispatched Qty**, **Dispatched Date**, **Sale**, **Tax**, **Disc.**, **Status**, and **Condition**.
+
+The item name links to the product in the settings of the facility.
+
+**Sale** shows the **Item Price** and the other price codes of the facility, for information.
+
+At both locations, the quantity and date columns read **Dispatched Qty** and **Dispatched Date**.
+
+**Status** shows **In Progress**, **Completed**, **Abandoned**, or **Entered in Error**. **Condition** shows **Normal** or **Damaged**.
+
+Care hides the delivered items with the status **Abandoned** or **Entered in Error**. To see them, select "Show cancelled items (N)". N is the number of hidden items. To hide them again, select **Hide cancelled items**.
+
+Note: In a **Draft** internal delivery with **In Progress** items, the table also has an **Actions** column. In a **Pending** internal delivery at the receiving location, the items have checkboxes.
+
+The page header shows these controls, depending on your location and the status.
+
+| Control | When Care shows it |
+| --- | --- |
+| Print | Always. |
+| View Stock Request or View Dispatch Request | When the items came from a stock request. |
+| Edit Order | While the status is **Draft**, at the sending location. |
+| Mark as Approved | While the status is **Draft**. |
+| ⋮ menu | While the status is **Draft**. |
+| Mark as Completed | While the status is **Pending**, at the receiving location. |
+
+### 5. Open the stock request
+
+This step is optional. If the items came from a stock request, you can open that stock request.
+
+In the page header, select **View Stock Request** at the receiving location, or **View Dispatch Request** at the sending location.
+
+Care opens the stock request. Care finds it from the first delivered item that is linked to a requested item.
 
 ### 6. Print the delivery
 
-Click **Print**. Care creates a printable copy of the delivery.
+In the page header, select **Print**.
+
+Care opens a print preview of the internal delivery. For the steps and the printed document, see [Print an order or a delivery](../print-order-or-delivery.mdx).
+
+Note: **Print** shows the keyboard shortcut P. To open the print preview with the keyboard, press P.
 
 ## Expected Outcome
 
-- You see the name, note, source location, destination, and status of the supply delivery.
-- You see each delivered item with the quantity moved.
-- You get a printable copy of the delivery when you click **Print**.
+- You see the receiving location, sending location, status, note, tags, and creator of the internal delivery.
+- You see the delivered items of the internal delivery, with their batch, expiry, quantities, prices, status, and condition.
+- Viewing and printing do not change the internal delivery or the stock.
 
 ## Related
 
 Concepts:
 
-- [Supply Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Stock Request](../../../concepts/supply/supply-request.mdx)
+- [Inventory Item](../../../concepts/supply/inventory-item.mdx)
 
 Flows:
 
-- [Create a supply delivery](./create-supply-delivery.mdx)
-- [Receive and complete a supply delivery](./receive-supply-delivery.mdx)
+- [Create an internal delivery](./create-supply-delivery.mdx)
+- [Add items to an internal delivery](./add-items-supply-delivery.mdx)
+- [Edit an internal delivery](./edit-supply-delivery.mdx)
+- [Send, receive and complete an internal delivery](./receive-supply-delivery.mdx)
+- [Print an order or a delivery](../print-order-or-delivery.mdx)
+- [Track incoming stock in To Receive](../internal-transfers/track-incoming-stock.mdx)
+- [Track outgoing stock in To Dispatch](../internal-transfers/track-outgoing-stock.mdx)

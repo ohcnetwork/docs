@@ -1,0 +1,126 @@
+---
+sidebar_position: 0
+---
+
+# Supply Chain
+
+## Definition
+
+The supply chain in Care is the path that stock takes through a facility. Stock is bought from a supplier, received at a store location, sent from one location to another, and dispensed.
+
+Care keeps stock as the quantity of one product at one location. A product is one batch of a catalog entry, so each batch has its own stock at each location.
+
+Care changes stock only through deliveries, dispenses, and medication returns. No screen lets you type a stock count. Care counts the stock again from the start when a delivered item is added or changed, and when a whole delivery is abandoned or marked as entered in error. It also counts again when a dispense is created or changed, and when a dispense is cancelled.
+
+Orders do not change stock. A purchase order or a stock request only records what a location asks for, as catalog entries and quantities. Stock moves through the items of a delivery, and each delivered item names a product or stock that a location holds.
+
+## Key Attributes
+
+The supply chain connects these records.
+
+| Components | What it captures |
+| --- | --- |
+| Product Knowledge | The catalog entry for a type of product. Purchase orders and stock requests list catalog entries. |
+| Product | One batch of a catalog entry, with its lot number and expiration date. Care counts stock for each product. |
+| Purchase order | An order to a supplier, raised at a location whose inventory usage is **Store**. |
+| Purchase delivery | Stock that arrives from a supplier at a location whose inventory usage is **Store**. |
+| Inventory item | The stock of one product at one location. |
+| Stock request | An order from one location to another location of the same facility. |
+| Internal delivery | Stock that one location sends to another location of the same facility, with or without a stock request. |
+| Medication dispense | Medicine that is dispensed from the stock of a location. |
+| Medication return | A return of medicine from a patient. Care records it as a delivery to a location. |
+
+### How stock moves
+
+1. Catalog entry and product. A catalog entry describes a type of product once. A product is one batch of that catalog entry, with its own lot number and expiration date. See [Product Knowledge](../definitions/product-knowledge.mdx) and [Product](./product.mdx).
+2. Purchase order. A store location raises a [purchase order](./purchase-order.mdx) to a supplier. The order lists catalog entries and quantities, and it does not change stock. The **Vendor/Distributor** list shows the supplier organizations of your deployment, which a superuser adds.
+3. Purchase delivery. The goods arrive as a [purchase delivery](./purchase-delivery.mdx) at the store location. Each delivered item names a product. When you receive an item as **Completed** with **Receive & Update Stock**, Care adds its quantity to the stock of the store location.
+4. Stock at a location. The stock shows on the **Inventory** page of the location, with one row for each product. Each row is an [inventory item](./inventory-item.mdx).
+5. Stock request. A location that needs stock raises a [stock request](./supply-request.mdx) and selects the sending location in **Deliver From**. The request also lists catalog entries and quantities, and it does not change stock.
+6. Internal delivery. The sending location sends the stock in an [internal delivery](./supply-delivery.mdx). Each delivered item names stock that the sending location holds.
+7. Stock in transit. Stock leaves the sending location as soon as you add an item to the internal delivery, before you approve the delivery. The item has the status **In Progress**. The stock arrives at the receiving location only when that location receives the item as **Completed**.
+8. Dispense. When a medicine is [dispensed](../medications/medication-dispense.mdx) from the stock of a location, the stock goes down. Care refuses a dispense that is larger than the stock.
+9. Medication return. A medication return adds stock back. Care records it as a delivery to the location, and each item received as **Completed** adds to the stock, the same as a purchase delivery. The Medication Return page describes returns.
+
+An item received as **Damaged** counts in the stock, the same as a **Normal** item. Completing a delivery adds no stock, because Care added the stock when each item was received.
+
+If an item of an internal delivery is abandoned while it is still **In Progress**, its quantity goes back to the sending location.
+
+If a whole purchase delivery is marked **Abandoned** or **Entered in Error**, Care takes back the stock changes of its items. Care refuses this when the receiving location no longer holds the received quantity.
+
+The delivery page lets you abandon a whole internal delivery only while it is Draft, before any of its items can be received.
+
+Receiving a delivery does not change the purchase order or the stock request. To change the status of the order, use the order page at the location that raised it.
+
+### Where each step happens
+
+The steps from the purchase order to the internal delivery happen in the location sidebar, under **Inventory**. To open a location, open your facility, select **Services**, select a service, and select the location under **Available Locations**.
+
+| Step | Where to find it |
+| --- | --- |
+| See the stock | **Inventory** > **Items**. On a healthcare service of type Store, the location card also has **View Inventory**. |
+| Raise a purchase order | **Inventory** > **External Supply** > **Purchase Orders**, then **Create Order**. |
+| Create and receive a purchase delivery | **Inventory** > **External Supply** > **Purchase Deliveries**. To start a purchase delivery from a purchase order, select **Create Delivery Order** on the order while it is **Pending**. |
+| Raise a stock request | At the location that needs stock: **Internal Transfers** > **To Receive** > **Requests Raised**, then **Raise Stock Request**. |
+| See the stock requests to send | At the sending location: **To Dispatch** > **Requests to Dispatch**. The **Pending** tab lists Pending stock requests, and the **Completed** tab lists Completed ones. |
+| Send an internal delivery | At the sending location: **To Dispatch** > **Outgoing Deliveries**, then **Create Delivery**. You can also select **Create Delivery Order** on the stock request. |
+| Receive an internal delivery | At the receiving location: **To Receive** > **Incoming Deliveries**. The **In Transit** tab lists the deliveries with the status **Pending**. |
+
+The overview page of a location has the same links under **Quick links**.
+
+### Inventory usage
+
+The inventory usage of a location decides which of these pages Care shows at that location. See [Locations](../facility/location.mdx).
+
+- If the inventory usage is **None**, the location sidebar does not show **Inventory**. The inventory and pharmacy pages of the location show **Inventory and pharmacy aren't available here**.
+- At such a location, **To Receive** and the pages that open from it stay available. The location can still receive stock that was already sent to it.
+- If the inventory usage is **Store**, the sidebar also shows **External Supply**. At any other location, the purchase order and purchase delivery pages show **External supply isn't available here**.
+- **Deliver From** on a stock request and **Deliver To** on an internal delivery list only the locations whose inventory usage is not **None**.
+- To set up a pharmacy at a location, see the Set up a pharmacy page.
+
+## Permissions
+
+Each permission below counts only when you hold it in a department of the location that the table names. Can Read Product Knowledge is the exception: any department of the facility is enough.
+
+| Permission | Access |
+| --- | --- |
+| Can Create Supply Request on Facility | Lets you raise a purchase order or a stock request, add items to it, and change its status. You must hold this permission in one of the departments of the location that raised the order. For a stock request, this permission in a department of the sending location lets you add items, but not change the status. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. |
+| Can Create External Supply Delivery on Facility | Lets you create a purchase delivery, add and receive its items, and change its status. You must hold this permission in one of the departments of the store location. By default, only the Facility Admin role holds this permission. |
+| Can Create Supply Delivery on Facility | Lets you create an internal delivery and change its status. You must hold this permission in one of the departments of the sending location. To add or receive items, you can hold it in a department of the sending or the receiving location. By default, only the Facility Admin role holds this permission. |
+| Can Write Medication Returns | Lets you record a medication return. You must hold this permission in one of the departments of the location that receives the return. By default, only the Facility Admin role holds this permission. |
+| Can Read Inventory Item | Lets you see the stock of a location. You must hold this permission in one of the departments of the location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you choose a catalog entry when you add requested items or the items of an internal delivery, and use **Search Product Knowledge** on the **Inventory** page. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Lets you see purchase orders and stock requests. You must hold this permission in one of the departments of the location that raised the order, or of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Supply Delivery | Lets you see purchase deliveries and internal deliveries. You must hold this permission in one of the departments of a location that sends or receives the delivery. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open a location and its pages. You must hold this permission in one of the departments of the location. **Deliver From** and **Deliver To** list only the locations where you hold it. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+
+The [departments](../access-governance/facility-organization.mdx) of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: Care shows **Mark as Completed** on an internal delivery only at the receiving location. Care saves it only if you hold Can Create Supply Delivery on Facility in a department of the sending location. A role that you hold in Administration counts at every location of the facility.
+
+The [Product](./product.mdx) and [Medication Dispense](../medications/medication-dispense.mdx) pages list the permissions to add products and to dispense medicines.
+
+## Related
+
+- Concept: [Product Knowledge](../definitions/product-knowledge.mdx)
+- Concept: [Product](./product.mdx)
+- Concept: [Purchase Order](./purchase-order.mdx)
+- Concept: [Purchase Delivery](./purchase-delivery.mdx)
+- Concept: [Inventory Item](./inventory-item.mdx)
+- Concept: [Stock Request](./supply-request.mdx)
+- Concept: [Internal Delivery](./supply-delivery.mdx)
+- Concept: [Medication Dispense](../medications/medication-dispense.mdx)
+- Concept: [Locations](../facility/location.mdx)
+- Concept: [Healthcare Service](../facility/healthcare-service.mdx)
+- Flow: [Add a product to the catalog](../../flows/supply/product/add-product-to-catalog.mdx)
+- Flow: [Add a product instance](../../flows/supply/product/add-product-instance.mdx)
+- Flow: [Create a purchase order](../../flows/supply/purchase-order/create-purchase-order.mdx)
+- Flow: [Receive and complete a purchase delivery](../../flows/supply/purchase-delivery/receive-purchase-delivery.mdx)
+- Flow: [View stock levels](../../flows/supply/inventory-item/view-stock-levels.mdx)
+- Flow: [Raise a stock request](../../flows/supply/supply-request/raise-supply-request.mdx)
+- Flow: [Track outgoing stock in To Dispatch](../../flows/supply/internal-transfers/track-outgoing-stock.mdx)
+- Flow: [Send, receive and complete an internal delivery](../../flows/supply/supply-delivery/receive-supply-delivery.mdx)
+- Flow: [Track incoming stock in To Receive](../../flows/supply/internal-transfers/track-incoming-stock.mdx)
+- Flow: [Dispense a medication](../../flows/medications/medication-dispense/dispense-medication.mdx)

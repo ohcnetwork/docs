@@ -6,61 +6,115 @@ sidebar_position: 2
 
 ## Overview
 
-This flow describes how to add the products you request to a [purchase order](../../../concepts/supply/purchase-order.mdx) in Care. Each item records one product and the quantity you request.
+This flow describes how to add the items that you request to a [purchase order](../../../concepts/supply/purchase-order.mdx) in Care. Each requested item names one [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx) and the quantity that you request. It names the Product Knowledge, not a [product](../../../concepts/supply/product.mdx), which is one stocked batch of it.
+
+You add items while the status of the purchase order is **Draft**. You first build a list of rows, and Care saves the rows when you select **Save List**. After you save an item, you cannot change or remove it on this page.
 
 ## Pre-requisites
 
-- You created a purchase order at the facility. See [Create a purchase order](./create-purchase-order.mdx).
-- The purchase order is not Completed, Abandoned, or Entered in Error.
-- Someone added the product that you request to the product catalog. See [Product](../../../concepts/supply/product.mdx).
+- You belong to a department of the facility.
+- The facility has a store location, that is, a location whose inventory usage is **Store**.
+- A service of the facility lists the store location under **Available Locations**.
+- The store location has a purchase order with the status **Draft**. If it has none, see [Create a purchase order](./create-purchase-order.mdx).
+- The Product Knowledge of each item exists, and its status is **Active**. If it does not exist, see [Add a product to the catalog](../product/add-product-to-catalog.mdx).
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Request on Facility | Lets you add items to a purchase order at the facility. Facility Admin, Admin, Staff, Doctor, and Nurse have this permission. |
+| Can Create Supply Request on Facility | Lets you save the items in the purchase order. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the store location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the store location. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Lets you see the purchase orders of the store location, open one, and see its saved items. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you select a Product Knowledge in **Add from Item List** or **Add Item**. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: On a Draft purchase order, Care shows the controls to add items and **Save List** without checking your permissions. Care checks Can Create Supply Request on Facility when you select **Save List**. Without it in a department of the store location, Care does not save the items.
 
 ## Steps
 
 ### 1. Open the purchase order
 
-Open the purchase order that you want to add items to.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the store location.
+4. Under **Available Locations**, select the button on the card of the store location.
+5. In the location sidebar, select **Inventory**.
+6. Under **External Supply**, select **Purchase Orders**.
+7. Select the **Requested** tab.
+8. Find the purchase order with the status **Draft**.
+9. In its row, select **See Details**.
 
-### 2. Start a new item
+Care opens the purchase order. Its saved items show under **Requested Items**.
 
-Click **Add Item**.
+Note: The button on the location card depends on the type of the service. For a Store service, it reads **View Inventory**. For a Pharmacy service, it reads **View Prescriptions**. Both buttons open a page of the location, with the location sidebar.
 
-Note: Care does not show **Add Item** when the purchase order is Completed, Abandoned, or Entered in Error.
+Note: If the inventory usage of the location is not **Store**, the sidebar does not show **External Supply**.
 
-### 3. Enter the item details
+Note: You can add items only while the status of the purchase order is **Draft**. For a **Pending** purchase order, Care does not show the controls to add items. To add items to it, first return it to **Draft** with **Mark as Draft**. See [Approve or change the status of a purchase order](./update-purchase-order-status.mdx).
 
-Complete the item fields.
+### 2. Select an item
+
+On the page of the purchase order, open the item picker.
+
+- If the purchase order has no saved items, Care shows **No supply requests found** and **Add items to get started**. Select **Add from Item List**.
+- If the purchase order already has items or rows, select **Add Item**.
+
+In the picker, select the Product Knowledge of the item. To find it, type its name.
+
+Care adds a row for the item, with **Quantity** 1.
+
+The picker lists the active Product Knowledge entries of the facility.
+
+Note: By default, you can add up to 100 items. Your deployment can change this limit. The limit counts the saved items and the unsaved rows together. At the limit, Care replaces the picker with **You cannot add more than 100 items in a single request.**
+
+### 3. Enter the quantity
+
+In **Quantity**, enter the quantity that you request.
 
 | Components | What it captures |
 | --- | --- |
-| Product | The product that you request. |
-| Quantity | The quantity that you request for the product. |
+| Item | The Product Knowledge that you selected. |
+| Quantity | The quantity that you request, as a whole number of at least 1. The default is 1. This field is required. |
+| Actions | **Remove** removes the row from the list. |
 
-### 4. Add the remaining items
+To add the next item, select **Add Item** again. Care adds one row for each item.
 
-Repeat the previous steps for each product that you need on the purchase order.
+### 4. Save the list
+
+Select **Save List**.
+
+While Care saves the rows, the button shows **Creating...**.
+
+Care saves each row as a requested item and shows **Supply requests created successfully**.
+
+The items show in the table of saved items, with the columns **Item**, **Quantity**, and **Status**. Each new item has the status **Active**.
+
+Care saves each row with its own request. If Care shows **Error creating supply requests**, some rows can still be saved. Check the table of saved items, so that you do not save an item twice. If you do not hold the permissions listed above, ask your facility administrator for them.
+
+Note: To remove all unsaved rows, select **Cancel**.
+
+Note: While unsaved rows exist, Care does not show **Mark as Approved**. Save or cancel the rows first.
 
 ## Expected Outcome
 
-- The purchase order lists each item that you added.
-- The detail page shows the requested quantity for each item.
-- The detail page shows the dispatched quantity for each item.
-- The detail page shows the remaining quantity for each item.
+- Each saved item shows in the table of saved items, with its quantity and the status **Active**.
+- When no unsaved rows remain, the page shows **Review and finalise this request order**, with **Mark as Approved**. To approve the purchase order, see [Approve or change the status of a purchase order](./update-purchase-order-status.mdx).
 
 ## Related
 
 Concepts:
 
 - [Purchase Order](../../../concepts/supply/purchase-order.mdx)
-- [Product](../../../concepts/supply/product.mdx)
+- [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx)
 
 Flows:
 
 - [Create a purchase order](./create-purchase-order.mdx)
+- [Approve or change the status of a purchase order](./update-purchase-order-status.mdx)
 - [View a purchase order](./view-purchase-order.mdx)
+- [Add a product to the catalog](../product/add-product-to-catalog.mdx)
