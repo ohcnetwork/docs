@@ -108,35 +108,36 @@ export class Pointer {
     await this.page.mouse.move(this.x, this.y);
   }
 
-  /** Scrolls with animation and waits for it to settle, so the frame never jumps. */
+  /**
+   * Scrolls with animation, only when needed, and waits for it to settle, so the frame never jumps.
+   * The 32 px margin applies only vertically. Sideways, it scrolls only when the element is really
+   * outside the window, and then as little as possible: centring a control that sat near the left
+   * edge, or in a right-anchored side sheet, used to shift the whole page or sheet in the video
+   * (Workspaces and Notes, November 2026).
+   */
   private async smoothScrollIntoView(target: Locator): Promise<void> {
-    const offscreen = await target.evaluate((el) => {
+    const need = await target.evaluate((el) => {
       const r = el.getBoundingClientRect();
       const margin = 32;
-      return (
-        r.top < margin ||
-        r.bottom > window.innerHeight - margin ||
-        r.left < margin ||
-        r.right > window.innerWidth - margin
-      );
+      return {
+        y: r.top < margin || r.bottom > window.innerHeight - margin,
+        x: r.left < 0 || r.right > window.innerWidth,
+      };
     });
-    if (!offscreen) return;
+    if (!need.y && !need.x) return;
 
-    await target.evaluate((el) =>
-      el.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-        inline: "center",
-      }),
+    await target.evaluate(
+      (el, y) => el.scrollIntoView({ behavior: "smooth", block: y ? "center" : "nearest", inline: "nearest" }),
+      need.y,
     );
 
     // Poll until the element stops moving rather than guessing a duration.
-    let previous = Number.NaN;
+    let previous = { x: Number.NaN, y: Number.NaN };
     for (let i = 0; i < 40; i += 1) {
       const box = await target.boundingBox();
-      const y = box?.y ?? 0;
-      if (Math.abs(y - previous) < 0.5) return;
-      previous = y;
+      const now = { x: box?.x ?? 0, y: box?.y ?? 0 };
+      if (Math.abs(now.x - previous.x) < 0.5 && Math.abs(now.y - previous.y) < 0.5) return;
+      previous = now;
       await this.page.waitForTimeout(50);
     }
   }
@@ -189,7 +190,9 @@ export class Pointer {
     await this.page.waitForTimeout(150);
 
     if (clear) {
-      await this.page.keyboard.press("ControlOrMeta+A");
+      // selectText(), not ControlOrMeta+A: the shortcut left a number input untouched in headless
+      // Chromium, so "12" became "1012" on camera (28 November 2026).
+      await target.selectText();
       await this.page.waitForTimeout(120);
       await this.page.keyboard.press("Backspace");
       await this.page.waitForTimeout(180);
