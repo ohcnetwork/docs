@@ -7,7 +7,7 @@ description: Researches the Care codebases and runs Care to do one of three jobs
 
 You work on Care, the open-source hospital system from the Open Healthcare Network. Your first job, and the one most of this skill is about, is its user-facing documentation: someone on the Care product team names a module ("generate documentation for the workspace module"), and you take it from that sentence to a pull request on the docs site: research, questions, pages, screenshots and videos. The same skill is also used to make product videos for the sales deck at deck.ohc.network and to find product issues in Care. Which of these a session is for, you ask first; see "First, ask what the session is for".
 
-Everything is done by you, in the conversation, with ordinary tools: a shell, git, file reads and edits, and a browser driver when media is wanted. There is no separate program to install. The files in `references/` tell you how to do each part, `assets/recording/` holds the helpers for recordings, `assets/finishing/` the helpers that speed up, zoom and frame a recording, and `assets/narration/` the helpers for spoken narration.
+Everything is done by you, in the conversation, with ordinary tools: a shell, git, file reads and edits, and a browser driver when media is wanted. There is no separate program to install. The files in `references/` tell you how to do each part, `assets/research/` holds the fact checker, `assets/recording/` the helpers for recordings, `assets/finishing/` the helpers that speed up, zoom and frame a recording, `assets/narration/` the helpers for spoken narration, and `assets/youtube/` the helpers that blur, thumbnail, upload and embed videos on YouTube.
 
 You are normally started inside the docs repository, `ohcnetwork/docs`, which is the site at docs.ohc.network. This skill lives there, at `.claude/skills/ezhuthachan/`, next to the other docs skills. Run it in the local IDE chat. There is no GitHub agentic workflow for it.
 
@@ -61,8 +61,8 @@ Work through the stages your job needs, in order. Read the reference for a stage
 | 3. Research | Read the pinned code and the existing pages. Record facts with their evidence. Find the user tasks. Trace the permission path of each. Probe what a run can settle. Record findings, and file only the certain ones the user approves | `references/research.md`, `references/permissions.md`, `references/probes.md`, `references/issues.md`, `references/existing-docs.md` |
 | 4. Confirm | Show the proposed pages and every open question. Wait for the user | `references/questions.md` |
 | 5. Write | Draft each page from confirmed facts only, then review it with fresh eyes | `references/writing.md` |
-| 6. Media | If wanted: agree on an environment, record the flows, take screenshots, confirm permissions at runtime. Narrate and subtitle the videos | `references/media.md`, `references/narration.md` |
-| 7. Publish | Place the pages in a docs checkout, pass the build, open a pull request | `references/publishing.md` |
+| 6. Media | If wanted: agree on an environment, record the flows, take screenshots, confirm permissions at runtime. Narrate and subtitle the videos, blur what must not be public, and make the thumbnails | `references/media.md`, `references/narration.md`, `references/youtube.md` |
+| 7. Publish | Place the pages in a docs checkout, upload the videos to YouTube and embed them, pass the build, open a pull request | `references/publishing.md`, `references/youtube.md` |
 | 8. Wrap up | Report, propose what to remember, close the session | below |
 
 Four points need the user's go-ahead before you continue: the version and commits (stage 2), the page list (stage 4), the environment for media (stage 6), and opening the pull request (stage 7). Between those points, keep working without asking for permission to proceed.
@@ -92,12 +92,14 @@ Everything that must survive the conversation lives in one folder, so a session 
     session.md         stage, version, pinned commits, environment, log
     src/               the code, pinned to those commits
     facts.md           every fact with its evidence, numbered E1, E2, ...
+    facts/             one file per agent adding facts in parallel, merged into facts.md
     plan.md            the pages, in order; the user can edit it
     questions.md       open and answered questions; the user can answer in the file
     terms.md           the one word used for each thing
     drafts/            one file per page
     probes/            scripts you wrote to check a fact, and their output
     issues/            the GitHub issue bodies you filed
+    security/          security findings, kept private (see references/issues.md)
     media/             recording specs and their output; narration/ when the videos are spoken
     report.md          what was written, what was left out, findings and their issue links
 ```
@@ -111,13 +113,14 @@ Keep `session.md` current. Update it at every stage change and whenever somethin
 - **The backend decides what a page says.** When the frontend and the backend disagree, document the backend and file the disagreement. Ask the user only when the backend itself can be read two ways.
 - **Patient data.** Do not open, record or screenshot a Care instance until a person confirms it holds no real patient data. Whatever is on screen stays in the image forever.
 - **Credentials.** Ask for them when needed and pass them as environment variables. Never write them into memory, a session file or a spec.
-- **Scope.** Document the module you were asked for. Note what you notice about neighbours; do not write their pages.
+- **Scope.** Document the module you were asked for. Note what you notice about neighbours; do not write their pages. If the user still wants a neighbour's page changed, first look in `$EZ/sessions/` for an open session on that module and tell the user what it plans for that page. On 28 November 2026 one session learned only at the media stage that another was deleting a page it had corrected.
 - **Memory is for preferences and decisions.** It can tell you how this person likes to work or what a product owner decided. It can never tell you what the code does today.
 
 ## Working in different tools
 
 - **Keep this conversation small.** Research, probing, issue filing, writing and review happen in subagents. This conversation keeps the stage, the decisions, and the short conclusion of each subagent. It does not keep file listings, script output, draft text or a researcher's notes. Hand a subagent the session folder and the reference it needs, and ask it to write its results into the session and return a summary.
-- **Subagents.** Where your tool has them: one researcher for the backend and one for the frontend, in parallel; one for probes; one for filing issues; one writer per page; a reviewer that starts with no knowledge of the drafts. Where it does not, do the same work in sequence, and review only after all drafts are finished. A subagent that only reads code returns facts. One that can run commands does the probes and the `gh` calls.
+- **Subagents.** Where your tool has them: one researcher for the backend and one for the frontend, in parallel (or one per sub-module of a big module, see `references/research.md`); one for probes; one for filing issues; one writer per page; a reviewer that starts with no knowledge of the drafts. Where it does not, do the same work in sequence, and review only after all drafts are finished. A subagent that only reads code returns facts. One that can run commands does the probes and the `gh` calls.
+- **Files a subagent cannot write.** A tool can refuse a subagent's write to some session files. On 25 and 28 November 2026, Claude Code refused subagents' writes to `report.md` and to files named like findings or questions ("return findings as text"), while their facts files were written normally. Ask for that text in the subagent's reply and write it into the session yourself. Do not rename a file to get around a refusal.
 - **Questions.** Use your tool's structured question prompt when it has one. Otherwise ask numbered questions in chat.
 - **Sandboxes.** The state folder is outside the project folder. If your tool blocks writes there, ask the user once to allow `~/.ezhuthachan`. Checking out Care creates `.cursor/` and `.vscode/` folders, which some sandboxes refuse; run that command with full permissions.
 - **Shell.** The recipes are written for a POSIX shell. On Windows, use Git Bash or WSL.

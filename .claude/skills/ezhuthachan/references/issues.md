@@ -34,6 +34,14 @@ File a finding only when it is a defect on its own, with nothing left to interpr
 
 If you would put "potential" in the title, do not file it. A permission that is stricter than the button, a list that includes more than you expected, and anything you would describe as "this may be intended" stay in `report.md`. They are notes, not issues.
 
+## Security findings stay private
+
+A finding that lets someone see or change data they should not reach is a security finding. It never goes into a GitHub issue, a comment, a page, this skill, a commit message or a pull request body, however certain it is, because those are public. Care's `SECURITY.md` asks for such reports to go privately to the maintainers.
+
+- Write the report into the session's `security/` folder and tell the user. Ask how it should reach the team, and send nothing yourself unless they ask you to.
+- Keep its mechanism out of every page, even where a page would only describe the code accurately.
+- In `report.md`, mark the finding as security and say where the private report is.
+
 ## Ask first
 
 Show the user the findings you are sure of, together, before you create anything. For each one give the repository, the title, and one sentence on why it is a defect. File only the ones they approve. Leave the others in `report.md`.

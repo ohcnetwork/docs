@@ -69,15 +69,32 @@ Claim: The button that opens the create form is labelled "Create workspace".
 Kind: code
 Source: care_fe@edc910ec1 public/locale/en.json:1187
 Quote: "create_workspace": "Create workspace",
+
+## E13
+
+Claim: No screen deletes a workspace.
+Kind: code
+Source: care_fe@edc910ec1 src
+Check: `grep -rn "deleteWorkspace" care_fe/src`
 ```
 
-- Number facts E1, E2, E3 in order. Never reuse or renumber; drafts refer to these numbers.
+- Number facts E1, E2, E3 in order, inside the range you were given (see "With subagents"). Never reuse or renumber; drafts refer to these numbers.
 - One claim per fact, written the way it could appear in a page.
-- `Source` is the repository, the short commit, the path and the line or line range.
-- `Quote` is the exact text at those lines, at most three lines. Print it to be sure the line numbers are right: `sed -n '1187p' care_fe/public/locale/en.json`.
+- `Source` is the repository and the short commit, then the full path inside the repository and the lines: `care@ddfd840 care/emr/api/viewsets/encounter.py:135-146, 154`. Separate several ranges with commas, and several files with `;`, each with its full path; a file in another repository starts with its own `<repository>@<commit>`. Put nothing else on the line; a note belongs in the claim. This keeps the check below mechanical.
+- `Quote` is the exact text at those lines, at most three lines. Join separate lines with ` / ` and mark a gap with `...`. Print it to be sure the line numbers are right: `sed -n '1187p' care_fe/public/locale/en.json`.
+- A claim that something is absent has no lines to quote. Give the search instead: `Check:` with the command in backticks, written to run from `$S/src`, which printed nothing. Without it, a reviewer cannot tell a search from a guess.
 - For a runtime fact, `Kind: runtime` and the source is the screenshot or response file you kept. For a human fact, `Kind: human` and the source is the person, the date, and the question number.
 
 A fact you cannot give a source for is not a fact. Turn it into a question.
+
+Check every batch of facts mechanically before you use it:
+
+```bash
+python3 -I <this skill>/assets/research/check_facts.py "$S"                 # facts.md
+python3 -I <this skill>/assets/research/check_facts.py "$S" "$S/facts/frontend.md"
+```
+
+It looks for every piece of each quote within the cited lines, with a few lines of slack, and runs each `Check` again. It prints only the facts that fail or need a hand check. It proves the quote is at the lines; you still read whether the claim says only what the quote shows. In November 2026 a second review found seven facts whose claims said more than their verified quotes.
 
 ## What to collect
 
@@ -105,7 +122,7 @@ Start from the name of the module and widen from there. `grep -ril workspace car
   grep -rn -i <module> care_fe/src/components/ui/sidebar
   ```
 
-- **Each screen.** What it shows, what actions it offers (buttons, menus, row actions, dialogs), and when each action appears.
+- **Each screen.** What it shows, what actions it offers (buttons, menus, row actions, dialogs), and when each action appears. When a control shows only at some widths, quote the breakpoint class (`xl:hidden`, `hidden xl:flex`) and say which widths. On 28 November 2026 two layout facts said "on any screen" for controls wrapped in such classes.
 - **Each form.** Sections, fields, required or optional or conditional, defaults, and the messages for invalid input. Forms are usually a zod schema next to the component.
 - **Labels.** The exact text of everything you will name. See below.
 - **What the screen calls.** `grep -rnE "useQuery|useMutation|query\(|mutate\(" <component>` and the `*Api.ts` file those calls point to. You need this for the permission path.
@@ -126,6 +143,7 @@ grep -nF '": "Create workspace"' care_fe/public/locale/en.json          # does t
 - Labels with `{{name}}` placeholders are filled in at runtime. Quote the fixed part and describe the rest.
 - Record the key with the fact. Recordings find elements by key.
 - Some text on screen does not come from the locale file: role names, and anything a facility configures. Cite where it does come from.
+- A key used only in an `aria-label`, such as `t("actions")` on an icon-only ⋮ button, is the control's accessible name, not text on screen. Record it as such, so a page says "the ⋮ menu" and does not bold **Actions**.
 
 ## Finding the flows
 
@@ -133,7 +151,7 @@ A flow is one thing a user sets out to do, from where they start to the result: 
 
 1. List the screens of the module from the routes and the navigation.
 2. For each screen, list every action a user can take.
-3. Group the actions into user goals. A goal that needs several screens is still one flow. Two goals on one screen are two flows.
+3. Group the actions into user goals. A goal that needs several screens is still one flow. Two goals on one screen are two flows. But steps that only continue one goal stay in its flow, even when they open their own panel. On 27 November 2026 the product team merged designing a workspace's encounter view and setting up each of its sections into one flow, because a user does them in one sitting.
 4. For each flow note: where the user starts and how they get there, each step with the labels involved, what must already be true (a status, another record), the variants (the same goal reached from two places), and the result.
 5. Order the flows the way a user meets them: create first, then what depends on it.
 
@@ -149,12 +167,14 @@ Then settle what a run can settle, with `probes.md`. Record each finding in `rep
 
 ## With subagents
 
-Send one researcher to the backend and one to the frontend, in parallel. Give each: the module, the path of its checkout, this file and `permissions.md`, and the fact format. Ask each to return facts with sources and quotes, a list of what it could not settle, and suspected bugs.
+Send one researcher to the backend and one to the frontend, in parallel. A module with several sub-modules researches better split by sub-module: one researcher per group of sub-modules reads both codebases and the existing pages. Give each: its part of the module, the path of its checkout, this file and `permissions.md`, and the fact format. Ask each to return facts with sources and quotes, a list of what it could not settle, and suspected bugs.
 
-A researcher's report is a lead until you have checked it. Open the cited lines for every permission, role and label it reports before the fact goes into `facts.md`. Spot-check the rest.
+Give every agent that adds facts its own file, `facts/<name>.md`, and its own range of numbers: E1 to E399, E400 to E799, and so on. This holds for writers, reviewers and recorders later too. Merge the files into `facts.md` yourself between stages. Two agents writing one file overwrite each other, and two numbering from the same start duplicate facts.
+
+A researcher's report is a lead until you have checked it. Run `check_facts.py` on its file first. On 28 November 2026 such a check confirmed 204 of a researcher's 214 facts in seconds and pointed at the ten to open by hand. Then open the cited lines for every permission, role and label it reports before the fact goes into `facts.md`, and spot-check the rest. Check a runtime citation the same way: open the run it points to and see that the run tested what the fact claims. On 28 November 2026 a fact that a role "cannot be given in a facility" rested on another session's run that never tried to give it.
 
 ## Before you leave research
 
-- Every fact in `facts.md` has a source you opened in this session, at the pinned commit.
+- Every fact in `facts.md` has a source you opened in this session, at the pinned commit, and `check_facts.py` reports no failing fact.
 - Every flow has its steps, its labels and its permission path, or a question saying what is missing.
 - Nothing rests on "probably" or "usually". If you catch yourself writing either word, you have a question, not a fact.
