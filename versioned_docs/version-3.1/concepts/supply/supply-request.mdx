@@ -2,84 +2,123 @@
 sidebar_position: 4
 ---
 
-# Supply Order
+# Stock Request
 
 ## Definition
 
-A **[supply order](https://build.fhir.org/supplyrequest.html)** in Care records a request to move stock from one location to another location in the same facility. For example, a ward asks the central store to send more supplies. One supply order bundles one or more requested items, and each requested item names a product and a quantity.
+A **stock request** in Care records a request from one location of a facility to another location of the same facility for stock. For example, a ward asks the central store for supplies. One stock request bundles one or more [requested items](https://build.fhir.org/supplyrequest.html), and each requested item names a catalog entry (product knowledge) and a quantity.
 
-Care uses the same order mechanism for two purposes. A supply order requests stock from another location in the same facility. A purchase order requests stock from an outside vendor. The source that you name on the order decides which one you create. A supply order always names an internal source location in the same facility.
+The location that raises the request is the receiving location, and Care shows it as **Deliver To**. The location that you ask for the stock is the sending location. The form calls it **Deliver From**, and the order page and the lists call it **Origin**.
 
-Both types share the same fields, the same statuses, and the same screens.
+You raise a stock request at the receiving location, under **Inventory** > **Internal Transfers** > **To Receive**, with **Raise Stock Request**. The button shows only when the inventory usage of the location is not None.
+
+Care uses one order mechanism for stock requests and purchase orders. A stock request asks another location of the facility, and a [purchase order](./purchase-order.mdx) asks a supplier. Both use the same form, the same order page, and the same statuses and status rules.
+
+A stock request does not move stock. Stock moves between the two locations only through an [internal delivery](./supply-delivery.mdx) that the sending location creates.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the order. This field is required. |
-| Note | More information about the order. This field is optional. |
-| Intent | How firm the request is. This field is required. |
-| Category | The type of supply. This field is required. |
-| Priority | How urgent the request is. This field is required. |
-| Reason | Why you request the stock. This field is required. |
-| Deliver From | The facility location that you request the stock from. This location must be in the same facility as the destination. This field is required. |
-| Destination | The facility location that needs the stock. Care sets your current location as the default. This field is required. |
+| Name | The name of the request. This field is required. |
+| Deliver From | The sending location, which you ask for the stock. This field is required. You set it only when you create the request. |
+| Intent | The intent of the request: Proposal, Plan, Directive, Order, Original Order, Reflex Order, Filler Order, or Instance Order. The default is Order. |
+| Note | Extra information about the request. This field is optional. |
+| Order Tags | Tags for the request. This field is optional. The form shows it only when you create the request. |
+| Reason | The reason for the request: Patient Care or Ward Stock. The default is Ward Stock. |
+| Category | The category of the request: Central or Non Stock. The default is Non Stock. |
+| Priority | The priority of the request: Routine, Urgent, ASAP, or STAT. The default is Routine. |
 
-### Intent
+### Deliver From
 
-Select one of these values: Proposal, Plan, Directive, Order, Original Order, Reflex Order, Filler Order, or Instance Order.
+**Deliver From** lists the other locations of the facility whose inventory usage is not None. Care refuses a sending location that is the same as the receiving location or that is in another facility.
 
-### Category
+After you create the request, you cannot change the sending location. The edit form does not show **Deliver From**, and Care ignores a change of the sending location.
 
-Select Central or Nonstock.
+### Deliver To
 
-### Priority
+The form has no field for the receiving location. Care sets it to the location where you raise the request, and you cannot change it later.
 
-Select Routine, Urgent, ASAP, or STAT.
+### Where stock requests show
 
-### Reason
+| Location | Where the request shows |
+| --- | --- |
+| Receiving location | **To Receive** > **Requests Raised**. The **Requested** tab lists Draft and Pending requests. The **Completed** tab lists Completed, Abandoned, and Entered in Error requests. |
+| Sending location | **To Dispatch** > **Requests to Dispatch**. The **Pending** tab lists Pending requests, and the **Completed** tab lists Completed requests. Draft, Abandoned, and Entered in Error requests do not show here. |
 
-Select Patient Care or Ward Stock.
+On the order page, the items section is headed **Requested Items** at the receiving location and **Items to Dispatch** at the sending location.
 
 ### Requested items
 
-You add requested items after you create the order. Each requested item has a product and a quantity. The product is a catalog entry, not a specific stocked batch.
+You add requested items on the order page while the request is Draft. Each requested item names a catalog entry from the facility's [product knowledge](../definitions/product-knowledge.mdx) and a quantity, which is a whole number of at least 1. A requested item names the catalog entry, not a specific stocked batch.
+
+Care saves each new requested item with the status Active. After you save an item, you cannot change or remove it on the order page. By default, a request holds at most 100 items.
+
+To add items to a Pending request, return the request to Draft with **Mark as Draft** first.
+
+When the request is abandoned, Care sets every requested item to Cancelled. When the request is marked as entered in error, Care sets every requested item to Entered in Error.
 
 ### Status
 
-To submit a draft order, select **Mark as Approved** on the order. Care changes the status from Draft to Pending. After that, the requesting location changes the status from the ⋮ menu of the order: **Mark as Completed** for a Pending order, **Mark as Draft**, **Mark as Abandoned**, or **Mark as entered in error**. The edit form does not change the status.
-
 | Status | Description |
 | --- | --- |
-| Draft | You started the order, but you did not submit it. |
-| Pending | You submitted the order, and the source location did not fulfill it. |
-| Completed | The source location fulfilled the order. |
-| Abandoned | You stopped the order before fulfillment. |
-| Entered in Error | You recorded the order by mistake. |
+| Draft | Care creates every new request as Draft. The sending location does not see it in **Requests to Dispatch** yet. To approve the request, select **Mark as Approved**. This button is disabled until the request has at least one saved item. |
+| Pending | The request is approved. It shows in **Requests to Dispatch** at the sending location, which answers it with an internal delivery. |
+| Completed | Someone at the receiving location selected **Mark as Completed** on the Pending request. Care checks nothing when a request is completed. |
+| Abandoned | Someone selected **Mark as Abandoned**. Care set every requested item to Cancelled and refuses any further status change. |
+| Entered in Error | Someone selected **Mark as entered in error**. Care set every requested item to Entered in Error and refuses any further status change. |
+
+Only the receiving location can change the status of a stock request. On a Draft request, the order page shows **Mark as Approved**. At the receiving location, the ⋮ menu of the request offers **Mark as Draft**, **Mark as Completed** for a Pending request, **Mark as Abandoned**, and **Mark as entered in error**. Each change takes effect at once, with no confirmation.
+
+Abandoned and Entered in Error are final for the status. The ⋮ menu still shows on an Abandoned request. If you select **Mark as Draft** or **Mark as entered in error** there, Care refuses the change, and the screen shows only **Error updating order**.
+
+Completed is not final in Care: Care accepts a change from Completed back to Draft or Pending. The order page, however, shows no ⋮ menu on a Completed request, so you cannot make this change there.
+
+The receiving location can edit a request in any status. **Edit** opens the form with Name, Intent, Note, Reason, Category, and Priority. Care saves these changes also on an Abandoned or Entered in Error request, because an edit does not change the status. You change the tags of a request on the order page, in any status.
 
 ## Relationships
 
-- A supply order does not create a delivery. To fulfill the order, create a supply delivery as a separate step.
-- A supply delivery can refer to the supply order that it fulfills. Care then fills in the details of the delivery from that order.
-- A requested item names a catalog entry, not a specific stocked batch. For more information, see the [Product](../../concepts/supply/product.mdx) concept.
+- The sending location answers a stock request with an [internal delivery](./supply-delivery.mdx). On the request page, the sending location sees **Create Delivery Order**. It opens the form for a new internal delivery, which Care fills in from the request, with **Deliver To** locked.
+- The sending location can also pick the request while it adds items to an internal delivery. **Select order** lists the Pending stock requests of the sending location. **Load from order** then adds the requested items of the one request that you chose.
+- Each delivered item that comes from the request points to its requested item. The delivery page then shows **View Stock Request** at the receiving location and **View Dispatch Request** at the sending location.
+- An internal delivery does not change the stock request or its requested items, also when the delivery is complete. When the request is finished, the receiving location marks it as completed.
+- **Print** on the order page opens a print preview that uses the facility's print template for request orders. The printout is headed **Request Order**. It shows the **Deliver To** location, the **Origin**, the date, the status, the note, and the requested items with their quantity and status. If the request has no items, Care shows no document.
 
 ## Permissions
 
-Care controls supply orders with facility-scoped permissions.
+| Permission | Access |
+| --- | --- |
+| Can Create Supply Request on Facility | Lets you raise a stock request, edit it, add requested items, and change its status, including **Mark as Approved** and **Mark as Completed**. For the request and its status, you must hold this permission in one of the departments of the receiving location. For requested items, a department of the receiving location or of the sending location is enough. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. The Administrator, Volunteer, and Pharmacist roles do not. |
+| Can Read Supply Request | Lets you see the stock requests of a location, open one, see its requested items, and print it. You must hold this permission in one of the departments of the receiving location or of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you choose the catalog entry of a requested item. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
 
-| Permission | Roles | What it allows |
-| --- | --- | --- |
-| Can Create Supply Request on Facility | Facility Admin, Staff, Doctor, Nurse | Create or edit a supply order and its requested items. |
-| Can Read Supply Request | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist | View a supply order. |
+If you hold Can Create Supply Request on Facility only at the sending location, Care accepts requested items from you. You cannot raise, edit, approve, or change the status of the request.
 
-The permission definitions also name an Admin role. Roles are matched by name, and the only role named Admin in the database is for role organizations, which the facility screens do not offer. The lists above leave it out.
+Note: The page gives the sending location no way to add requested items. The add-items panel shows only on a Draft request, and **Requests to Dispatch** does not list Draft requests.
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+To open a location, you also need Can List Facility Locations in one of its departments. By default, the Volunteer role does not hold it. The flows of this page list every permission that each task needs.
+
+Note: Care shows **Edit** and the ⋮ menu of a stock request only at the receiving location, and **Create Delivery Order** only at the sending location. It shows them without checking your permissions. Care checks Can Create Supply Request on Facility when you save a change to the request. If you do not hold it in a department of the receiving location, Care does not save the change.
 
 ## Related
 
-- Flow: [Raise a supply request](../../flows/supply/supply-request/raise-supply-request.mdx)
-- Flow: [Add items to a supply request](../../flows/supply/supply-request/add-items-supply-request.mdx)
-- Flow: [View a supply request](../../flows/supply/supply-request/view-supply-request.mdx)
-- Flow: [Update the status of a supply request](../../flows/supply/supply-request/update-supply-request-status.mdx)
-- Concept: [Purchase Order](../../concepts/supply/purchase-order.mdx)
-- Concept: [Supply Delivery](../../concepts/supply/supply-delivery.mdx)
-- Concept: [Product](../../concepts/supply/product.mdx)
+- Flow: [Raise a stock request](../../flows/supply/supply-request/raise-supply-request.mdx)
+- Flow: [Add items to a stock request](../../flows/supply/supply-request/add-items-supply-request.mdx)
+- Flow: [Approve or change the status of a stock request](../../flows/supply/supply-request/update-supply-request-status.mdx)
+- Flow: [Edit a stock request](../../flows/supply/supply-request/edit-supply-request.mdx)
+- Flow: [View a stock request](../../flows/supply/supply-request/view-supply-request.mdx)
+- Flow: [Track incoming stock in To Receive](../../flows/supply/internal-transfers/track-incoming-stock.mdx)
+- Flow: [Track outgoing stock in To Dispatch](../../flows/supply/internal-transfers/track-outgoing-stock.mdx)
+- Flow: [Create an internal delivery](../../flows/supply/supply-delivery/create-supply-delivery.mdx)
+- Flow: [Print an order or a delivery](../../flows/supply/print-order-or-delivery.mdx)
+- Concept: [Supply Chain](./supply-chain.mdx)
+- Concept: [Purchase Order](./purchase-order.mdx)
+- Concept: [Internal Delivery](./supply-delivery.mdx)
+- Concept: [Product Knowledge](../definitions/product-knowledge.mdx)
+- Concept: [Locations](../facility/location.mdx)
+- Reference: [Request Order](../../references/supply/request-order.mdx)
+- Reference: [Supply Request](../../references/supply/supply-request.mdx)

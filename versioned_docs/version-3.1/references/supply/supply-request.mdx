@@ -4,184 +4,148 @@ sidebar_position: 4
 
 # Supply Request
 
-A `SupplyRequest` is a single line item: a quantity of one catalogue item (`ProductKnowledge`) that someone wants moved. Requests never stand alone — each belongs to a `RequestOrder` that groups them and describes the movement into a destination facility location, optionally from a supplier organization and/or an origin location. You create requests when an order needs stock; you read them back as part of the order they hang off.
+Technical reference for the `SupplyRequest` model in Care EMR. A `SupplyRequest` is one requested item: a quantity of one catalog entry (`ProductKnowledge`), not a stocked batch, on one request order.
 
-The Django model is only storage. `status`, `priority`, `intent`, `reason`, `category`, and `supplied_item_condition` are plain `CharField`s with no DB-level constraint, so the database will hold any string. The allowed values, validation, and request/response shapes live in the Pydantic resource specs under `care/emr/resources/inventory/supply_request/`, covered below.
+Each requested item belongs to a `RequestOrder`, which is a [purchase order](../../concepts/supply/purchase-order.mdx) or a [stock request](../../concepts/supply/supply-request.mdx). The order has its own reference: [Request Order](./request-order.mdx).
 
 **Source:**
 
 - Model: [`care/emr/models/supply_request.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/supply_request.py)
 - Spec: [`care/emr/resources/inventory/supply_request/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/supply_request/spec.py)
-- Spec: [`care/emr/resources/inventory/supply_request/request_order.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/supply_request/request_order.py)
+- Viewset: [`care/emr/api/viewsets/inventory/supply_request.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/inventory/supply_request.py)
+
+The Django model is the storage layer. `status` and `supplied_item_condition` are plain `CharField`s there. The allowed values, the validation and the read and write schemas are in the Pydantic resource specs.
 
 ## Models
 
 | Model | Purpose |
 | --- | --- |
-| `SupplyRequest` | A request for a quantity of a catalogue item (product knowledge), grouped under an order |
-| `RequestOrder` | An order that groups supply requests for movement of items into a destination facility location |
-
-Both extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care EMR base providing `external_id`, audit fields (`created_date`/`modified_date`/`created_by`/`updated_by`), soft-delete via `deleted`, and `history`/`meta` JSON.
+| `SupplyRequest` | One requested item: a quantity of one catalog entry on a request order |
+| `RequestOrder` | The purchase order or stock request that groups the requested items. Same model file; documented in [Request Order](./request-order.mdx) |
 
 ## `SupplyRequest` fields
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `status` | `CharField(255)` | Lifecycle status, spec-bound to `SupplyRequestStatusOptions` (see below). Required on write. |
-| `quantity` | `DecimalField` | `max_digits=20`, `decimal_places=6`, nullable in DB. The write spec accepts a `Decimal` capped to `decimal_places=0` (whole numbers); the read spec returns it as an `int`. |
-| `supplied_item_condition` | `CharField(255)` | Model-only — no current spec reads or writes it, so it's unreachable through the API. |
-| `item` | `FK → ProductKnowledge` | `CASCADE`. The catalogue item being requested. Required on create, resolved server-side from an `external_id`. Cannot be changed afterwards. |
-| `order` | `FK → RequestOrder` | `CASCADE`, nullable in DB but required by the spec on both create and update. Resolved server-side from an `external_id`. |
+| `status` | `CharField(255)` | Spec-bound to `SupplyRequestStatusOptions`. Required on create and on update |
+| `quantity` | `DecimalField`, `max_digits=20`, `decimal_places=6`, nullable | The write specs take a whole number of at least 1 (`decimal_places=0`, `ge=1`). The read spec returns an `int` |
+| `supplied_item_condition` | `CharField(255)` | Model only. No spec reads or writes it, so the API never reaches it |
+| `item` | `FK → ProductKnowledge`, `CASCADE` | The catalog entry, not a stocked batch. Required on create, given as a UUID. Not in the update spec, so it cannot change. Care does not check it against the order's facility |
+| `order` | `FK → RequestOrder`, nullable, `CASCADE` | Required on create and on update, given as a UUID. The update resolves it again, so an update can move the item to another order |
 
 ### `SupplyRequestStatusOptions` values
 
-Defined in `spec.py` and bound to `SupplyRequest.status`.
+Defined in `spec.py` and bound to `SupplyRequest.status`. The labels are the ones Care's frontend shows.
 
-| Value |
-| --- |
-| `draft` |
-| `active` |
-| `suspended` |
-| `cancelled` |
-| `processed` |
-| `completed` |
-| `entered_in_error` |
+| Value | Label | Notes |
+| --- | --- | --- |
+| `draft` | Draft | |
+| `active` | Active | Care's frontend creates every new item with this status |
+| `suspended` | Suspended | |
+| `cancelled` | Cancelled | Set on every item when its order moves to `abandoned`. A `cancelled` item can still move back to `draft` or `active` |
+| `processed` | Processed | |
+| `completed` | Completed | Final for status changes |
+| `entered_in_error` | Entered in Error | Set on every item when its order moves to `entered_in_error`. Final for status changes |
+
+No delivery sets a requested item to `completed` or `processed`. The order cascade is the only writer of item status outside a direct edit.
 
 ## Related models
 
-### `RequestOrder`
-
-The order is the unit you actually work with. It collects one or more `SupplyRequest` rows and carries the routing: a required `destination` facility location, plus an optional `supplier` organization and `origin` location.
-
-```text
-supplier    → FK Organization (nullable, CASCADE)
-origin      → FK FacilityLocation (nullable, CASCADE, related_name="origin_request_orders")
-destination → FK FacilityLocation (CASCADE, related_name="destination_request_orders")
-```
-
-| Field | Type | Notes |
-| --- | --- | --- |
-| `name` | `CharField(255)` | Required. |
-| `status` | `CharField(255)` | Spec-bound to `SupplyRequestOrderStatusOptions`. |
-| `note` | `TextField` | Optional (`str \| None`). |
-| `tags` | `ArrayField[int]` | Default `list`; tag IDs, not a relational join. Expanded to tag objects on read via `SingleFacilityTagManager`. |
-| `priority` | `CharField(255)` | Spec-bound to `SupplyRequestPriorityOptions`. |
-| `intent` | `CharField(255)` | Spec-bound to `SupplyRequestIntentOptions`. |
-| `reason` | `CharField(255)` | Spec-bound to `SupplyRequestReason`. |
-| `category` | `CharField(255)` | Spec-bound to `SupplyRequestCategoryOptions`. |
-| `supplier` | `FK → Organization` | Nullable `CASCADE`. On write, must be an organization with `org_type == "product_supplier"` — the server rejects anything else. |
-| `origin` | `FK → FacilityLocation` | Nullable `CASCADE`, `related_name="origin_request_orders"`. The sending location. |
-| `destination` | `FK → FacilityLocation` | `CASCADE`, `related_name="destination_request_orders"`. The receiving location. Required. |
-
-`origin` and `destination` both point at `FacilityLocation` but carry distinct `related_name`s, so one location can list the orders it sends (`origin_request_orders`) separately from the orders it receives (`destination_request_orders`).
-
-### `RequestOrder` enum values
-
-From `request_order.py`. Each binds to the matching `RequestOrder` `CharField`.
-
-#### `SupplyRequestOrderStatusOptions` (→ `status`)
-
-| Value |
-| --- |
-| `draft` |
-| `pending` |
-| `in_progress` |
-| `completed` |
-| `abandoned` |
-| `entered_in_error` |
-
-`SUPPLY_REQUEST_ORDER_COMPLETED_STATUSES` = `[abandoned, entered_in_error, completed]` marks the terminal/closed statuses.
-
-`RequestOrderViewSet.perform_update` locks the order row and enforces two of them. Once an order is `abandoned` or `entered_in_error`, any further status change raises `ValidationError` ("Request order already abandoned or entered in error"). Moving an order to `abandoned` sets every child `SupplyRequest` to `cancelled`; moving it to `entered_in_error` sets them to `entered_in_error`.
-
-#### `SupplyRequestIntentOptions` (→ `intent`)
-
-| Value |
-| --- |
-| `proposal` |
-| `plan` |
-| `directive` |
-| `order` |
-| `original_order` |
-| `reflex_order` |
-| `filler_order` |
-| `instance_order` |
-
-#### `SupplyRequestCategoryOptions` (→ `category`)
-
-| Value |
-| --- |
-| `central` |
-| `nonstock` |
-
-#### `SupplyRequestPriorityOptions` (→ `priority`)
-
-| Value |
-| --- |
-| `routine` |
-| `urgent` |
-| `asap` |
-| `stat` |
-
-#### `SupplyRequestReason` (→ `reason`)
-
-| Value |
-| --- |
-| `patient_care` |
-| `ward_stock` |
+| Relation | Notes |
+| --- | --- |
+| `order → RequestOrder` | The order that holds the item. See [Request Order](./request-order.mdx) |
+| `item → ProductKnowledge` | The catalog entry. See [Product Knowledge](../definitions/product-knowledge.mdx) |
+| `SupplyDelivery.supply_request → SupplyRequest` | A delivered item can point at one requested item. This is the only link between deliveries and request orders. See [Supply Delivery](./supply-delivery.mdx) |
 
 ## Resource specs (API schema)
 
-Every spec extends [`EMRResource`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py) (`serialize` / `de_serialize`, with `perform_extra_serialization` / `perform_extra_deserialization` hooks). Write specs resolve foreign keys from `external_id` values in `perform_extra_deserialization`; read specs expand related objects in `perform_extra_serialization`.
+| Spec class | Used for | Fields and behaviour |
+| --- | --- | --- |
+| `BaseSupplyRequestSpec` | Shared base | `id` (optional), `status: SupplyRequestStatusOptions`, `quantity: Decimal` (`max_digits=20`, `decimal_places=0`, `ge=1`). `__exclude__ = ["item"]` |
+| `SupplyRequestWriteSpec` | Create | Base fields plus `item: UUID4` and `order: UUID4`. Resolves `item` to a `ProductKnowledge` and `order` to a `RequestOrder` with `get_object_or_404` |
+| `SupplyRequestUpdateSpec` | Update (`pydantic_update_model`) | Base fields plus `order: UUID4`, resolved again. It has no `item` |
+| `SupplyRequestReadSpec` | Read | Base fields, with `quantity` as an `int`, `item` as a nested `ProductKnowledgeReadSpec` object and `order` as a nested `SupplyRequestOrderReadSpec` object |
 
-### Supply request specs (`spec.py`)
+### Validation
 
-| Spec class | Role | Fields | Notes |
-| --- | --- | --- | --- |
-| `BaseSupplyRequestSpec` | shared | `id`, `status`, `quantity` | `__model__ = SupplyRequest`, `__exclude__ = ["item"]`. `quantity: Decimal(max_digits=20, decimal_places=0)`. `status: SupplyRequestStatusOptions`. |
-| `SupplyRequestWriteSpec` | write · create | base + `item: UUID4`, `order: UUID4` | Resolves `item` → `ProductKnowledge` and `order` → `RequestOrder` by `external_id`; 404 if either is missing. |
-| `SupplyRequestUpdateSpec` | write · update | base + `order: UUID4` | Resolves `order` → `RequestOrder` by `external_id`. Omits `item` — the catalogue item is fixed once created. |
-| `SupplyRequestReadSpec` | read · detail/list | base + `quantity: int`, `item: dict`, `order: dict` | `id` = `external_id`. `item` expanded via `ProductKnowledgeReadSpec`; `order` via `SupplyRequestOrderReadSpec`. |
+- `status` and `quantity` are required. `quantity` is a whole number of at least 1.
+- Create requires `item` and `order`. Update requires `order` and takes no `item`.
+- `supplied_item_condition` is not in any spec.
 
-### Request order specs (`request_order.py`)
+### Status rules
 
-| Spec class | Role | Fields | Notes |
-| --- | --- | --- | --- |
-| `BaseSupplyRequestOrderSpec` | shared | `id`, `status`, `name`, `note`, `intent`, `category`, `priority`, `reason` | `__model__ = RequestOrder`. Coded fields bound to their enums; `note` optional. |
-| `SupplyRequestOrderWriteSpec` | write · create/update | base + `supplier: UUID4 \| None`, `origin: UUID4 \| None`, `destination: UUID4` | Resolves `supplier`/`origin`/`destination` by `external_id`. Raises `ValidationError` unless `supplier.org_type == "product_supplier"`. |
-| `SupplyRequestOrderReadSpec` | read · detail/list | base + `supplier`, `origin: dict \| None`, `destination: dict`, `tags: list[dict]`, `created_date`, `modified_date`, `created_by`, `updated_by` | `id` = `external_id`. `supplier` expanded via `OrganizationReadSpec`; `origin`/`destination` via `FacilityLocationListSpec`; `tags` via `SingleFacilityTagManager`; audit users via `serialize_audit_users`. |
+`SupplyRequestViewSet` runs these rules on create and on update.
 
-### Validation and server-maintained behaviour
-
-- **FK resolution.** Every foreign key on write comes in as an `external_id` UUID and is resolved server-side with `get_object_or_404`: `item`, `order`, `supplier`, `origin`, `destination`.
-- **Supplier type guard.** `SupplyRequestOrderWriteSpec` rejects any `supplier` whose `org_type` is not `product_supplier`.
-- **`id` handling.** Read specs set `id` to `external_id`; `de_serialize` never writes `id` or `external_id` back to the row.
-- **`quantity`.** Write accepts a `Decimal` pinned to `decimal_places=0` (whole numbers) even though the DB column allows `decimal_places=6`; read returns an `int`.
-- **`item` immutability.** Create takes `item`; `SupplyRequestUpdateSpec` drops it, so the requested catalogue item can't change after creation.
-
-## Methods and save behaviour
-
-- Neither model overrides `save()`; standard `EMRBaseModel` audit and soft-delete behaviour applies.
-- Status is free-text at the DB layer — the lifecycle is enforced at the API boundary, by the spec enums and by the viewset checks on status changes. Neither model tracks `status_history`.
-- Deleting a `RequestOrder` cascades to its `SupplyRequest` rows (the `order` FK is `CASCADE`); deleting a referenced `ProductKnowledge` cascades to the request.
+- An item cannot be added to an order that is `abandoned` or `entered_in_error` ("Request order is abandoned or entered in error") or `completed` ("Request order is completed"). Orders in `draft`, `pending` and `in_progress` accept new items.
+- The item's own status rule compares the item's old status with the order status values. Only an item in `entered_in_error` or `completed` cannot change status. The messages are "Request order is abandoned or entered in error" and "Request order is completed".
+- `abandoned` is not an item status. So a `cancelled` item, for example one cancelled when its order was abandoned, can move back to `draft` or `active`.
+- An update never checks the order's status. Items of a `completed`, `abandoned` or `entered_in_error` order can still be edited: `quantity`, and `status` within the rule above.
+- When its order moves to `abandoned` or `entered_in_error`, every item of the order changes status. See [Request Order](./request-order.mdx).
 
 ## API integration notes
 
-- Payload field names match the spec fields above. Foreign keys go out as `external_id` UUIDs on write and come back as expanded objects on read.
-- Send `status`, `priority`, `intent`, `reason`, and `category` as the exact strings listed above — they're validated against the spec enums.
-- `supplied_item_condition` lives on the model but no current spec surfaces it.
-- `quantity` travels as a whole number through the specs; the DB column keeps six decimal places regardless.
-- `tags` on `RequestOrder` is an integer array of tag IDs, rendered to tag objects on read by the facility tag manager.
-- `external_id` (from `EMRBaseModel`) is the stable public identifier in API URLs — never the internal primary key.
+### Endpoints
+
+`SupplyRequestViewSet` serves requested items at `/api/v1/supply_request/`, outside the facility URL.
+
+| Action | Request | Notes |
+| --- | --- | --- |
+| create | `POST /api/v1/supply_request/` | `SupplyRequestWriteSpec`. Care's frontend sends one create per item, with status `active` |
+| list | `GET /api/v1/supply_request/` | Needs at least one of `order`, `origin`, `destination`. Care's frontend lists an order's items with `?order={id}` |
+| retrieve | `GET /api/v1/supply_request/{id}/` | |
+| update | `PUT` or `PATCH /api/v1/supply_request/{id}/` | `SupplyRequestUpdateSpec`. Both methods run the same update |
+| upsert | `POST /api/v1/supply_request/upsert/` | At most `MAX_DATAPOINTS_PER_UPSERT` items (default 100). Items with an `id` go through the normal update. If one item fails, nothing is saved |
+| request orders of a delivery order | `GET /api/v1/supply_request/request_orders/?delivery_order={id}` | Up to 100 request orders that the delivery order's items point at. See [Request Order](./request-order.mdx) |
+
+The API has no delete for requested items.
+
+### Filters
+
+| Parameter | Behaviour |
+| --- | --- |
+| `order`, `origin`, `destination`, `include_children` | Scope parameters. A list needs at least one of `order`, `origin`, `destination`, else "No filters provided" |
+| `status` | One or more statuses |
+| `item` | The catalog entry (`item__external_id`) |
+| `supplier` | The supplier of the order (`order__supplier__external_id`) |
+
+### Authorization
+
+| Permission | Slug | Default roles |
+| --- | --- | --- |
+| "Can Create Supply Request on Facility" | `can_write_supply_request` | Facility Admin, Staff, Doctor, Nurse |
+| "Can Read Supply Request" | `can_read_supply_request` | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+
+The permission must be held in one of the location's organizations, as described in [Request Order](./request-order.mdx).
+
+| Action | Care checks | Refusal |
+| --- | --- | --- |
+| create, update | "Can Create Supply Request on Facility" at the order's origin or at its destination. So for a stock request the supplying location can also add or edit items | "Cannot write supply requests" |
+| retrieve, list | "Can Read Supply Request" at the order's origin or at its destination | "Cannot read supply requests" |
+
+- Care's frontend item picker lists the facility's catalog entries. That list needs "Can Read Product Knowledge" in any organization of the facility.
+- The role lists are defaults. The Admin role of the permission files is left out: role sync leaves it with the responsibility-organization context only.
+
+### Errors
+
+| Message | Cause |
+| --- | --- |
+| "Request order is abandoned or entered in error" | Create on an `abandoned` or `entered_in_error` order, or a status change of an item in `entered_in_error` |
+| "Request order is completed" | Create on a `completed` order, or a status change of a `completed` item |
+| "Cannot write supply requests" | No write permission at the order's origin or destination |
+| "Cannot read supply requests" | No read permission at the order's origin or destination |
+| "No filters provided" | A list without `order`, `origin` or `destination` |
+| "No datapoints provided", "Too many datapoints provided" | An upsert with no items, or with more than `MAX_DATAPOINTS_PER_UPSERT` items |
 
 ## Related
 
+- Concept: [Purchase Order](../../concepts/supply/purchase-order.mdx)
+- Concept: [Stock Request](../../concepts/supply/supply-request.mdx)
+- Reference: [Request Order](./request-order.mdx)
 - Reference: [Product Knowledge](../definitions/product-knowledge.mdx)
-- Reference: [Supply Delivery](../supply/supply-delivery.mdx)
-- Reference: [Inventory Item](../supply/inventory-item.mdx)
+- Reference: [Supply Delivery](./supply-delivery.mdx)
+- Reference: [Inventory Item](./inventory-item.mdx)
 - Reference: [Location](../facility/location.mdx)
-- Reference: [Organization](../access-governance/organization.mdx)
 - Reference: [EMR base model](../foundation/base-model.mdx)
 - Source: [supply_request.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/supply_request.py)
 - Spec: [supply_request/spec.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/supply_request/spec.py)
-- Spec: [supply_request/request_order.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/supply_request/request_order.py)
+- Viewset: [supply_request.py viewset on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/inventory/supply_request.py)
