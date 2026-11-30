@@ -1,6 +1,6 @@
 # Publishing
 
-Stage 7, plus two jobs that start from published pages: fact-checking an existing page, and finding pages that went stale.
+Stage 7, plus two jobs that start from published pages: fact-checking an existing page, and finding pages that went stale. Moving the videos to YouTube is part of this stage too; read `youtube.md` when you reach it.
 
 ## The docs checkout
 
@@ -38,16 +38,18 @@ If a page already exists at the target path, you are replacing it. Read the old 
 
 ## Copy the pages
 
-Remove the evidence markers as you copy. They are working notes, not content.
+Remove the evidence markers as you copy. They are working notes, not content. A fact id can start with any capital letter, not only E: parallel researchers number their own facts (B for backend, F for frontend, R for runtime), so the pattern takes any of them (PR #111).
 
 ```bash
-sed -E 's/ ?\[\[(none|E[0-9]+(, ?E[0-9]+)*)\]\]//g' "$S/drafts/<slug>.mdx" > "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/<slug>.mdx"
+sed -E 's/ ?\[\[(none|[A-Z][0-9]+(, ?[A-Z][0-9]+)*)\]\]//g' "$S/drafts/<slug>.mdx" > "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/<slug>.mdx"
 mkdir -p "$S/src/docs/static/media/<domain>/<module>"
 cp "$S/media/out/<slug>".mp4 "$S/media/out/<slug>".poster.png "$S/media/out/<slug>".vtt "$S/media/out/<slug>"-*.png "$S/src/docs/static/media/<domain>/<module>/"
 grep -rn '\[\[' "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/"   # must print nothing
 ```
 
 The `.api.json` files stay in the session. They are evidence, not content.
+
+The videos go into the pull request as files for now, so reviewers can watch them. They move to YouTube later; see "Videos on YouTube" below.
 
 ## The flow sidebar
 
@@ -79,6 +81,12 @@ The build is the judge. It builds every language the site has and fails on broke
 
 `npm ci` installs about 1 GB into the docs checkout; tell the user before the first run. The build itself takes under a minute.
 
+When another docs worktree on this Mac already has `node_modules` and the same `package-lock.json`, a copy-on-write clone skips `npm ci` and takes almost no disk. Check first that `./node_modules` does not exist: if it does, `cp` puts the copy inside it, as `node_modules/node_modules`, two copies of Docusaurus load, and every page fails with `ReactContextError at useNavbarMobileSidebar` (Service Request session, 28 November 2026).
+
+```bash
+cmp -s package-lock.json <other worktree>/package-lock.json && [ ! -e node_modules ] && cp -cR <other worktree>/node_modules ./node_modules
+```
+
 ## Record what each page was built from
 
 For each published page, write `$EZ/provenance/<version>/<domain>/<module>/<slug>.md`: the session, the pinned commits, and the facts the page used, each with its claim, repository, commit, path, lines and quote. Copy them from `facts.md`. This is what makes the drift check possible later.
@@ -106,11 +114,22 @@ The pull request body says:
 - Where the pages differ from the house style on purpose: the language tiers, the version rule, the full permission path, and any media markup that is new.
 - If the videos are narrated: that the voice is AI-generated, with which service and model, and whose voice it is (see the end of `narration.md`).
 - What was left out because it could not be verified, and the questions still open.
-- Suspected product bugs found on the way.
+- Suspected product bugs found on the way. A security finding never goes in a pull request body, which anyone can read: it is reported privately, as `issues.md` says.
 
 Then set the pages to `published` in `plan.md`, note the pull request in `session.md`, and go to wrap-up.
 
 When a reviewer asks for changes on the pull request, treat each request like a redo in `writing.md`: check it against the pinned code, change only what it needs, and re-verify any fact you touch. A request that would make the page say something the code does not support is not followed; explain why in the reply.
+
+## Videos on YouTube
+
+Documentation videos end on the Open Healthcare Network YouTube channel, embedded in the pages; `youtube.md` has the whole procedure. The order the team used in November 2026:
+
+1. The draft pull request carries each video as `<video>` with its `.mp4`, `.vtt` and poster, so reviewers can watch it.
+2. When the user agrees to publish them, each video goes through the blur pass, gets a thumbnail and is uploaded.
+3. A later commit on the same branch swaps each `<video>` for its YouTube embed and removes the video files. Build every language before you push it.
+4. Mark the pull request ready for review only after that commit. A page that still embeds a removed or wrong video must not be merged.
+
+The upload can come days after the pull request opens, in a later session. Until it does, keep a line in `session.md` saying which videos still wait.
 
 ## Verify an existing page
 

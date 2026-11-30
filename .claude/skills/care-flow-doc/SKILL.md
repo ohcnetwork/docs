@@ -57,7 +57,8 @@ Use the same `<domain>` folders as concepts and references.
 
 Take the structure from `assets/flow-template.md`. In order:
 
-- Frontmatter: `sidebar_position: <n>`, then a plain `# How to <action>` H1.
+- Frontmatter: `sidebar_position: <n>`, then a plain H1 that names the task as in
+  Naming above: `# Close an encounter`, never `# How to …`.
 - `## Overview` — one or two sentences saying what the flow does, linking the concept.
 - `## Pre-requisites` — what must be true before the user starts, in the user's terms.
   Conditional items start with "If".

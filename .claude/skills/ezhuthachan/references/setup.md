@@ -130,7 +130,7 @@ Ask these together, in one round. Offer the remembered answer as the default whe
 
 2. **Should I keep my own copy of the code, or read yours?** Recommend the managed copy and say why in a sentence: it is always fresh from upstream, and it leaves their clones and branches alone. If they prefer their own, ask for the paths.
 
-3. **Does the module involve a plugin?** Some Care features live in separate plugin repositories. If they are not sure, check after the code is pinned and come back with what you found. The list of known plugins is at `https://github.com/ohcnetwork/care_apps_registry`.
+3. **Does the module involve a plugin?** Some Care features live in separate plugin repositories. If they are not sure, check after the code is pinned and come back with what you found. Read where the pinned frontend gets its plugin catalog. On 29 November 2026 Care 3.1 read it from `REACT_APP_STORE_API_URL` in care_fe's `.env`, not from `care_apps_registry` as 3.0 did, and several plugin repositories had moved to the `10bedicu` organization (confirm one with `gh api repos/<org>/<name>` before you mirror it). A catalog entry's `commit` is the approved one; the hosted build can be newer, so compare its served `locale/en.json` with the branch head before you choose the commit to document.
 
 4. **Which pages?** A concept page, flow pages, or both. Ask whether there are flows they already know they want.
 

@@ -27,7 +27,7 @@ Sort questions into two kinds:
 - **Blocking.** You cannot write a sound page without the answer. Stop that page until it is answered. Other pages continue.
 - **Not blocking.** You can write the rest honestly. Leave the uncertain part out of the page, and list the question in the report and the pull request.
 
-Do not ask what you can find out, including by writing a probe and running it (`probes.md`). Each question should be one that only a person can answer: a preference, or a product decision the code does not settle.
+Do not ask what you can find out, including by writing a probe and running it (`probes.md`). Each question should be one that only a person can answer: a preference, or a product decision the code does not settle. The name of a coded term, such as a SNOMED code in a value set, is a lookup on the terminology server Care uses, not a question: `GET <SNOWSTORM_DEPLOYMENT_URL>/CodeSystem/$lookup?system=http://snomed.info/sct&code=<id>`. Keep the response as a runtime fact.
 
 When the frontend and the backend disagree, the backend is the source of truth for the page. Ask about it only when the backend itself can be read two ways. Filing the disagreement follows `issues.md`: ask the user first, and only when the defect is certain.
 

@@ -7,10 +7,12 @@ This template is the standard for every flow doc. Match its section names and th
 order exactly. Delete every comment block before you save.
 
 The H1 is a plain Markdown heading — never centered HTML, which does not render in
-MDX. Name the flow as a user task.
+MDX. Name the flow as a user task: the slug in sentence case, with no "How to"
+(close-an-encounter → "Close an encounter"), as every 3.1 flow page did in
+November 2026.
 */}
 
-# How to {action}
+# {Task title}
 
 ## Overview
 

@@ -13,12 +13,16 @@
 //   EZ_LOCALE_FILE  path to the locale file in the pinned care_fe checkout, e.g. .../public/locale/en.json
 //   EZ_OUT          output folder (default ./out)
 //   EZ_CAPTURE      1 to record at 2x with capture.ts instead of Playwright's video (no poster then)
+//   EZ_BLUR         0 to record without blurring names, contact details, IDs and photos (blur.ts);
+//                   on otherwise, because documentation videos go to YouTube
+//   EZ_BLUR_NAMES   the cast's names to blur, comma-separated (or cast.txt beside the specs)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 import { test, type Locator, type Page } from "@playwright/test";
 
+import { type BlurOptions, installBlur } from "./blur";
 import { Capture } from "./capture";
 import { installCursor, Pointer } from "./pointer";
 
@@ -173,11 +177,32 @@ export class Recording {
   }
 }
 
+// A care_fe dev server (Vite) adds TanStack devtools buttons that production builds do not have.
+// They cover buttons near the bottom corners. Record from a production build; this keeps them out
+// of the frame when that is not possible.
+const hideDevtools = (page: Page) =>
+  page.addInitScript(() => {
+    const css =
+      'button[aria-label="Open TanStack Router Devtools"], button[aria-label="Open Tanstack query devtools"], .tsqd-parent-container { display: none !important; }';
+    const add = () => {
+      const root = document.head ?? document.documentElement;
+      if (!root) return false;
+      const style = document.createElement("style");
+      style.textContent = css;
+      root.appendChild(style);
+      return true;
+    };
+    if (!add()) document.addEventListener("DOMContentLoaded", add, { once: true });
+  });
+
 /**
- * Call this first in a spec, before any navigation: the cursor overlay has to be installed
- * before the first page loads, or the video has no visible cursor.
+ * Call this first in a spec, before any navigation: the cursor overlay and the blur have to be
+ * installed before the first page loads. Screenshots from rec.shot() are taken from the same page,
+ * so they are blurred when the video is. `blur` adds names or labels for this flow only.
  */
-export async function startRecording(page: Page, name: string): Promise<Recording> {
+export async function startRecording(page: Page, name: string, options: { blur?: BlurOptions } = {}): Promise<Recording> {
+  await hideDevtools(page);
+  if (process.env.EZ_BLUR !== "0") await installBlur(page, options.blur);
   await installCursor(page);
   const recording = new Recording(page, name);
   // EZ_CAPTURE=1 (Playwright's own video is then off, see playwright.config.ts) records a sharp 2x
