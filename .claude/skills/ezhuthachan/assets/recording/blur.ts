@@ -89,7 +89,7 @@ function blurInPage(config: { names: string[]; labels: string[] }): void {
   }
   const sorted = [...tokens].sort((a, b) => b.length - a.length);
   const NAME = sorted.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${sorted.map(esc).join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
-  const PREFIXES = sorted.filter((t) => !t.includes(" ")).map((t) => t.toLowerCase());
+  const PARTS = new Set(sorted.filter((t) => !t.includes(" ")).map((t) => t.toLowerCase()));
   const PATTERNS = [
     /[\w.%+-]+@[\w-]+(?:\.[\w-]+)*/g, // e-mail, ABHA address
     /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, // record ids
@@ -169,8 +169,15 @@ function blurInPage(config: { names: string[]; labels: string[] }): void {
     return out;
   };
 
-  const namePrefix = (value: string) =>
-    value.split(/[^\p{L}]+/u).some((word) => word.length >= 3 && PREFIXES.some((t) => t.startsWith(word.toLowerCase())));
+  // A field holds a name when one of its words is a whole part of a cast name, anywhere in it. While
+  // a name is being typed, the start of a part counts too, but only in a short value with no markup:
+  // in a text area of HTML, "<div" is not the start of "Divya" (report templates, 30 November 2026).
+  const namePrefix = (value: string) => {
+    const words = value.split(/[^\p{L}]+/u).filter(Boolean).map((w) => w.toLowerCase());
+    if (words.some((w) => PARTS.has(w))) return true;
+    if (words.length > 4 || /[<>{}=;"]/.test(value)) return false;
+    return words.some((w) => w.length >= 3 && [...PARTS].some((t) => t.startsWith(w)));
+  };
 
   // ------------------------------------------------------------ painting
   const ensureStyle = () => {
