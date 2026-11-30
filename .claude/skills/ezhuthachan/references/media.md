@@ -66,7 +66,7 @@ A second dependency sits outside the stack. Searches for coded values, such as d
 curl -s -m 15 -o /dev/null -w '%{http_code}\n' "<SNOWSTORM_DEPLOYMENT_URL>/metadata"   # 200 when it is up
 ```
 
-If it does not, record the other flows and come back to these later.
+If it does not, record the other flows and come back to these later. Your tool may refuse the check itself, because the server is an outside address. Do not work around that refusal: record anyway, and a failed search or save shows in the recording and in `<slug>.api.json`, where you check it.
 
 A third is file storage. The browser uploads a file straight to an S3-style bucket (the `BUCKET_*` and `FILE_UPLOAD_BUCKET` settings in `config/settings/base.py`). Docker provides one; a stack started without Docker has none, and every upload fails. Before recording a flow that uploads, check one upload end to end. Without a bucket, give the stack one with the user's agreement, its keys in environment variables, never in a session file; or record the other steps and say in the pull request which were checked only in the code (November 2026).
 
@@ -181,11 +181,13 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 
 - Give each cast patient two patient tags, such as "Regular follow-up" and "Outpatient clinic". With none or one, the 3.1 patient header wraps the name. Look at the header in the first screenshot.
 - The fixture superuser shows as "Admin User" in member pickers. Remove its facility membership.
-- Usernames refuse dots: only letters, digits, "-" and "_".
+- Usernames refuse dots: only letters, digits, "-" and "_". Renaming a user in the database to get one makes Care's lookup by username return 404, so that user's profile page breaks on camera.
 - A patient may have only a few active encounters per facility (`MAX_ACTIVE_ENCOUNTERS_PER_PATIENT_IN_FACILITY`, 5 by default). Close the encounters a recording opens once its take is accepted.
 - Set the level types on the fixture government organizations (the state: `govt_org_type` "state" and `govt_org_children_type` "district"; the district: "district"), or area labels read "State" or "Government".
 - A location created through the API ignores `organizations` in the body. Link its departments with `POST .../location/{id}/organizations_add/`, as the UI does.
 - Facility staff cannot read a patient until it has an open encounter. Create its first encounter before tagging it, and keep one open before recording a flow that opens a completed encounter.
+- A role held only in the facility's root organization does not pass checks that walk up from a department, such as the organization of a tag, a questionnaire or a location: the root is not above the departments. Give a recording account its role in the department the flow uses.
+- In the frontend's `.env.local`, `REACT_CARE_URL_MAP` must be valid JSON (`{}`); an empty value stops the frontend at start.
 
 **A flow that uses the camera.** The recording browser has no camera, and Chromium's own fake camera shows a green test pattern with a running timecode, which then fills the video, the screenshots and the uploaded photo (30 November 2026). Use `fakecam.js` from the kit instead:
 
