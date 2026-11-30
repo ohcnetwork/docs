@@ -7,7 +7,8 @@ This template is the standard for every concept doc. Match its section names and
 their order exactly. Delete every comment block before you save.
 
 The H1 is a plain Markdown heading — never centered HTML, which does not render
-in MDX. The title is the resource name in sentence case.
+in MDX. The title is the resource name in sentence case, with no domain prefix:
+"Care Team", not "Clinical - Care Team".
 */}
 
 # {Resource}
@@ -53,6 +54,20 @@ codebase literals. Example: "In Progress", not `in_progress`.
 | Status | Description |
 | --- | --- |
 | {Status label} | {What the status means} |
+
+## Permissions
+
+{/*
+Trace what the viewset actually checks, as "Permissions" in SKILL.md describes. Do
+not copy the resource's permission file.
+Name each permission by its display name ("Can Create Patient"), never the slug;
+the review checklist forbids slugs. Say where it must be held when that matters, and
+which default roles hold it.
+*/}
+
+| Permission | What it allows |
+| --- | --- |
+| {Permission name} | {What it lets the reader do} |
 
 ## Related
 

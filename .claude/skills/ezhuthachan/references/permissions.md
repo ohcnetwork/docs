@@ -27,6 +27,8 @@ Trace them in this order, the order the user meets them. For each one, record a 
 
 Gates 5 and 7 are the ones that get missed. To edit something you must be able to open it, and to open it you must be able to list it. If a form makes you choose a department, you must be allowed to list departments.
 
+Gate 2 gets missed too. A flow that starts inside a location needs the location switcher's list and the location read traced, not only the page's own queries. On 28 November 2026 three path blocks named a role that could not pick the location at all.
+
 ## Tracing a frontend call to its permission
 
 1. In the component, find the call and the API definition it uses, then read the path and method in the `*Api.ts` file.
@@ -58,8 +60,10 @@ These patterns occur in Care. Whether each applies to your module is something t
 - **Unused permissions.** A permission file can define permissions that no viewset checks. Never list a permission because it exists; list it because a gate checks it.
 - **Frontend object permissions.** `hasPermission(permission, objectPermissions)` looks only in the list it is given when one is passed, for example the permissions that came with the facility. Note which list each check uses.
 - **Frontend and backend disagreeing.** The frontend hides a button the backend would allow, or shows one the backend refuses. Record both sides. The page describes what the backend does. Do not ask which side to document. File the disagreement only when `issues.md` says it is a certain defect and the user has agreed.
-- **Two roles, one name.** More than one default role can have the same display name in different contexts. When you name a role, make sure the reader can tell which.
-- **Custom roles.** If the pinned version lets administrators create or edit roles, the role lists in the code are defaults. Then write "by default, the Doctor and Nurse roles hold this permission".
+- **Two roles, one name.** More than one default role can have the same display name in different contexts. When you name a role, make sure the reader can tell which. Roles are synced by name, so one can overwrite another's contexts: before you write a "by default" list, list the roles the running instance has and where each can be given (`GET /api/v1/role/` as any signed-in user). On 28 November 2026 the code had two roles named "Admin" and the instance kept only one, which no facility could give; a brief that then said "never Admin or Administrator" made writers drop Administrator where it was right.
+- **Custom roles.** The role lists in the code are the default roles. Do not write that an installation can change what a default role holds unless the code at your pin says so: on 28 November 2026 every permission sync rewrote the default roles from the code, and only a superuser could create a role. Wording that holds either way: "These are the default roles. Your installation can also have other roles with their own permissions."
+- **Parent records and loading guards.** A screen inside a record usually also loads the record it belongs to, and that read has its own rule: trace it at gate 5. But a loading guard such as `if (!patient)` is a gate only if nothing fills the value when the call is refused. Read where the value comes from, and confirm with one run as a user who lacks the permission. On 28 November 2026 four sessions added a patient-read gate to every encounter flow from such a guard, and a run showed the page falling back to the patient inside the encounter.
+- **Records reached through another.** When a record is shared through another one, such as a specimen in a referral, read which action runs the check. On 28 November 2026 the specimen's permission was checked when it was attached, and the recipient's read checked only the referral.
 
 ## Recording a path
 
@@ -103,7 +107,7 @@ Static tracing of what a React page loads is error-prone: hooks nest, and querie
 After a recording:
 
 1. Compare the calls with gates 5, 7 and 8 of your path. A call you did not trace is a gate you missed: trace it now. A call you predicted that never happened means your reading of the page was wrong: correct the path.
-2. Any 403 in the log is a finding. Either the account lacked a permission the path should list, or the frontend calls something the user may not use.
+2. Any 403 in the log is a finding. Either the account lacked a permission the path should list, or the frontend calls something the user may not use. A call that saves several items at once (an upsert) reports a refused item inside a 400, with one detail per item, so read the body of every 400 too.
 3. Add the log as runtime evidence for the path.
 
 On a disposable environment, with the user's agreement, you can go further and prove the path:
