@@ -220,10 +220,7 @@ def encode(slug, plan, vlen, shift):
     for i, p in enumerate(plan):
         parts.append(f"[{i + 1}:a]adelay={int(round(p['voice_at'] * 1000))}:all=1[a{i}]")
     parts.append("".join(f"[a{i}]" for i in range(n))
-                 + f"amix=inputs={n}:normalize=0:dropout_transition=0,"
-                 # Some voice clips peak near -0.6 dB; hold peaks at about -1.5 dB so the encoded
-                 # sound stays under the -1 dB that check.py allows.
-                 + f"alimiter=limit=0.84:attack=5:release=50:level=disabled,apad,atrim=end={total:.3f}[a]")
+                 + f"amix=inputs={n}:normalize=0:dropout_transition=0,apad,atrim=end={total:.3f}[a]")
     os.makedirs(OUT, exist_ok=True)
     mp4 = os.path.join(OUT, f"{slug}.mp4")
     run(args + ["-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
