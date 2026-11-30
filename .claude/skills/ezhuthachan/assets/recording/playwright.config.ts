@@ -5,7 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 const feUrl = process.env.EZ_FE_URL;
 if (!feUrl) throw new Error("EZ_FE_URL is not set. Set it to the frontend URL of the environment the user approved.");
 
-const AUTH = ".auth/user.json";
+// One saved sign-in per account, picked by EZ_USERNAME, so one session can record some flows as a
+// facility admin and others as a nurse without overwriting a sign-in. Set EZ_USERNAME on every run.
+const AUTH = `.auth/${process.env.EZ_USERNAME ?? "user"}.json`;
 // EZ_SHOTS_ONLY=1 takes the screenshots without recording video, which is much faster.
 // EZ_CAPTURE=1 turns Playwright's video off; the kit then records at 2x through capture.ts.
 const video =

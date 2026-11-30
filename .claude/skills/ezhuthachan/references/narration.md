@@ -8,11 +8,27 @@ Documentation videos are narrated and subtitled, and never zoomed: that is how t
 
 One line per step, each a little more than the bare step: the step itself, then one or two short sentences of context, such as what the step is for, what to look for on the screen, or what happens next. A viewer should understand why they are doing each step, not only which button to press.
 
+The script is spoken to someone watching, not read off a numbered list:
+
+- **Never say step numbers.** No "Step 3", no "First", "Second". On 30 November 2026 the team asked for this: 959 of the 989 lines narrated until then opened with "Step N.", which made every video sound like a list being read out.
+- **Let each line lead on from the one before.** Open with what the viewer does, in plain words, and now and then with a short link to what just happened: "Once the form opens, …", "With the patient selected, …", "Care saves it and …". Vary how lines open; a script where every line starts with "Next" or "Now" is a list again.
+- The first line says what the whole flow achieves, in one sentence from the page's Overview, then does the first step. The last line says the result and where it shows.
+- A caption is a label for the eye. Say it as a sentence ("Open the question editor" becomes "Select Edit Questions to open the question editor"), and say screen labels exactly as the screen shows them.
 - The context comes only from the page's own text for that step (its explanation, a note, the result it describes) or from a fact in `facts.md`. A spoken sentence is a statement about Care like a written one, and nothing in it may go beyond what is verified.
-- The first line may open with one sentence on what the whole flow achieves, taken from the page's Overview.
 - Keep each line to about 15 to 35 words. A line longer than its step on screen makes the video hold a frame until the voice finishes; a few short holds are fine, long ones feel stuck.
-- Speak to the viewer as "you", and say labels exactly as the screen shows them.
-- Without a script, a line says only its caption ("3. Select Cancel Token" is read as "Step 3. Select Cancel Token."). That is the fallback, not the goal.
+- Speak to the viewer as "you".
+- Read the whole script aloud, top to bottom, before you send it to the user. It should sound like one person showing a colleague how it is done.
+
+For example, two lines from a questionnaire flow:
+
+```text
+Before: Step 1. Open the questionnaire. In Settings, under Forms, select Questionnaires, and select it in the list.
+        Step 2. Open the question editor. Select Edit Questions.
+After:  To change a form's questions, start in Settings: under Forms, select Questionnaires, and open the questionnaire from the list.
+        Select Edit Questions to open the editor. You can also start from Add Question in the Questions list.
+```
+
+Without a script, a line says only its caption, without the number ("3. Select Cancel Token" is read as "Select Cancel Token."). That is the fallback, not the goal.
 
 The subtitles are the spoken words, split into pieces of at most 84 characters, two short lines, and timed along the voice.
 
@@ -40,7 +56,9 @@ cd "$S/media/narration"
 python3 make_plan.py --draft          # script/<slug>.txt for each flow: one caption-only line per caption
 ```
 
-Write the script of each flow in `script/<slug>.txt`: extend each line with its context, as "What the voice says" describes, and keep one line per caption, in order. Send the scripts to the user before you make any speech: a changed line costs a new clip. Then make the plan:
+The scripts read `../out/<slug>.vtt` and `../out/<slug>.mp4`. When the recordings ran with `EZ_OUT=out/<slug>` (one folder per flow, as "Several recorders at once" in `media.md` has it), link the files up first: `cd "$S/media/out" && ln -sfn <slug>/<slug>.vtt <slug>.vtt && ln -sfn <slug>/<slug>.mp4 <slug>.mp4`. A re-recording is then picked up with no copying.
+
+Write the script of each flow in `script/<slug>.txt`: rewrite each drafted line as spoken English with its context, as "What the voice says" describes, and keep one line per caption, in order. Send the scripts to the user before you make any speech: a changed line costs a new clip. Then make the plan:
 
 ```bash
 python3 make_plan.py --order <slug>,<slug>,... <voice>=<voice id> [<voice>=<voice id> ...]
@@ -96,6 +114,8 @@ How the voice is fitted to the video:
 
 A held frame must show a settled screen. Open every `check/<slug>-holds.png`. Each row is one held step: the frame it holds, then the step's first frame, the frame 0.5 s in, and its last frame. Look at the first one for a loading screen, grey skeleton rows, a dialog sliding in or a page fading. When you find one, choose a settled frame and set it in `hold_frame` in `plan.json`, keyed `"<slug> <step>"`: `"last"` for the last frame, or a number of seconds into the step. Then make the sheets again and look again.
 
+A line that describes a result ("Care adds the member and shows …") wants the result on screen while the voice says it: hold its last frame, not its first.
+
 On 24 November 2026, 4 of 27 held steps in the Token flows needed this: two held their last frame, and two held the frame 0.5 s in. An earlier look at only the first and last frames had passed a loading screen and a list of skeleton rows.
 
 A different voice changes how long the holds are, and sometimes which steps hold. After any change, run `--dry`, make the sheets again, and look at every row.
@@ -106,7 +126,9 @@ A different voice changes how long the holds are, and sometimes which steps hold
 python3 check.py
 ```
 
-For each video it checks that the sound and the picture are the same length, that each voice starts just after its caption and ends before the next one, and that the peak level stays at or below -1 dB. Do not judge overlaps by counting the gaps in the sound: cloned voices pause after "Step 3.", which splits one line into two.
+For each video it checks that the sound and the picture are the same length, that each voice starts just after its caption and ends before the next one, and that the peak level stays at or below -1 dB. Do not judge overlaps by counting the gaps in the sound: a cloned voice can pause inside a line, which splits it in two.
+
+`stitch.py` ends the picture and the sound together and runs the voice through a limiter at -2 dB, so these two checks pass on their own. If either fails, look at the clip, not the check.
 
 Then send the user one finished video per voice. Their ear is the last check: a wrong stress or a mispronounced label is not something the scripts can catch.
 
@@ -120,7 +142,7 @@ cp out/*.mp4 out/*.vtt "$S/src/docs/static/media/<domain>/<module>/"
 
 Before you copy over files that are already committed, compare them with what you expect them to be. When you change the voice, keep the earlier result in `out-<voice>/`, so the user can compare the two or go back.
 
-Build again ("Validate" in `publishing.md`) and commit the narration in its own commit. In the pull request body, under the differences from the house style, add a Narration item: the voice reads a short script per step, the step and a sentence or two of context from the page, and the subtitles show what it says; it is AI-generated, with the service and model; whose voice it is (a premade voice by its name, a cloned voice by the person it was cloned from); and that frames are held and subtitles timed to match where a line is longer than its step.
+Build again ("Validate" in `publishing.md`) and commit the narration in its own commit. In the pull request body, under the differences from the house style, add a Narration item: the voice reads a short spoken script, each step with a sentence or two of context from the page, and the subtitles show what it says; it is AI-generated, with the service and model; whose voice it is (a premade voice by its name, a cloned voice by the person it was cloned from); and that frames are held and subtitles timed to match where a line is longer than its step.
 
 ## Tools
 
