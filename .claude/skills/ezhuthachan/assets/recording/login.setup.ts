@@ -17,6 +17,5 @@ setup("sign in", async ({ page }) => {
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await page.waitForURL((url) => !url.pathname.includes("login"), { timeout: 20_000 });
 
-  // Saved per account; playwright.config.ts reads the same path for the flows.
-  await page.context().storageState({ path: `.auth/${username}.json` });
+  await page.context().storageState({ path: ".auth/user.json" });
 });
