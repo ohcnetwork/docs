@@ -1,0 +1,142 @@
+---
+sidebar_position: 5
+---
+
+# Patient Portal
+
+## Definition
+
+The **patient portal** in Care is the set of pages where patients book and manage their own appointments. A patient signs in with a phone number and a one-time code (OTP) that Care sends to that number by text message (SMS), not with a staff account. Before signing in, anyone can use the public pages to find a facility and its practitioners.
+
+The portal has no patient accounts or passwords. Access depends only on the phone number: the person who signs in sees every patient registered with that number, and only those patients.
+
+## Key Attributes
+
+| Components | What it captures |
+| --- | --- |
+| **Patient sign-in** | The sign-in with a mobile phone number and a 5-digit one-time code. There is no password. |
+| Public facility list | The facilities that are public. Visitors filter them by area, facility type and name, without signing in. |
+| Facility page | The details of one facility and its practitioners. Each practitioner has a **Book Appointment** button. No sign-in is needed to open the page. |
+| Booking pages | The day and the slot, an optional **Note**, and the patient the appointment is for. |
+| **Appointments** | The appointments of the selected patient, under **Scheduled** and **History**. |
+| **Nearby Facilities** | The public facility list, filtered to the larger area that contains the selected patient's address. |
+| Patient switcher | The patient that the portal shows now, chosen from the patients registered with the phone number. |
+
+### Who uses the portal
+
+- Patients sign in with their phone number. They book, view, cancel and reschedule appointments for the patients registered with that number.
+- Visitors who have not signed in can search the public facility list and open facility pages.
+- Front-desk staff can help a patient on these pages. If a staff account is signed in on the same browser, Care uses the staff sign-in instead. The public pages then open the staff home page, and the portal pages show a not-found page.
+- Staff who manage schedules decide which slots patients can book, and they see online bookings in the staff pages.
+
+### Patient sign-in
+
+A patient signs in with a phone number and a 5-digit code that Care sends to that number by text message. There is no password.
+
+Care asks for the code in two places. One is the sign-in page, which the **Patient sign-in** button on the landing page opens. The other is **Book Appointment** on a facility page, when the patient has no recent sign-in.
+
+To sign out, the patient selects **Log Out** in the user menu of the portal sidebar. See [Sign in to the patient portal](../../flows/scheduling/patient-portal/sign-in-to-the-patient-portal.mdx).
+
+### What the phone number decides
+
+Care knows a signed-in patient only by the phone number. One phone number can have several patients registered with it, and the portal works with all of them.
+
+| In the portal | What the phone number decides |
+| --- | --- |
+| **Select/Register Patient** | Lists the patients registered with the phone number, including patients that staff registered with the same number. |
+| Patient switcher and **Appointments** | Shows the appointments of one of those patients at a time. |
+| Booking | Books only for a patient registered with the phone number. |
+| **Cancel** | Cancels only the appointments of those patients. |
+| **Add New Patient** | Registers the new patient with the signed-in phone number. The form shows that number as verified. |
+
+If no patient is registered with the phone number yet, the portal sidebar shows no items. The patient selects **Book Appointment** on the **Appointments** page and registers a patient while booking.
+
+### What a patient can do
+
+Finding a facility and a practitioner needs no sign-in. Every other task needs a patient sign-in.
+
+| What the patient does | Flow |
+| --- | --- |
+| Signs in with a phone number and a one-time code. | [Sign in to the patient portal](../../flows/scheduling/patient-portal/sign-in-to-the-patient-portal.mdx) |
+| Searches the public facility list by area, facility type and name, and opens a facility page to see its practitioners. | [Find a facility and a practitioner](../../flows/scheduling/patient-portal/find-a-facility.mdx) |
+| Books an appointment with a practitioner: chooses a day, a slot and the patient, then confirms. | [Book an appointment online](../../flows/scheduling/patient-portal/book-an-appointment-online.mdx) |
+| Registers a new patient while booking. Care books the slot for the new patient at once. | [Register a new patient while booking](../../flows/scheduling/patient-portal/register-a-patient-while-booking.mdx) |
+| Sees the appointments of the selected patient: upcoming ones under **Scheduled** and past ones under **History**. | [View your appointments](../../flows/scheduling/patient-portal/view-your-appointments.mdx) |
+| Cancels an appointment. | [Cancel an appointment online](../../flows/scheduling/patient-portal/cancel-an-appointment-online.mdx) |
+| Moves an appointment to another slot. The portal first cancels the old appointment and then books the new slot. If the new booking fails, the old appointment stays cancelled. | [Reschedule an appointment online](../../flows/scheduling/patient-portal/reschedule-an-appointment-online.mdx) |
+| Finds public facilities in the larger area that contains the selected patient's address. | [Find facilities near you](../../flows/scheduling/patient-portal/find-nearby-facilities.mdx) |
+
+### Limits a patient meets
+
+Where a limit says "by default", the deployment can change it.
+
+| Limit | What the patient meets |
+| --- | --- |
+| Code length | Every code has 5 digits. |
+| Code life | A code works for 10 minutes, by default. A new code replaces the earlier one. |
+| New code | On the sign-in page, **Resend OTP** becomes available after a 30-second countdown, by default. |
+| Codes per hour | A phone number can get up to 10 codes in 60 minutes, by default. |
+| Wrong tries | After 3 wrong tries, the code stops working, by default. The patient then asks for a new code. |
+| Lock-out | After 5 wrong tries in total within 60 minutes, Care refuses sign-in with that phone number, even with the right code. The lock-out ends 60 minutes after the last wrong try. These are the default values. |
+| Portal sign-in | A sign-in lasts 1 hour. After that, the patient signs in again. |
+| Public pages | The landing page and the facility pages treat the patient as signed in for 14 minutes after sign-in. After that, the facility pages show **Sign in** again, the landing page shows its sign-in card with **Patient sign-in** again, and **Book Appointment** asks for a new code. |
+| Upcoming appointments | A patient can have up to 10 upcoming appointments at all facilities together, by default. Appointments that staff book count too. |
+| **In-Consultation** | The portal does not offer **Reschedule** while an appointment is **In-Consultation**. It still shows **Cancel**, but Care then refuses to cancel the appointment, with the message "You cannot cancel an appointment In-Consultation". |
+
+### What staff set up
+
+Patients start a new booking with **Book Appointment** on a facility page, and a facility page opens only for a public facility. So for patients to find and book a practitioner online, both the facility and the practitioner's schedule template must be public.
+
+The slots that patients can book come only from public schedule templates. A new template is private until staff select **Make the template public**, and a private template shows a lock icon with the tooltip **This schedule is private**.
+
+| What staff set up | Where | Permission |
+| --- | --- | --- |
+| A public schedule template for the practitioner | Staff select **Make the template public** when they create or edit the practitioner's schedule template. | Can Create on Schedule, and Can list schedule on Object to open the template. By default Staff, Facility Admin, Doctor and Nurse hold both. They must be held in the facility's Administration organization, or in a department the practitioner belongs to, or a parent of it. |
+| A public facility | Staff select **Make this facility public** in the facility form. It is selected by default for a new facility. | Can Update on Facility. By default Facility Admin, Administrator and Staff hold it, in the facility's Administration organization or in an area organization of the facility. |
+| Text messages | The deployment must be set up to send text messages (SMS), because patients get their code by text message. | Part of the deployment set-up, not a facility setting. |
+
+**Make this facility public** decides whether the facility appears in the public facility list and whether its facility page opens for visitors.
+
+Care adds a practitioner to the facility page the first time staff make a schedule template or a schedule exception for them at the facility. A practitioner with no public template still appears there, but the booking page shows **No slots available** for them.
+
+The portal offers only practitioners: it has no way to book a location or a healthcare service. **Make the template public** also appears on location schedules.
+
+If staff clear **Make the template public** on a public template, Care warns that existing appointments do not change, and that patients can no longer book new appointments themselves.
+
+See [Set up online booking for a practitioner](../../flows/scheduling/patient-portal/set-up-online-booking.mdx).
+
+### Online bookings in the staff pages
+
+For staff, an appointment that a patient books in the portal is an ordinary appointment. It starts with the status **Booked**, like an appointment that staff book.
+
+No staff member booked it, so on the staff appointment page **Booked by** shows the patient's name followed by "(Patient)". Care stores nothing else that shows the appointment was booked online.
+
+When a patient cancels in the portal, the appointment becomes **Cancelled** and its place in the slot is free again. When a patient reschedules in the portal, the old appointment becomes **Cancelled**, not **Rescheduled**. Then a new appointment is booked in the new slot.
+
+Staff handle these appointments in the same way as other appointments. See [Handle an appointment booked online](../../flows/scheduling/patient-portal/handle-an-online-booking.mdx).
+
+### When patient sign-in is turned off
+
+Patient sign-in is turned on by default, and a deployment can turn it off. Then the sign-in page shows only the staff form, with no **Patient sign-in** tab.
+
+The landing page, the public facility list, the facility pages and the pages that ask for a code before booking also send visitors to the sign-in page. So patients cannot find facilities or book online on that deployment.
+
+## Related
+
+- Flow: [Sign in to the patient portal](../../flows/scheduling/patient-portal/sign-in-to-the-patient-portal.mdx)
+- Flow: [Find a facility and a practitioner](../../flows/scheduling/patient-portal/find-a-facility.mdx)
+- Flow: [Book an appointment online](../../flows/scheduling/patient-portal/book-an-appointment-online.mdx)
+- Flow: [Register a new patient while booking](../../flows/scheduling/patient-portal/register-a-patient-while-booking.mdx)
+- Flow: [View your appointments](../../flows/scheduling/patient-portal/view-your-appointments.mdx)
+- Flow: [Cancel an appointment online](../../flows/scheduling/patient-portal/cancel-an-appointment-online.mdx)
+- Flow: [Reschedule an appointment online](../../flows/scheduling/patient-portal/reschedule-an-appointment-online.mdx)
+- Flow: [Find facilities near you](../../flows/scheduling/patient-portal/find-nearby-facilities.mdx)
+- Flow: [Set up online booking for a practitioner](../../flows/scheduling/patient-portal/set-up-online-booking.mdx)
+- Flow: [Handle an appointment booked online](../../flows/scheduling/patient-portal/handle-an-online-booking.mdx)
+- Flow: [Create a schedule template](../../flows/scheduling/schedule/create-schedule-template.mdx)
+- Flow: [Edit a schedule template](../../flows/scheduling/schedule/edit-schedule-template.mdx)
+- Flow: [Update facility details](../../flows/facility/facility/update-facility-details.mdx)
+- Concept: [Appointment Booking](./booking.mdx)
+- Concept: [Schedule & Availability](./schedule.mdx)
+- Concept: [Patient](../clinical/patient)
+- Concept: [Facility](../facility/facility.mdx)
