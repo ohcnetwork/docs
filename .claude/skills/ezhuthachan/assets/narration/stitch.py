@@ -194,7 +194,8 @@ def frames(slug, plan):
 def encode(slug, plan, vlen, shift):
     cues = PLAN["flows"][slug]
     n = len(plan)
-    total = vlen + shift
+    # Round to a whole frame at the 30 fps output, so picture and sound can end together.
+    total = round((vlen + shift) * 30) / 30
     args = ["ffmpeg", "-y", "-i", os.path.join(SRC, f"{slug}.mp4")]
     for p in plan:
         args += ["-i", p["wav"]]
@@ -216,11 +217,16 @@ def encode(slug, plan, vlen, shift):
             if at > 0:
                 piece(a, a + at)
             piece(a + at, b, f",tpad=start_mode=clone:start_duration={p['hold']:.3f}")
-    parts.append("".join(pieces) + f"concat=n={len(pieces)}:v=1:a=0[v]")
+    # Each held frame rounds to whole frames, so pad the picture and cut it to the sound's length.
+    parts.append("".join(pieces) + f"concat=n={len(pieces)}:v=1:a=0,"
+                 f"fps=30,tpad=stop_mode=clone:stop_duration=1,trim=end={total:.3f}[v]")
     for i, p in enumerate(plan):
         parts.append(f"[{i + 1}:a]adelay={int(round(p['voice_at'] * 1000))}:all=1[a{i}]")
     parts.append("".join(f"[a{i}]" for i in range(n))
-                 + f"amix=inputs={n}:normalize=0:dropout_transition=0,apad,atrim=end={total:.3f}[a]")
+                 + f"amix=inputs={n}:normalize=0:dropout_transition=0,"
+                 # Some clips peak near -1 dB and the AAC encode adds a little; a limiter at -2 dB
+                 # (0.794) keeps the encoded peak under check.py's -1 dB.
+                 f"alimiter=limit=0.794:level=0:latency=1,apad,atrim=end={total:.3f}[a]")
     os.makedirs(OUT, exist_ok=True)
     mp4 = os.path.join(OUT, f"{slug}.mp4")
     run(args + ["-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",

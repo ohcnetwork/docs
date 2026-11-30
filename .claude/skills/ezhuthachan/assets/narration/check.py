@@ -7,7 +7,7 @@ caption; the peak level stays at or below MAX_PEAK. Prints one row per video, an
 exits 1 if any check fails.
 
 Overlaps are judged by where each caption's speech ends, not by counting the gaps
-in the sound: cloned voices pause after "Step 3.", which splits one line in two.
+in the sound: a cloned voice can pause inside a line, which splits it in two.
 Subtitle pieces of one step (cue ids "3.1", "3.2", ...) count as one caption.
 
 Usage: check.py [slug ...]    (no slug: every video in out/)
