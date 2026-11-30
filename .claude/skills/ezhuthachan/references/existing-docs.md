@@ -75,3 +75,5 @@ Concepts and references show up on their own: their sidebar entry is autogenerat
 You write concept and flow pages into the versioned docs. You do not write a reference page unless the user asks. You do not write a playbook. If a deployment playbook already walks through this module, link it.
 
 Use the heading and the terms the existing page uses, where the pinned code still supports them. One term for one thing includes the pages already on the site.
+
+Before you propose deleting or moving a page, list the pages that link to it: `grep -rl '<slug>' versioned_docs/ i18n/`, then read each hit. The site sets `onBrokenLinks: 'throw'`, so one link left behind fails the build, and those pages may belong to other modules. In the question, offer to keep it as a short page that points to the new one; that choice breaks nothing.

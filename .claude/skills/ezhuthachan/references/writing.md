@@ -27,7 +27,7 @@ Where those files disagree with one another, follow the review checklist, becaus
 
 ## Two kinds of page
 
-- **Concept.** "What is this?" One page per thing. It gives the reader a model: what the thing represents, how it behaves over time, how it relates to its neighbours, and who can work with it.
+- **Concept.** "What is this?" One page per thing. It gives the reader a model: what the thing represents, how it behaves over time, how it relates to its neighbours, and who can work with it. Its H1 is the thing's name with no domain prefix: "Care Team", not "Clinical - Care Team". The sidebar shows it beside "Patient" and "Encounter", so drop such a prefix when you update a page that has one (the team's decision, 29 November 2026).
 - **Flow.** "How do I do this?" One page per user task, from where the user starts to the result.
 
 Both are for people using Care, not for developers. They contain no code, file paths, class names, endpoints, payloads, database columns or permission slugs. They use the words on the screen.
@@ -84,8 +84,8 @@ Run these on each draft before review. Fix what they print, or be able to explai
 # 1. Markers that point to no fact
 grep -o '\[\[E[0-9, E]*\]\]' "$D" | grep -o 'E[0-9]*' | sort -u | while read -r e; do grep -q "^## $e\$" "$S/facts.md" || echo "no fact for $e"; done
 
-# 2. Blocks with no marker (outside Related)
-awk '/^## /{related = ($0 ~ /^## Related/)} !related' "$D" | grep -nvE '\[\[(E[0-9]|none)|^#|^$|^---|^\| ?-|^\| Permission|^:::|^ *<|^!\[|^import |^sidebar_position' | grep -v '^[0-9]*:$'
+# 2. Blocks with no marker (outside "## Related"; table header rows are skipped)
+awk '/^## /{rel = ($0 ~ /^## Related *$/)} NR > 1 && !prel && !/^\| *:?-/ {print NR-1 ": " prev} {prev = $0; prel = rel} END {if (!prel) print NR ": " prev}' "$D" | grep -vE '\[\[(E[0-9]|none)|^[0-9]+: (#|$|---|```|\| *:?-|:::| *<|!\[|import |sidebar_position)'
 
 # 3. Bold text that is not a label in the pinned locale file
 grep -o '\*\*[^*]*\*\*' "$D" | sed 's/\*\*//g' | sort -u | while IFS= read -r l; do grep -qF "\": \"$l\"" "$S/src/care_fe/public/locale/en.json" || echo "not in en.json: $l"; done
@@ -105,7 +105,7 @@ If `grep` in your shell is a wrapper or a replacement such as ugrep, run the che
 What the output means:
 
 - Check 1 must print nothing.
-- Check 2 must print nothing. Each line it prints is a statement with no support.
+- Check 2 must print nothing. Each line it prints is a statement with no support. A table's header row needs no marker. Only "## Related" is skipped; a reference page's "## Related models" is checked.
 - Check 3 may print on-screen text that does not come from the locale file. Each such item must be followed by its own fact marker in the draft. Anything else it prints is a wrong label or a wrong use of bold.
 - Checks 4 and 6 print candidates. Read each one.
 - Check 5 must print nothing except braces inside inline code.
@@ -140,4 +140,8 @@ When the user asks for one page to be redone ("redo flow 3: the second step is w
 
 ## With subagents
 
-Use one writer per page, in parallel. A writer starts with nothing, so give it everything: the output path, the kind of page, the paths of the template and the conventions, this file, the facts for that page with their numbers, the permission path block, the terms, and the titles and slugs of the sibling pages for links. Tell it that it may use only the facts it was given and must report anything it is missing instead of filling it in.
+Use one writer per page, in parallel. A writer starts with nothing, so give it everything: the output path, the kind of page, the paths of the template and the conventions, this file, the facts for that page with their numbers, the permission path block, the terms, and the links it may use. Tell it that it may use only the facts it was given and must report anything it is missing instead of filling it in.
+
+- **Brief files.** Put what every writer needs in one file in the session, `drafts/WRITER-BRIEF.md`, and what every reviewer needs in `drafts/REVIEWER-BRIEF.md`. Keep each prompt to its own pages. When a module's flows share Permissions rows, write that wording once in the brief and have every writer copy it; a review fix is then one edit.
+- **Links as checked paths.** Give each link as the relative path from the page's own folder, checked with `ls` from that folder. On 28 November 2026 a brief that typed a sibling module's path by hand gave three writers a wrong path, which each had to find and fix.
+- **New facts.** A writer or fixer who finds a gap adds facts in its own file and range of numbers, as `research.md` describes. Run `check_facts.py` on what they added, and merge it into `facts.md`, before review.
