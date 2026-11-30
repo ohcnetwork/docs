@@ -5,9 +5,10 @@ Reads ../out/<slug>.vtt, the captions the recording kit wrote, and writes plan.j
 next to this script. Each caption cue becomes one spoken line. The line comes from
 script/<slug>.txt when that file exists: one line of text per caption, in order, and
 a line may hold several sentences ("#" lines and blank lines are skipped). Without a
-script, the line says only what the caption says:
+script, the line says only what the caption says, without its step number: the voice
+never reads step numbers.
 
-    "3. Select Cancel Token"  ->  "Step 3. Select Cancel Token."
+    "3. Select Cancel Token"  ->  "Select Cancel Token."
     "Set the primary queue"   ->  "Set the primary queue."
 
 Usage: make_plan.py --draft [slug ...]
@@ -44,8 +45,7 @@ def cues(vtt):
 
 
 def spoken(caption):
-    m = re.match(r"(\d+)\.\s+(.*)", caption)
-    line = f"Step {m.group(1)}. {m.group(2)}" if m else caption
+    line = re.sub(r"^\d+\.\s+", "", caption)
     return line if line[-1] in ".!?" else line + "."
 
 
@@ -81,13 +81,16 @@ def draft(slugs):
             continue
         caps = cues(os.path.join(SRC, f))
         with open(path, "w", encoding="utf-8") as out:
-            out.write("# One line per caption, in order. Add a sentence or two of context from the page to each.\n")
+            out.write("# One line per caption, in order. Rewrite each as spoken English with a sentence or two of\n"
+                      "# context from the page, leading on from the line before. Never say step numbers.\n")
             out.write("".join(f"# caption: {t}\n{spoken(t)}\n" for _, _, t in caps))
         print(f"drafted  {path} ({len(caps)} lines)")
 
 
 def main():
     args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        sys.exit(__doc__)
     if args[:1] == ["--draft"]:
         draft(args[1:])
         return
