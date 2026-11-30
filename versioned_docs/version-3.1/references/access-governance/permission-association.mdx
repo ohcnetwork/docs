@@ -6,7 +6,11 @@ sidebar_position: 5
 
 `RoleAssociation` grants a [`RoleModel`](../access-governance/role.mdx) to a [`User`](../access-governance/user.mdx) inside a specific context — an organization or facility. A role is a named collection of [permissions](../access-governance/permission.mdx); the association scopes that collection to one user in one context. A user can hold many roles across different contexts, one association per grant.
 
-The Django model (`care/security/models/permission_association.py`) is the storage layer: the `user`/`role` foreign keys, the generic `context`/`context_id` pair, and `expiry`. It has no resource spec of its own — it is a platform-internal authorization join, not a client-writable EMR resource. Two sets of Pydantic resource specs surround it: those that govern the [`role`](../access-governance/role.mdx) it points at (`care/emr/resources/role/spec.py`), and the permission-resolution mixins (`care/emr/resources/permissions.py`) that read these rows to compute a user's effective permissions in a context.
+:::warning
+At Care 3.1 (develop `ddfd840`), no code reads or writes `RoleAssociation` outside its initial migration. Care grants roles to users through three other models: `OrganizationUser`, `FacilityOrganizationUser` ([Organization](../access-governance/organization.mdx)), and `PatientUser`. The authorization layer and the permission mixins read those models, not this one.
+:::
+
+The Django model (`care/security/models/permission_association.py`) is the storage layer: the `user`/`role` foreign keys, the generic `context`/`context_id` pair, and `expiry`. It has no resource spec of its own and no viewset. Two sets of Pydantic resource specs are related to it: those that govern the [`role`](../access-governance/role.mdx) it points at (`care/emr/resources/role/spec.py`), and the permission-resolution mixins (`care/emr/resources/permissions.py`) that compute a user's effective permissions from the membership models.
 
 **Source:**
 - Model: [`care/security/models/permission_association.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/models/permission_association.py)
@@ -23,7 +27,7 @@ The Django model (`care/security/models/permission_association.py`) is the stora
 
 `RoleAssociation` extends `BaseModel` — the lightweight Care base providing `external_id` (UUID), `created_date`, `modified_date`, and soft-delete via `deleted` (the overridden `delete()` sets `deleted=True` instead of removing the row). See [Base model](../foundation/base-model.mdx).
 
-It does not extend `EMRBaseModel`, so there are no `created_by` / `updated_by` audit fields, no `history`/`meta` JSON, and no `external_id`-routed EMR API. There is no `RoleAssociationCreateSpec`/`...ReadSpec`; rows are created and removed through Care's access-control flows, not through a Pydantic serializer.
+It does not extend `EMRBaseModel`, so there are no `created_by` / `updated_by` audit fields, no `history`/`meta` JSON, and no `external_id`-routed EMR API. There is no `RoleAssociationCreateSpec`/`...ReadSpec`, and no viewset, spec, signal, or management command creates or removes these rows.
 
 ## `RoleAssociation` fields
 
@@ -47,7 +51,7 @@ The context identifies where the role applies. Storing it as a type/id pair rath
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `expiry` | `DateTimeField` | no | `null` | `null=True`, `blank=True`. A single timestamp after which the grant is meant to lapse — not a `PeriodSpec`/start–end range. Stored but not enforced by the model |
+| `expiry` | `DateTimeField` | no | `null` | `null=True`, `blank=True`. A single timestamp after which the grant is meant to lapse — not a `PeriodSpec`/start–end range. Stored only; no code reads it |
 
 ## Related models
 
@@ -94,7 +98,7 @@ temp_deleted → BooleanField (default False)
 
 ### `RoleContext` values
 
-Each element of the granted role's `contexts` array is validated against this enum (`care/security/roles/role.py`). These are the organizational boundary types a role can apply to — distinct from `PermissionContext`. The free-form `RoleAssociation.context` column names an entity of one of these boundary types.
+Each element of the granted role's `contexts` array is validated against this enum (`care/security/roles/role.py`). These are the organizational boundary types a role can apply to — distinct from `PermissionContext`. No code ties the free-form `RoleAssociation.context` column to these values.
 
 | Value | Meaning |
 | --- | --- |
@@ -104,7 +108,7 @@ Each element of the granted role's `contexts` array is validated against this en
 
 ### `PermissionContext` values
 
-`PermissionModel.context` / `Permission.context` takes one of these values (`care/security/permissions/constants.py`). When computing effective permissions from `RoleAssociation` rows, the permission-resolution mixins (below) filter a user's grants by these contexts.
+`PermissionModel.context` / `Permission.context` takes one of these values (`care/security/permissions/constants.py`). The patient and encounter permission-resolution mixins (below) filter a user's grants by these contexts.
 
 | Value |
 | --- |
@@ -118,11 +122,11 @@ Each element of the granted role's `contexts` array is validated against this en
 
 ### `PermissionEnum` (role write field)
 
-When a role is written through `RoleCreateSpec`, its `permissions` field is typed against `PermissionController.get_enum()` — a `str` enum built at runtime from every registered permission `name` across all permission handlers (for example `can_create_patient`, `can_write_patient`, `can_list_patients`, `can_view_clinical_data`). The set is deployment-dependent: internal handlers plus any plugin-registered ones, not a fixed list.
+When a role is written through `RoleCreateSpec`, its `permissions` field is typed against `PermissionController.get_enum()` — a `str` enum built at runtime from the member name (the slug) of every registered permission across all permission handlers (for example `can_create_patient`, `can_write_patient`, `can_list_patients`, `can_view_clinical_data`). The set is deployment-dependent: internal handlers plus any plugin-registered ones, not a fixed list.
 
 ### Built-in (`is_system`) roles
 
-Seeded by `RoleController` (`care/security/roles/role.py`). Associations often bind a user to one of these. They cannot be created, updated, or deleted through the API.
+Declared in `RoleController.internal_roles` (`care/security/roles/role.py`) and written by `sync_permissions_roles`. Membership rows often bind a user to one of these. They cannot be created, updated, or deleted through the API. The contexts are the values stored on each seeded row.
 
 | Role | Contexts |
 | --- | --- |
@@ -133,14 +137,15 @@ Seeded by `RoleController` (`care/security/roles/role.py`). Associations often b
 | `Pharmacist` | `FACILITY` |
 | `Administrator` | `FACILITY`, `GOVT_ORG` |
 | `Facility Admin` | `FACILITY` |
-| `Admin` | `FACILITY`, `GOVT_ORG` |
-| `Admin` (role org) | `ROLE_ORG` |
-| `Manager` (role org) | `ROLE_ORG` |
-| `Member` (role org) | `ROLE_ORG` |
+| `Admin` | `ROLE_ORG` |
+| `Manager` | `ROLE_ORG` |
+| `Member` | `ROLE_ORG` |
+
+The code declares two roles named `Admin`, but the sync writes them to one row with `contexts = ["ROLE_ORG"]`. `Admin` is not a facility role. See [Role](../access-governance/role.mdx).
 
 ## Resource specs (API schema)
 
-`RoleAssociation` has no dedicated `...CreateSpec`/`...UpdateSpec`/`...ListSpec`/`...RetrieveSpec` — it is not exposed as an EMR resource. Its Pydantic surface is twofold: the specs that define the role an association grants, and the mixins that consume associations to expose a user's effective permissions on another resource. All extend `EMRResource` (`care/emr/resources/base.py`), which provides `serialize` (DB → Pydantic via `perform_extra_serialization`) and `de_serialize` (Pydantic → DB via `perform_extra_deserialization`).
+`RoleAssociation` has no dedicated `...CreateSpec`/`...UpdateSpec`/`...ListSpec`/`...RetrieveSpec` — it is not exposed as an EMR resource. Two related Pydantic surfaces exist: the specs that define the role an association grants, and the mixins that read the membership models to expose a user's effective permissions on another resource. All extend `EMRResource` (`care/emr/resources/base.py`), which provides `serialize` (DB → Pydantic via `perform_extra_serialization`) and `de_serialize` (Pydantic → DB via `perform_extra_deserialization`).
 
 ### Specs for the granted role
 
@@ -152,37 +157,41 @@ Seeded by `RoleController` (`care/security/roles/role.py`). Associations often b
 | `RoleReadMinimalSpec` | read · minimal/embedded | base fields only |
 | `PermissionSpec` | nested (read) | `name`, `description`, `slug` (`SlugType`), `context` |
 
-`RoleBaseSpec.contexts` is `list[RoleContext]` — bound to the `RoleContext` enum at the API layer even though the model column is an open string array. `PermissionSpec.slug` is a `SlugType`: `str`, length 5–50, pattern `^[a-zA-Z0-9][a-zA-Z0-9_-]*[a-zA-Z0-9]$`. Core role validation (`RoleCreateSpec.validate_role`, mode="after") requires a non-blank unique name (`name__iexact`), rejects `is_system=True`, rejects updating a system role, and requires ≥ 1 permission. See [Role](../access-governance/role.mdx) for the full spec breakdown.
+`RoleBaseSpec.contexts` is `list[RoleContext]` — bound to the `RoleContext` enum at the API layer even though the model column is an open string array. `PermissionSpec.slug` is a `SlugType`: `str`, length 5–50, pattern `^[a-zA-Z0-9][a-zA-Z0-9_-]*[a-zA-Z0-9]$`. Core role validation (`RoleCreateSpec.validate_role`, mode="after") requires a non-blank name on create and a case-insensitively unique name (`name__iexact`), rejects `is_system=True`, rejects updating a system role, and requires ≥ 1 permission. See [Role](../access-governance/role.mdx) for the full spec breakdown.
 
 ### Permission-resolution mixins (`care/emr/resources/permissions.py`)
 
-Other resource specs (patient, encounter, facility) inherit these mixins. When `serialize` runs with an authenticated `user`, `perform_extra_user_serialization` walks the user's `RoleAssociation` rows for that object, resolves the granted roles to permissions, and writes them into `mapping["permissions"]`. This is the read path that turns stored associations into a permission list on the wire.
+Three retrieve specs inherit these mixins: `PatientRetrieveSpec`, `EncounterRetrieveSpec`, and `FacilityRetrieveSpec`. When `serialize` runs with an authenticated `user`, `perform_extra_user_serialization` finds the roles the user holds on that object through the membership models. It resolves the roles to permissions and writes them into `mapping["permissions"]`. None of the mixins read `RoleAssociation`.
 
-| Mixin | Resolves (from the user's associations) | Context filter | Extra fields |
+| Mixin | Resolves (from the user's memberships) | Context filter | Extra fields |
 | --- | --- | --- | --- |
 | `PermissionsMixin` | base — adds `permissions: list[str]` | — | — |
-| `PatientPermissionsMixin` | roles the user holds on a patient | `permission__context in ("PATIENT", "FACILITY")` | — |
-| `EncounterPermissionsMixin` | roles the user holds on an encounter | `permission__context in ("ENCOUNTER", "PATIENT")` | — |
-| `FacilityPermissionsMixin` | roles on facility root + sub-orgs | none (root) / child set excludes `can_update_facility` | `root_org_permissions`, `child_org_permissions` |
+| `PatientPermissionsMixin` | `FacilityOrganizationUser` roles in the facility orgs of the patient's encounters outside `COMPLETED_CHOICES` and of their current locations, `OrganizationUser` roles in the patient's `organization_cache`, and `PatientUser` roles | `permission__context in ("PATIENT", "FACILITY")` | — |
+| `EncounterPermissionsMixin` | `FacilityOrganizationUser` roles in the encounter's facility orgs and its current location's facility orgs | `permission__context in ("ENCOUNTER", "PATIENT")` | — |
+| `FacilityPermissionsMixin` | `FacilityOrganizationUser` roles in the facility `root` org and in its `team` / `dept` orgs | none (root) / child set excludes `can_update_facility` | `root_org_permissions`, `child_org_permissions` |
 
-Permission slugs are resolved via `RolePermission.objects.filter(role_id__in=roles, …).values_list("permission__slug", flat=True)`, so only active (non-`temp_deleted`) grants on the resolved roles count.
+Permission slugs are resolved via `RolePermission.objects.filter(role_id__in=roles, …).values_list("permission__slug", flat=True)`. The default manager excludes soft-deleted (`deleted=True`) rows; the query does not filter on `temp_deleted`.
 
 ## Methods & save behaviour
 
 `RoleAssociation` defines no model methods, validators, or `save()`/`delete()` overrides of its own. It inherits soft-delete from `BaseModel`: calling `delete()` sets `deleted=True` and persists with `save(update_fields=["deleted"])`, and the default manager filters out soft-deleted rows.
 
-A source `TODO` flags a planned composite index on `user`, `context`, and `context_id` that does not yet exist; lookups by those fields are not index-backed today.
+A source `TODO` flags a planned index on `user`, `context`, and `context_id` that does not yet exist. `user` and `role` have the default foreign-key indexes; `context` and `context_id` have no index.
 
-`expiry` is a stored timestamp only — the model does not enforce it. Expiry-based revocation falls to the authorization layer that reads these associations.
+`expiry` is a stored timestamp only. Neither the model nor any other code reads it.
 
 `RoleAssociation` has no `perform_extra_serialization` / `perform_extra_deserialization`, since it has no spec. The serialization hooks that matter live on the role specs and the permission mixins above.
 
 ## API integration notes
 
-- `RoleAssociation` is a platform-maintained authorization record, not a client-writable EMR resource. It is created and removed through Care's access-control flows, not through FHIR, a Pydantic spec, or direct REST writes.
-- The `context` / `context_id` pair is a generic (non-FK) reference. `context` is a free-form string naming an entity in one of the `RoleContext` boundary types, and `context_id` is that entity's integer PK, not its `external_id` UUID. Pair the right type string with the matching PK; nothing at the database level enforces it.
-- A user may have many `RoleAssociation` rows, one per (role, context) grant. The `permissions` mixins compute effective permissions in a given context by unioning the active permission slugs of all resolved roles, filtered by `PermissionContext`.
-- `expiry` is advisory at the model layer; do not assume the row is automatically deactivated once it passes.
+- `RoleAssociation` is not exposed through any API: no FHIR resource, Pydantic spec, viewset, or route. No code path in Care creates, reads, or deletes its rows.
+- To grant a role to a user, use the membership endpoints instead:
+  - `organization/<id>/users/` — `OrganizationUser`
+  - `facility/<id>/organizations/<id>/users/` — `FacilityOrganizationUser`
+  - `patient/<id>/add_user/` and `patient/<id>/delete_user/` — `PatientUser`
+- The `context` / `context_id` pair is a generic (non-FK) reference. `context` is a free-form string, and `context_id` is meant to hold an integer PK, not an `external_id` UUID. Nothing at the database level enforces the pair.
+- `expiry` is not read by any code; a row does not lapse when the timestamp passes.
+- The `permissions` mixins compute effective permissions by unioning the permission slugs of the roles the user holds through the membership models. The patient and encounter mixins also filter by `PermissionContext`.
 - The granted `role` is written and read through the role specs (`RoleCreateSpec` / `RoleReadSpec`), and each role's `contexts` is bound to the `RoleContext` enum rather than an open string at the API layer.
 
 ## Related

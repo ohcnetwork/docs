@@ -50,15 +50,15 @@ Each `discount_codes[]` entry is a `Coding` object (`model_config = extra="forbi
 
 ### `MonetaryComponentDefinition` shape
 
-Each `discount_monetary_components[]` entry subclasses `MonetaryComponent` and adds `title`. Definition mode overrides or disables the base duplicate-code and amount-or-factor checks, but rejects a `base`-typed component outright.
+Each `discount_monetary_components[]` entry subclasses `MonetaryComponent` and adds `title`. A definition does not need an `amount` or a `factor`: it replaces `check_amount_or_factor` with a no-op. It also rejects a `base`-typed component outright. The rule that forbids both `amount` and `factor` still applies.
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `title` | `str` | **yes** | — | Display title, added by the definition subclass |
 | `monetary_component_type` | `MonetaryComponentType` enum | **yes** | — | See [enum values](#monetarycomponenttype-values). `base` is **not allowed** in a definition |
 | `code` | `Coding \| null` | no | `null` | Must resolve against allowed codes (instance + facility) per `FacilityMonetaryCodeSpec` validation |
-| `factor` | `Decimal \| null` | no | `null` | `max_digits=20, decimal_places=6`. Mutually exclusive with `amount` |
-| `amount` | `Decimal \| null` | no | `null` | `max_digits=20, decimal_places=6`. Mutually exclusive with `factor` |
+| `factor` | `Decimal \| null` | no | `null` | `max_digits=20, decimal_places=6`. Mutually exclusive with `amount`. A zero value counts as set |
+| `amount` | `Decimal \| null` | no | `null` | `max_digits=20, decimal_places=6`. Mutually exclusive with `factor`. A zero value counts as set |
 | `tax_included_amount` | `Decimal \| null` | no | `null` | `max_digits=20, decimal_places=6`. On the base `MonetaryComponent` this is allowed only when type is `base`; moot for definitions, which reject `base` |
 | `global_component` | `bool` | no | `false` | Applies the component globally rather than per-charge |
 | `conditions` | `list[EvaluatorConditionSpec]` | no | `[]` | Applicability conditions; each `metric`, `operation`, `value` is validated against the evaluator-metrics registry |
@@ -122,9 +122,11 @@ These Pydantic specs build on [`EMRResource`](../foundation/base-model.mdx) (`se
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `discount_codes` | `list[Coding]` | Facility-defined codes |
-| `discount_monetary_components` | `list[MonetaryComponentDefinition]` | Selectable discount definitions |
-| `discount_configuration` | `DiscountConfiguration \| null` | Stacking rule |
+| `discount_codes` | `list[Coding]` | Required. Facility-defined codes |
+| `discount_monetary_components` | `list[MonetaryComponentDefinition]` | Required. Selectable discount definitions |
+| `discount_configuration` | `DiscountConfiguration \| null` | Required key; `null` is allowed. Stacking rule |
+
+No field has a default, so every request carries all three keys and replaces all three columns.
 
 Model validators run on write:
 
@@ -139,13 +141,13 @@ Plain `BaseModel`, not an `EMRResource`. Write schema for the `set_invoice_expre
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `invoice_number_expression` | `str` | Validated via `evaluate_invoice_dummy_expression(v)`; any exception raises `"Invalid Expression"`. An empty value skips validation |
+| `invoice_number_expression` | `str` | Required; `null` is rejected. Validated via `evaluate_invoice_dummy_expression(v)`; any exception raises `"Invalid Expression"`. An empty string skips validation and clears the expression |
 
 The dry-run context supplies `invoice_count=1234`, `current_year_yyyy=2025`, `current_year_yy=25`. At runtime, `evaluate_invoice_identifier_default_expression(facility)` evaluates the stored expression against the live invoice count and current year.
 
 ### `FacilityRetrieveSpec` (read path)
 
-`FacilityRetrieveSpec` (extends `FacilityReadSpec` + `FacilityPermissionsMixin`) injects the monetary config into the facility detail response from `perform_extra_serialization`, calling `FacilityMonetoryConfig.get_monetory_config(obj.id)` (get-or-create). The monetary-config-derived fields on the read payload:
+`FacilityRetrieveSpec` (extends `ExtensionRetrieveRenderer`, `FacilityReadSpec`, and `FacilityPermissionsMixin`) injects the monetary config into the facility detail response from `perform_extra_serialization`, calling `FacilityMonetoryConfig.get_monetory_config(obj.id)` (get-or-create). The monetary-config-derived fields on the read payload:
 
 | Field | Source |
 | --- | --- |
@@ -175,15 +177,20 @@ Both writes are detail actions on the facility viewset and require update author
 
 ## Invoice number expression
 
-`invoice_number_expression` is a string template evaluated by `care.emr.utils.expression_evaluator.evaluate_expression`. It can reference:
+`invoice_number_expression` is a Python expression, not a template string. `care.emr.utils.expression_evaluator.evaluate_expression` evaluates it with the `evalidate` safe evaluator. The evaluator model is `evalidate`'s base model plus the f-string nodes (`JoinedStr`, `FormattedValue`), so an f-string such as `f"INV-{invoice_count + 1}"` works. `invoice_count` counts the existing invoices, so `+ 1` gives the number of the new one. An `EvalException` becomes a `ValueError`. The expression can reference:
 
 | Variable | Source |
 | --- | --- |
-| `invoice_count` | count of `Invoice` rows for the facility |
+| `invoice_count` | count of `Invoice` rows for the facility (the default manager excludes soft-deleted rows) |
 | `current_year_yyyy` | four-digit current year |
 | `current_year_yy` | two-digit current year (`year % 100`) |
 
 A `null`/empty expression evaluates to `""`, producing no number.
+
+`evaluate_invoice_identifier_default_expression(facility)` runs in two places, each inside an `InvoiceCreateLock` for the facility:
+
+- Invoice create, when the request has no `number`.
+- `generate_return_invoice(delivery_order)`, which creates the refund invoice (`is_refund = True`) for items returned on a delivery order.
 
 ## Methods & save behaviour
 

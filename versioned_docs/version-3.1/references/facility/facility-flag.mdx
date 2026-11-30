@@ -18,7 +18,7 @@ sidebar_position: 3
 | --- | --- |
 | `FacilityFlag` | Associates a registered feature flag with a single `Facility`, gating behaviour per facility |
 
-`FacilityFlag` extends `BaseFlag`, which extends `BaseModel` — the Care EMR base providing `external_id` (UUID), `created_date`/`modified_date` audit timestamps, and soft-delete via `deleted`. `BaseModel` is leaner than `EMRBaseModel` (see [Base model](../foundation/base-model.mdx)): no `created_by`/`updated_by`, no `history`, no `meta` JSON. `BaseFlag` adds the `flag` value and the per-entity machinery: cache invalidation and validation against the flag registry.
+`FacilityFlag` extends `BaseFlag`, which extends `BaseModel` — the shared Care base in `care/utils/models/base.py`, providing `external_id` (UUID), `created_date`/`modified_date` audit timestamps, and soft-delete via `deleted`. `BaseModel` is leaner than `EMRBaseModel` (see [Base model](../foundation/base-model.mdx)): no `created_by`/`updated_by`, no `history`, no `meta` JSON. `BaseFlag` adds the `flag` value and the per-entity machinery: cache invalidation and validation against the flag registry.
 
 ## `FacilityFlag` fields
 
@@ -43,6 +43,10 @@ The model has no `JSONField`s, so there is no opaque JSON shape to document.
 | `FACILITY` | `"FACILITY"` | `FacilityFlag` (this model) |
 
 The `flag` values themselves are not enumerated in source. They are registered at runtime via `FlagRegistry.register(FlagType.FACILITY, "<name>")`, and a name absent from the `FACILITY` registry raises `FlagNotFoundError` on save.
+
+:::note
+Core Care registers no `FACILITY` flag names. Until a plug-in calls `FlagRegistry.register(FlagType.FACILITY, ...)`, the `FACILITY` bucket does not exist, and every `FacilityFlag` save fails with `FlagNotFoundError("Invalid Flag Type")`.
+:::
 
 ### Class-level configuration
 
@@ -80,7 +84,7 @@ Every save runs four steps in order:
 3. The all-flags cache key (`facility_all_flags_cache:{facility_id}`) is deleted.
 4. The row is persisted via `super().save()`.
 
-Deletes use the `BaseModel` soft-delete: `delete()` sets `deleted = True` and saves `update_fields=["deleted"]`. It does not purge cache entries, so they expire by TTL or are rebuilt on the next miss.
+Deletes use the `BaseModel` soft-delete: `delete()` sets `deleted = True` and calls `self.save(update_fields=["deleted"])`. That call runs `BaseFlag.save()`, so a soft delete also validates the flag name and clears both cache keys. A queryset `update()` or `delete()` skips `save()` and leaves the cache entries until the TTL ends.
 
 ### Lookups
 
@@ -98,7 +102,7 @@ Both wrap the generic `BaseFlag` methods using `entity_field_name="facility"`. `
 
 ## Resource specs (API schema)
 
-`FacilityFlag` has no Pydantic resource spec and no REST endpoint of its own. There is no `FacilityFlagCreateSpec` / `FacilityFlagUpdateSpec` / `FacilityFlagListSpec` / `FacilityFlagRetrieveSpec`, no serializer, and no viewset — confirmed by their absence from `care/emr/resources/` and `care/facility/api/`. Flags are administered through Django admin or registration/management code, not the public API.
+`FacilityFlag` has no Pydantic resource spec and no REST endpoint of its own. There is no `FacilityFlagCreateSpec` / `FacilityFlagUpdateSpec` / `FacilityFlagListSpec` / `FacilityFlagRetrieveSpec`, no serializer, and no viewset — confirmed by their absence from `care/emr/resources/`, `care/emr/api/`, and `config/api_router.py`. `FacilityFlag` also has no Django admin registration and no management command. Only `UserFlag` has an admin (`care/users/admin.py`). Rows come from application or plug-in code, or from direct database access.
 
 Flags reach API clients in exactly one place: the Facility resource exposes them as a derived read-only field.
 
@@ -129,7 +133,7 @@ An in-process, class-level registry (`_flags: dict[FlagType, dict[FlagName, bool
 | Method | Notes |
 | --- | --- |
 | `register(flag_type, flag_name)` | Adds a name to a type's registry, creating the type bucket if needed |
-| `register_wrapper(flag_type, flag_name)` | Class-decorator form of `register` |
+| `register_wrapper(flag_type, flag_name)` | Class-decorator form of `register`. As written, the inner call passes `cls` as an extra argument (`cls.register(cls, flag_type, flag_name)`), so applying the decorator raises `TypeError` |
 | `unregister(flag_type, flag_name)` | Removes a name; logs a warning if absent |
 | `validate_flag_type(flag_type)` | Raises `FlagNotFoundError` ("Invalid Flag Type") if the type bucket is missing |
 | `validate_flag_name(flag_type, flag_name)` | Validates type, then raises `FlagNotFoundError` ("Flag not registered") if the name is absent |
@@ -140,7 +144,7 @@ A flag must be registered before a `FacilityFlag` referencing it can be saved. S
 
 ## API integration notes
 
-- There is no CRUD endpoint. Manage flags via Django admin or registration/management code; clients only observe them through the read-only `flags: list[str]` field on `FacilityRetrieveSpec` (see [Resource specs](#resource-specs-api-schema)).
+- There is no CRUD endpoint and no Django admin for `FacilityFlag`. Application or plug-in code creates the rows; clients only observe them through the read-only `flags: list[str]` field on `FacilityRetrieveSpec` (see [Resource specs](#resource-specs-api-schema)).
 - In application code, read through `check_facility_has_flag` / `get_all_flags` (or `Facility.get_facility_flags()`), which are cache-backed. Do not query the table directly for hot-path checks.
 - Flag names are limited to entries registered in the `FACILITY` `FlagRegistry`. An unregistered name fails save validation with `FlagNotFoundError`, so clients cannot introduce arbitrary flag strings.
 - The `{facility, flag}` uniqueness holds only over non-deleted rows, so soft-deleted history is preserved and a flag can be removed then re-added.
