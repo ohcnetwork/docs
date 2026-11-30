@@ -196,6 +196,8 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 - Care shows the camera picker only when there is more than one camera, so a step that chooses a camera can now be shown.
 - Name the photo after what it shows. The blur hides the camera view in documentation videos; the document still shows in deck videos.
 
+**A flow that shows a PDF.** Playwright's default headless shell has no PDF viewer, so Care's report viewer shows "PDF Preview Not Available" and the preview stays blank. Record such a spec with `test.use({ channel: "chromium" })`, the full Chromium, which renders it. In that build, Care calling `print()` on the PDF frame crashed the page (report templates, 30 November 2026): in that spec, make `print()` do nothing inside child frames, and Care's own Print handler still runs. A headless browser never shows the print dialog, so a "print" step can only hold on the viewer. In documentation videos the blur covers the whole preview, because a report carries a patient's details.
+
 **Keep it watchable.** Aim for under a minute: record the essential path and leave optional steps out. Never split a flow into two pages to shorten its video; the user's goal sets where a flow ends ("Finding the flows" in `research.md`). Assert only what you need in order to wait for the screen to settle.
 
 ## Run and inspect
