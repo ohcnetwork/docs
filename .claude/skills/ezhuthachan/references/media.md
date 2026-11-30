@@ -294,17 +294,19 @@ The video goes directly under the Overview heading, the way existing flow pages 
 </video>
 ```
 
+This `<video>` form is for review: the pull request carries the files so reviewers can watch them. The video ends as a YouTube embed, and its files leave the pull request in a later commit; `youtube.md` says how, and when.
+
 A screenshot goes right after the step it shows:
 
 ```mdx
 ![The Create workspace button in the workspace list](/media/<domain>/<module>/<slug>-1.png)
 ```
 
-Write alt text that says what the image shows, for readers who cannot see it.
+Write alt text that says what the image shows, for readers who cannot see it. Leave quote marks (' and ") out of it: the build escapes them twice, and the page shows the escape codes (Questionnaire Response session, 28 November 2026).
 
 The captions track and the screenshots are new to the docs site; before this, pages had a video and nothing else. This markup passed the docs build for every language on 20 November 2026. The build is still the judge each time: if it rejects something here, fix or remove it and say so in the pull request.
 
-Set each recorded flow to `recorded` in `plan.md`, and release the environment lock.
+Set each recorded flow to `recorded` in `plan.md`.
 
 ## Videos for the deck
 
