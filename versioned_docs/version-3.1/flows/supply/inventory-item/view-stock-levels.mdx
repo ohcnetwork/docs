@@ -2,67 +2,148 @@
 sidebar_position: 1
 ---
 
-# View stock levels at a location
+# View stock levels
 
 ## Overview
 
-This flow describes how to view the current stock levels of every [inventory item](../../../concepts/supply/inventory-item.mdx) at a storage location in a facility.
+<video src="/media/supply/inventory-item/view-stock-levels.mp4" poster="/media/supply/inventory-item/view-stock-levels.poster.png" controls width="720">
+  <track kind="captions" src="/media/supply/inventory-item/view-stock-levels.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to see the stock of a location in Care. The **Inventory** page of a location lists the inventory items of the location, one row for each batch, with the stock, expiry, and price of each batch.
+
+Each row is an [inventory item](../../../concepts/supply/inventory-item.mdx): the stock of one [product](../../../concepts/supply/product.mdx), that is one batch, at one location.
+
+The page is read-only. You cannot add, remove, or adjust stock on it.
+
+Care changes the stock only through deliveries, dispenses, and returns:
+
+- A purchase delivery adds the quantity of an item to the stock when you receive the item.
+- An internal delivery takes the quantity of an item out of the stock of the sending location when the item is saved. The receiving location gets the quantity when it receives the item.
+- A [medication dispense](../../../concepts/medications/medication-dispense.mdx) takes the dispensed quantity out of the stock.
+- A medication return adds the returned quantity to the stock when its items are completed.
+- Cancelling a delivery reverses the stock changes of its items.
+
+Items received with the condition **Damaged** count in the stock, the same as **Normal** items.
+
+The [Inventory Item](../../../concepts/supply/inventory-item.mdx) concept describes each change in detail.
 
 ## Pre-requisites
 
-- You are a member of the facility.
-- The facility has a storage location that holds stock.
+- You belong to a department of the facility.
+- The inventory usage of the location is not None.
+- A service of the facility lists the location under **Available Locations**.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Read Inventory Item | Lets you view the inventory items and stock levels at a location. |
+| Can Read Inventory Item | Lets you see the stock of the location on the **Inventory** page. You must hold this permission in one of the departments of the location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the location. You must hold this permission in one of the departments of the location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you select a catalog entry (product knowledge) in **Search Product Knowledge**. You need it only if you search for a catalog entry. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
 
-Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist have this permission.
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: By default, the Volunteer role holds Can Read Inventory Item but not Can List Facility Locations. With only the Volunteer role, you cannot open the location.
 
 ## Steps
 
-### 1. Open the facility services
+### 1. Open the Inventory page
 
-Go to the facility. Click **Services**.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the location.
+4. Under **Available Locations**, select the button on the card of the location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **Inventory**, select **Items**.
 
-### 2. Select the storage location
+![The location sidebar with Items outlined under Inventory, and the Inventory page of the location](/media/supply/inventory-item/view-stock-levels-1.png)
 
-Select the storage location that you want to check.
+Care opens the **Inventory** page of the location.
 
-### 3. Open the inventory
+Note: The button on the location card depends on the service type. For a Store service, it is **View Inventory**. For a Pharmacy service, it is **View Prescriptions**. Both open a page of the location that has the location sidebar.
 
-Click **View Inventory**. Care shows every product in stock at the location.
+Note: For a Store service, **View Inventory** opens the **Inventory** page at once. You can then skip step 5.
 
-The list shows these details for each product:
+Note: Under **Inventory** in the location sidebar, **Items** opens the same page.
+
+Note: You can also select **Overview** in the location sidebar. Under **Quick links**, select **Items**.
+
+Note: If the inventory usage of the location is None, the location sidebar does not show **Inventory**. The **Items** link under **Quick links** then opens a page that says **Inventory and pharmacy aren't available here**.
+
+### 2. Read the stock
+
+Each row of the list is one batch of a product at this location.
+
+![The Inventory list outlined, with the columns Product, Net Content, Status, Expiration Date, Batch, and Base Price](/media/supply/inventory-item/view-stock-levels-2.png)
 
 | Components | What it shows |
 | --- | --- |
-| Net Content | The quantity of the product in stock. |
-| Status | The status of the inventory item: Active, Inactive, or Entered in Error. |
-| Expiration Date | The date when the product expires. |
-| Batch / Lot Number | The batch or lot number of the product. |
-| Price | The price of the product. |
+| Product | The name of the Product Knowledge of the batch. It links to the page of the product in the facility settings. |
+| Net Content | The stock of the batch at this location, in the base unit of the Product Knowledge. Care shows it in yellow when it is below 10. |
+| Status | The status of the inventory item. Care sets it to **Active** when it creates the inventory item. |
+| Expiration Date | The expiry date of the batch. If the batch is expired or expires soon, Care adds the badge **Expired** or **Expiring Soon**. |
+| Batch | The batch number of the product, or a dash if the product has none. |
+| Base Price | The base price from the charge item definition of the product. |
+
+Care shows **Expired** when the batch expires in the current month or earlier.
+
+Your deployment can set a number of months for **Expiring Soon**. Care then shows **Expiring Soon** for a batch that expires within that number of months. By default, this setting is off.
+
+The list shows the inventory items of this location only. It does not add the stock of the locations inside it.
+
+If this location sends an internal delivery, each saved delivered item is already out of **Net Content**. This happens before the receiving location receives it.
+
+Care shows 14 rows on each page.
+
+If no row matches, Care shows **No inventory items found**.
+
+### 3. Find a catalog entry
+
+To see only the batches of one catalog entry (product knowledge), select it in **Search Product Knowledge**.
+
+Care shows only the batches of that catalog entry.
+
+![The Inventory list with a product selected and outlined in Search Product Knowledge, showing only its batches](/media/supply/inventory-item/view-stock-levels-3.png)
 
 ### 4. Filter the list
 
-Filter the list by catalog entry to see one product only. Filter the list by status to see Active, Inactive, or Entered in Error items.
+1. Select **Filters**.
+2. Select **Status** or **Expiration Date**.
+3. Select a value.
+
+![The Inventory list with the filter Status is Active outlined](/media/supply/inventory-item/view-stock-levels-4.png)
+
+| Filter | What it does |
+| --- | --- |
+| Status | Shows the inventory items with the status **Active**, **Inactive**, or **Entered in Error**. |
+| Expiration Date | Shows the batches that expire in a date range that you select. The preset **Expired** shows the expired batches. If your deployment sets the months for **Expiring Soon**, Care also offers the preset **Expiring Soon**. |
+
+Note: Care gives every inventory item the status **Active**, and nothing in Care changes it later. A filter for **Inactive** or **Entered in Error** therefore shows no items.
 
 ### 5. Sort the list
 
-Sort the list by quantity. Select low to high, or high to low.
+In **Sort By**, select the order of the list.
+
+![The Inventory list with Sort By set to Lowest Net Content First and outlined](/media/supply/inventory-item/view-stock-levels-5.png)
+
+**Sort By** offers **Lowest Net Content First**, **Highest Net Content First**, **Earliest Expiry First**, and **Latest Expiry First**.
 
 ### 6. Open a product
 
-Select a product to see its details.
+In the **Product** column, select the name in the row of the batch.
 
-Note: This page is read-only. You cannot add, remove, or adjust stock here. Stock changes only through deliveries and dispenses. The [Inventory Item](../../../concepts/supply/inventory-item.mdx) concept lists when each one changes the stock.
+Care opens the page of the product in the facility settings.
 
 ## Expected Outcome
 
-- You see the current stock level, status, expiration date, batch or lot number, and price of every product at the location.
+- You see the stock of each batch, with its status, expiry date, batch number, and base price.
+- A stock below 10 shows in yellow, and an expired batch shows **Expired**.
+- Viewing the list does not change the stock.
 
 ## Related
 
@@ -70,5 +151,13 @@ Concepts:
 
 - [Inventory Item](../../../concepts/supply/inventory-item.mdx)
 - [Product](../../../concepts/supply/product.mdx)
+- [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx)
+- [Location](../../../concepts/facility/location.mdx)
 - [Purchase Delivery](../../../concepts/supply/purchase-delivery.mdx)
-- [Supply Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
+
+Flows:
+
+- [Receive and complete a purchase delivery](../purchase-delivery/receive-purchase-delivery.mdx)
+- [Send, receive and complete an internal delivery](../supply-delivery/receive-supply-delivery.mdx)
+- [Track incoming stock in To Receive](../internal-transfers/track-incoming-stock.mdx)

@@ -2,75 +2,151 @@
 sidebar_position: 1
 ---
 
-# Raise a supply request
+# Raise a stock request
 
 ## Overview
 
-This flow describes how to raise a [supply request](../../../concepts/supply/supply-request.mdx) from one location to another location in the same facility. Care creates the request as a draft order.
+<video src="/media/supply/supply-request/raise-supply-request.mp4" poster="/media/supply/supply-request/raise-supply-request.poster.png" controls width="720">
+  <track kind="captions" src="/media/supply/supply-request/raise-supply-request.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to raise a [stock request](../../../concepts/supply/supply-request.mdx) in Care. A stock request asks another location of the same facility to supply stock to your location.
+
+In this flow, the receiving location is your location, which raises the stock request and receives the stock. The sending location is the location that you ask for the stock.
+
+A new stock request has the status **Draft** and no items. After you create it, you add the items and approve it.
+
+The sending location sees the stock request under **To Dispatch** only after you approve it.
+
+A stock request does not change the stock of either location. Stock moves between the two locations only through an [internal delivery](../../../concepts/supply/supply-delivery.mdx).
 
 ## Pre-requisites
 
-- You are a member of the facility.
-- The facility has more than one location, because you request stock from another location.
+- You belong to a department of the facility.
+- The inventory usage of your location is not None.
+- A service of the facility lists your location under **Available Locations**.
+- Another location of the facility has an inventory usage other than None. This is the sending location.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Request on Facility | Lets you raise a supply request in the facility. Facility Admin, Admin, Staff, Doctor, and Nurse have this permission. |
+| Can Create Supply Request on Facility | Lets you create the stock request. You must hold this permission in one of the departments of your location, the receiving location. Care does not check the sending location. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists your location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open your location, and choose the location in **Deliver From**. You must hold this permission in one of the departments of your location, and in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Lets you see the stock requests of your location under **Requests Raised**, and open the new stock request after you create it. You must hold this permission in one of the departments of your location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Tag Config | Lets you see the tags in **Order Tags**. You need it only if you add tags. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Apply Tag Config to Resources | Lets you add tags to the stock request when you create it. You need it only if you add tags. Where you must hold this permission depends on the tag. By default, the Facility Admin, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: By default, the Administrator, Pharmacist, and Volunteer roles do not hold Can Create Supply Request on Facility. With only these roles, you cannot raise a stock request.
+
+Note: Care shows **Raise Stock Request** and **Create** without checking your permissions. Care checks Can Create Supply Request on Facility when you select **Create**. Without it in a department of your location, Care does not create the stock request.
 
 ## Steps
 
-### 1. Open the inventory of the location
+### 1. Open To Receive
 
-1. Open the facility.
-2. Select the location that needs the stock.
-3. Select **Inventory**.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists your location.
+4. Under **Available Locations**, select the button on the card of your location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **Internal Transfers**, select **To Receive**.
 
-### 2. Open the requests you raised
+![The location sidebar with To Receive outlined under Internal Transfers, and the Requests Raised tab open](/media/supply/supply-request/raise-supply-request-1.png)
 
-1. Select **To Receive**.
-2. Select the **Requests Raised** tab.
+Care opens **To Receive** on the **Requests Raised** tab. This tab lists the stock requests that your location raised.
 
-### 3. Start a new request
+Note: The button on the location card depends on the type of the service. For a Store service, it reads **View Inventory**. For a Pharmacy service, it reads **View Prescriptions**. Both buttons open a page of the location, with the location sidebar.
 
-Click **Raise Stock Request**.
+Note: If the inventory usage of the location is None, the location sidebar does not show **Inventory**.
 
-### 4. Fill in the request details
+Note: You can also open **To Receive** from **Quick links** on the overview page of the location.
 
-Complete the form fields.
+### 2. Start the stock request
+
+Select **Raise Stock Request**.
+
+![The To Receive page with the Raise Stock Request button outlined](/media/supply/supply-request/raise-supply-request-2.png)
+
+Care opens the form **Create Order**. The status badge beside the title shows **Draft**.
+
+Note: **Raise Stock Request** shows the keyboard shortcut R. To select it with the keyboard, press R.
+
+Note: Care shows **Raise Stock Request** only on the **Requests Raised** tab. Care shows it only when the inventory usage of your location is not None.
+
+### 3. Enter the request details
+
+Complete the fields of the form.
+
+![The Create Order form with the sending location selected and outlined in Deliver From](/media/supply/supply-request/raise-supply-request-3.png)
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the supply request. |
-| Note | More information about the request. This field is optional. |
-| Intent | The level of authority of the request, for example a proposal or an order. |
-| Category | The type of supply that you request. |
-| Priority | The urgency of the request. |
-| Reason | Why you raise the request. |
-| Deliver From | The location that supplies the stock. Select another location in the same facility. |
-| Destination | The location that receives the stock. Care sets the current location by default. |
+| Name | The name of the stock request. Care puts the cursor in this field when the form opens. This field is required. |
+| Deliver From | The sending location. Select the location in the list. To find a location, type its name in **Search location**. This field is required. |
+| Intent | The intent of the stock request: **Proposal**, **Plan**, **Directive**, **Order**, **Original Order**, **Reflex Order**, **Filler Order**, or **Instance Order**. The default is **Order**. |
+| Note (Optional) | More information about the stock request. This field is optional. |
+| Order Tags | The tags of the stock request. This field is optional. |
+| Reason | The reason for the stock request: **Patient Care** or **Ward Stock**. The default is **Ward Stock**. |
+| Category | The category of the stock request: **Central** or **Non Stock**. The default is **Non Stock**. |
+| Priority | The priority of the stock request: **Routine**, **Urgent**, **ASAP**, or **STAT**. The default is **Routine**. |
 
-Note: Which fields are mandatory depends on your deployment's configuration.
+The form has no field for the receiving location. Care sets the location that you opened.
 
-### 5. Create the request
+![The Create Order form with a note entered and the Priority options outlined, with Routine selected](/media/supply/supply-request/raise-supply-request-4.png)
 
-Create the supply request. Care saves the request with the status Draft.
+**Deliver From** lists the other locations of the facility whose inventory usage is not None. It lists a location only if you hold Can List Facility Locations in one of its departments.
+
+Make sure that you select the correct sending location. After you create the stock request, you cannot change **Deliver From**.
+
+Note: **Order Tags** shows only when you create the stock request. You can change the tags later on the page of the stock request.
+
+### 4. Create the stock request
+
+Select **Create**.
+
+![The Create Order form with the Create button outlined](/media/supply/supply-request/raise-supply-request-5.png)
+
+Care creates the stock request and shows **Order created successfully**. Then Care opens the page of the new stock request, with the status **Draft**.
+
+![The new stock request with the status Draft and the message Order created successfully, with the name and the line under it outlined](/media/supply/supply-request/raise-supply-request-6.png)
+
+Care checks the required fields before it creates the stock request. If a required field is empty, Care shows a message and does not create the stock request.
+
+| If Care shows | What to do |
+| --- | --- |
+| **Name is required** | Enter a name in **Name**. |
+| **Origin is required** | Select the sending location in **Deliver From**. |
+
+Note: To leave the form without creating a stock request, select **Cancel**. Care goes back to the page that you came from.
 
 ## Expected Outcome
 
-- Care creates the supply request and shows it in the **Requests Raised** tab.
-- The supply request has the status Draft.
-- The supply request has no items yet. Add the items in a separate step.
+- Care creates the stock request with the status **Draft**.
+- On the page of the stock request, **Deliver To** shows your location, and **Origin** shows the sending location.
+- The stock request has no items yet. The page shows **No supply requests found** and **Add from Item List**, where you add the items. See [Add items to a stock request](./add-items-supply-request.mdx).
+- Under **Requests Raised**, the stock request shows in the **Requested** tab.
+- The sending location does not see the stock request yet. It shows under **To Dispatch** at the sending location after you approve it. See [Approve or change the status of a stock request](./update-supply-request-status.mdx).
+- The stock of both locations does not change.
 
 ## Related
 
 Concepts:
 
-- [Supply Order](../../../concepts/supply/supply-request.mdx)
+- [Stock Request](../../../concepts/supply/supply-request.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Location](../../../concepts/facility/location.mdx)
 
 Flows:
 
-- [Add items to a supply request](./add-items-supply-request.mdx)
-- [View a supply request](./view-supply-request.mdx)
+- [Add items to a stock request](./add-items-supply-request.mdx)
+- [Approve or change the status of a stock request](./update-supply-request-status.mdx)
+- [Edit a stock request](./edit-supply-request.mdx)
+- [View a stock request](./view-supply-request.mdx)
+- [Track incoming stock in To Receive](../internal-transfers/track-incoming-stock.mdx)

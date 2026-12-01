@@ -2,73 +2,155 @@
 sidebar_position: 1
 ---
 
-# Create a supply delivery
+# Create an internal delivery
 
 ## Overview
 
-This flow describes how to create a [supply delivery](../../../concepts/supply/supply-delivery.mdx) in Care. The
-delivery starts as a Draft, and you add the delivered items in a separate step.
+<video src="/media/supply/supply-delivery/create-supply-delivery.mp4" poster="/media/supply/supply-delivery/create-supply-delivery.poster.png" controls width="720">
+  <track kind="captions" src="/media/supply/supply-delivery/create-supply-delivery.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to create an [internal delivery](../../../concepts/supply/supply-delivery.mdx) in Care. An internal delivery records stock that one location of the facility sends to another location of the same facility.
+
+You create the internal delivery at the sending location, that is, the location that sends the stock. A new internal delivery has the status **Draft** and no delivered items. After you create it, you add the delivered items to it.
+
+Creating the internal delivery does not change any stock. The stock of the sending location drops when you save delivered items. The stock of the receiving location rises when that location receives them.
+
+You can create an internal delivery on its own, or from a stock request that asks your location for stock.
 
 ## Pre-requisites
 
-- You are a member of the facility that sends the stock.
-- Your facility has the source location and the destination location.
-- If you start from a [supply order](../../../concepts/supply/supply-request.mdx), someone raised
-  that order at your facility.
+- You belong to a department of the facility.
+- The inventory usage of the sending location is not None.
+- The facility has another location whose inventory usage is not None. This location receives the stock.
+- You can see the receiving location in Care. The Permissions section below describes this.
+- A service of the facility lists the sending location under **Available Locations**.
+- If you start from a stock request, the stock request asks your location for stock, and someone approved it.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Delivery on Facility | Lets you create a supply delivery for the facility. Facility Admin and Admin have this permission. |
+| Can Create Supply Delivery on Facility | Lets you create the internal delivery. You must hold this permission in one of the departments of the sending location. By default, only the Facility Admin role holds this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the sending location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the sending location, and choose the location in **Deliver To**. You must hold this permission in one of the departments of the sending location. **Deliver To** lists a location only if you hold this permission in one of the departments of that location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Delivery | Lets you see the outgoing deliveries of the sending location, and open the new internal delivery after you create it. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Tag Config | Lets you see the tags in **Tags**. You need it only if you add tags. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Apply Tag Config to Resources | Lets you add tags to the internal delivery when you create it. You need it only if you add tags. Where you must hold this permission depends on the tag. By default, the Facility Admin, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Needed only if you start from a stock request. Lets you see the stock requests in **Requests to Dispatch** and open one. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: Care does not check your permissions before it shows **Create Delivery** and **Create**. Care checks Can Create Supply Delivery on Facility when you select **Create**. Without it in a department of the sending location, Care does not create the internal delivery.
 
 ## Steps
 
-### 1. Open the outgoing deliveries list
+### 1. Open Outgoing Deliveries
 
-Open the facility. Select a location. Select **Inventory**. Select **To Dispatch**. Select
-the **Outgoing Deliveries** tab.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the sending location.
+4. Under **Available Locations**, select the button on the card of the sending location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **Internal Transfers**, select **To Dispatch**.
+7. Select the **Outgoing Deliveries** tab.
 
-Note: You can also start this flow from an existing supply order. The supply order
-fills in the name, the source location, the destination, and the tags for you.
+![The To Dispatch page with the Outgoing Deliveries tab outlined and the Create Delivery button at the top right](/media/supply/supply-delivery/create-supply-delivery-1.png)
 
-### 2. Start a new delivery
+Care shows the **To Dispatch** page. The **Outgoing Deliveries** tab lists the internal deliveries that the location sends.
 
-Click **Create Delivery**.
+Note: The button on the location card depends on the service type. For a Store service, it is **View Inventory**. For a Pharmacy service, it is **View Prescriptions**. Both open a page of the location that has the location sidebar.
+
+Note: If the inventory usage of the location is None, the location sidebar does not show **Inventory**.
+
+### 2. Start the delivery
+
+Select **Create Delivery**.
+
+Care opens the **Create Delivery** page.
+
+Note: **Create Delivery** shows the keyboard shortcut C. To select **Create Delivery** with the keyboard, press C.
+
+To start from a stock request instead, use these steps:
+
+1. On the **To Dispatch** page, select the **Requests to Dispatch** tab.
+2. In the row of the stock request, select **See Details**.
+3. In the page header, select **Create Delivery Order**.
+
+![The Requests to Dispatch tab with the row of a Pending stock request outlined](/media/supply/supply-delivery/create-supply-delivery-2.png)
+
+![The page of the stock request with the Create Delivery Order button outlined in the page header](/media/supply/supply-delivery/create-supply-delivery-3.png)
+
+Care opens the **Create Delivery** page. Care fills **Name**, **Note (Optional)**, **Deliver To**, and **Tags** from the stock request. You cannot change **Deliver To**.
+
+Note: **Requests to Dispatch** lists the stock requests that ask this location for stock, with the status **Pending** or **Completed**.
 
 ### 3. Enter the delivery details
 
-Complete the fields in the form.
+Complete the fields of the form.
+
+![The Create Delivery form filled from the stock request, with the locked Deliver To field outlined](/media/supply/supply-delivery/create-supply-delivery-4.png)
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the delivery. |
-| Note | More information about the delivery. This field is optional. |
-| Deliver From | The location that supplies the stock. |
-| Destination | The location that receives the stock. This field defaults to the current location. |
+| Name | The name of the internal delivery. Care puts the cursor in this field when the page opens. This field is required. |
+| Deliver To | The receiving location. The list shows the other locations of the facility whose inventory usage is not None. Of these, it shows only the locations that you can see, as the Permissions section describes. This field is required. |
+| Note (Optional) | More information about the internal delivery. This field is optional. |
+| Tags | The tags of the internal delivery. This field is optional. |
 
-If you start from a supply order, Care fills in these fields. Confirm the **Deliver
-From** location. Confirm the **Destination** location.
+The form has no field for the sending location. Care sets the location that you opened as the sending location.
+
+Make sure that you select the correct receiving location. After you create the internal delivery, Care does not save a change to **Deliver To**.
+
+Note: **Tags** shows only when you create the internal delivery. You can change the tags later on the page of the internal delivery.
+
+Note: Your Care instance can add more fields to this form, after **Tags**.
 
 ### 4. Create the delivery
 
-Create the delivery. Care saves the delivery with the status Draft.
+Select **Create**.
+
+![The Create Delivery form with a note entered and the Create button outlined](/media/supply/supply-delivery/create-supply-delivery-5.png)
+
+Care creates the internal delivery and shows **Order created successfully**. Then Care opens the page of the new internal delivery, with the status **Draft**.
+
+![The new internal delivery with the status Draft and the message Order created successfully, with the Add delivery items box outlined](/media/supply/supply-delivery/create-supply-delivery-6.png)
+
+Care checks the required fields before it creates the internal delivery. If a required field is empty, Care shows a message and does not create the internal delivery.
+
+| If Care shows | What to do |
+| --- | --- |
+| **Name is required** | Enter a name in **Name**. |
+| **Destination is required** | Select a location in **Deliver To**. |
+
+Note: To leave the form without creating an internal delivery, select **Cancel**.
 
 ## Expected Outcome
 
-- Care creates the supply delivery with the status Draft.
-- The delivery shows in the **Outgoing Deliveries** tab of the source location.
-- You can now add the delivered items to the delivery.
+- Care creates the internal delivery with the status **Draft**.
+- On the page of the internal delivery, **Origin** shows the sending location and **Deliver To** shows the receiving location.
+- The internal delivery has no delivered items yet. The page shows **Add delivery items**, where you add them. See [Add items to an internal delivery](./add-items-supply-delivery.mdx).
+- If you started from a stock request with requested items, the page shows **Load from order**. It replaces **Select order**.
+- In **Outgoing Deliveries**, the internal delivery shows in the **Created** tab.
+- The **Incoming Deliveries** tab of the receiving location does not list the internal delivery yet. It lists it only after you approve it.
+- The stock of the two locations does not change.
 
 ## Related
 
 Concepts:
 
-- [Supply Delivery](../../../concepts/supply/supply-delivery.mdx)
-- [Supply Order](../../../concepts/supply/supply-request.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Stock Request](../../../concepts/supply/supply-request.mdx)
+- [Supply Chain](../../../concepts/supply/supply-chain.mdx)
+- [Location](../../../concepts/facility/location.mdx)
 
 Flows:
 
-- [Add delivered items to a supply delivery](./add-items-supply-delivery.mdx)
-- [View a supply delivery](./view-supply-delivery.mdx)
+- [Add items to an internal delivery](./add-items-supply-delivery.mdx)
+- [Edit an internal delivery](./edit-supply-delivery.mdx)
+- [Send, receive and complete an internal delivery](./receive-supply-delivery.mdx)
+- [View an internal delivery](./view-supply-delivery.mdx)
+- [Raise a stock request](../supply-request/raise-supply-request.mdx)

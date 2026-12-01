@@ -6,68 +6,140 @@ sidebar_position: 1
 
 ## Overview
 
-This flow describes how to create a [purchase order](../../../concepts/supply/purchase-order.mdx) for a location in a facility. The new order starts as a Draft.
+<video src="/media/supply/purchase-order/create-purchase-order.mp4" poster="/media/supply/purchase-order/create-purchase-order.poster.png" controls width="720">
+  <track kind="captions" src="/media/supply/purchase-order/create-purchase-order.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to create a [purchase order](../../../concepts/supply/purchase-order.mdx) in Care. A purchase order asks a supplier for stock for a store location of the facility.
+
+A new purchase order has the status **Draft** and no items. After you create it, you add the items that you request, and then you approve it. When the goods arrive, you record them in a purchase delivery.
 
 ## Pre-requisites
 
-- You are a member of the facility that requests the supplies.
-- Your facility has the location that receives the supplies.
-- Care holds a record of the vendor or distributor that supplies the items.
+- You belong to a department of the facility.
+- The facility has a store location, that is, a location whose inventory usage is **Store**.
+- A service of the facility lists the store location under **Available Locations**.
+- The supplier is one of the supplier organizations of your deployment. The **Vendor/Distributor** list shows only these organizations.
+- If the supplier is not in the list, ask a superuser to add it. By default, only a superuser can add suppliers.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Request on Facility | Lets you create a purchase order for a location in the facility. Facility Admin, Admin, Staff, Doctor, and Nurse have this permission. |
+| Can Create Supply Request on Facility | Lets you create the purchase order. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the store location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the store location. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Lets you see the purchase orders of the store location, and open the new purchase order after you create it. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Tag Config | Lets you see the tags in **Order Tags**. You need it only if you add tags. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Apply Tag Config to Resources | Lets you add tags to the purchase order when you create it. You need it only if you add tags. Where you must hold this permission depends on the tag. By default, the Facility Admin, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+The **Vendor/Distributor** list needs no permission. Every signed-in user can see the suppliers in it.
+
+Note: Care shows **Create Order** and **Create** without checking your permissions. Care checks Can Create Supply Request on Facility when you select **Create**. Without it in a department of the store location, Care does not create the purchase order.
 
 ## Steps
 
-### 1. Open the purchase orders of a location
+### 1. Open Purchase Orders
 
-1. Open the facility.
-2. Select a location.
-3. Select **Inventory**.
-4. Select **Purchase Orders**.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the store location.
+4. Under **Available Locations**, select the button on the card of the store location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **External Supply**, select **Purchase Orders**.
 
-### 2. Start a new order
+![The location sidebar with Purchase Orders outlined under External Supply](/media/supply/purchase-order/create-purchase-order-1.png)
+
+Care shows the purchase orders of the store location, in the tabs **Requested** and **Completed**.
+
+Note: The button on the location card depends on the type of the service. For a Store service, it reads **View Inventory**. For a Pharmacy service, it reads **View Prescriptions**. Both buttons open a page of the location, with the location sidebar.
+
+Note: You can also open **Purchase Orders** from **Quick links** on the overview page of the location.
+
+Note: If the inventory usage of the location is not **Store**, the sidebar does not show **External Supply**. A purchase order page of such a location shows **External supply isn't available here**.
+
+### 2. Start the order
 
 Select **Create Order**.
 
+![The Purchase Orders page with the Create Order button outlined](/media/supply/purchase-order/create-purchase-order-2.png)
+
+Care opens the **Create Order** form. The status badge beside the title shows **Draft**.
+
+Note: **Create Order** shows the keyboard shortcut C. To select **Create Order** with the keyboard, press C.
+
 ### 3. Enter the order details
 
-Complete the form.
+Complete the fields of the form.
+
+![The Create Order form with the selected supplier outlined in Vendor/Distributor](/media/supply/purchase-order/create-purchase-order-3.png)
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the purchase order. |
-| Note | More information about the order. This field is optional. |
-| Intent | The level of commitment of the order. |
-| Category | The type of supplies that you request. |
-| Priority | The urgency of the order. |
-| Reason | The reason for the order. |
-| Vendor/Distributor | The external supplier organization that provides the items. |
-| Destination | The location that receives the items. Care sets the current location by default. Confirm the value, or select a different location. |
+| Name | The name of the purchase order. Care puts the cursor in this field when the form opens. This field is required. |
+| Vendor/Distributor | The supplier of the goods. Select the supplier in **Select Vendor/Distributor**. To find a supplier, type its name in **Search vendor**. This field is required. |
+| Intent | The intent of the order: **Proposal**, **Plan**, **Directive**, **Order**, **Original Order**, **Reflex Order**, **Filler Order**, or **Instance Order**. The default is **Order**. |
+| Note (Optional) | More information about the purchase order. This field is optional. |
+| Order Tags | The tags of the purchase order. Select the tags that apply. This field is optional. |
+| Reason | The reason for the order: **Patient Care** or **Ward Stock**. The default is **Ward Stock**. |
+| Category | The category of the order: **Central** or **Non Stock**. The default is **Non Stock**. |
+| Priority | The priority of the order: **Routine**, **Urgent**, **ASAP**, or **STAT**. The default is **Routine**. |
 
-Note: Which fields are mandatory depends on your deployment's configuration.
+Intent, Reason, Category, and Priority always have a value, because Care fills in a default for each.
+
+![The Create Order form with a note entered and the Priority options outlined, with Routine selected](/media/supply/purchase-order/create-purchase-order-4.png)
+
+The form has no field for the location that receives the goods. Care uses the store location that you opened.
+
+Make sure that you select the correct supplier. After you create the purchase order, you cannot change the supplier.
+
+Note: **Order Tags** shows only when you create the purchase order. Later, you change the tags on the page of the purchase order.
 
 ### 4. Create the order
 
-Create the order. Care saves the order with the status Draft.
+Select **Create**.
+
+![The Create Order form with the Create button outlined](/media/supply/purchase-order/create-purchase-order-5.png)
+
+While Care saves the purchase order, the button shows **Creating...**.
+
+Care creates the purchase order and shows **Order created successfully**. Then Care opens the page of the new purchase order, with the status **Draft**.
+
+![The new purchase order with the status Draft, the message Order created successfully, and Add from Item List outlined](/media/supply/purchase-order/create-purchase-order-6.png)
+
+Care checks the required fields before it creates the purchase order. If a required field is empty, Care shows a message and does not create the purchase order.
+
+| If Care shows | What to do |
+| --- | --- |
+| **Name is required** | Enter a name in **Name**. |
+| **Supplier is required** | Select a supplier in **Vendor/Distributor**. |
+
+Note: To leave the form without creating a purchase order, select **Cancel**, or press Esc. Care goes back to the page that you came from.
 
 ## Expected Outcome
 
-- Care creates the purchase order with the status Draft.
-- The order shows in the purchase orders list of the location.
-- The order has no items yet. Add the items in a separate step.
+- Care creates the purchase order with the status **Draft**.
+- On the page of the purchase order, **Deliver To** shows the store location, and **Supplier** shows the supplier that you selected.
+- The purchase order has no items yet. The page shows **Add from Item List**, where you add the items. See [Add items to a purchase order](./add-items-purchase-order.mdx).
+- On **Purchase Orders**, the purchase order shows in the **Requested** tab.
+- After you approve the purchase order, its status is **Pending**, and the page shows **Create Delivery Order**. With it, you record the goods that arrive. See [Create a purchase delivery](../purchase-delivery/create-purchase-delivery.mdx).
 
 ## Related
 
 Concepts:
 
 - [Purchase Order](../../../concepts/supply/purchase-order.mdx)
+- [Purchase Delivery](../../../concepts/supply/purchase-delivery.mdx)
 
 Flows:
 
 - [Add items to a purchase order](./add-items-purchase-order.mdx)
+- [Approve or change the status of a purchase order](./update-purchase-order-status.mdx)
+- [Edit a purchase order](./edit-purchase-order.mdx)
 - [View a purchase order](./view-purchase-order.mdx)
+- [Create a purchase delivery](../purchase-delivery/create-purchase-delivery.mdx)
