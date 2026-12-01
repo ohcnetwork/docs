@@ -6,69 +6,221 @@ sidebar_position: 5
 
 ## Overview
 
-This flow describes how to generate a report for an encounter from a [report template](../../../concepts/platform/report-template.mdx). You can then view the report, download it, print it, or generate it again.
+This flow describes how to generate a report from a [report template](../../../concepts/platform/report-template.mdx), and how to view the reports that Care keeps. The report type decides the record: a Discharge Summary is for an [encounter](../../../concepts/clinical/encounter.mdx), a Patient Summary for a patient, and an Account Report for a [billing account](../../../concepts/billing/account.mdx).
+
+<video src="/media/platform/report-template/generate-and-view-a-report.mp4" poster="/media/platform/report-template/generate-and-view-a-report.poster.png" controls width="720">
+  <track kind="captions" src="/media/platform/report-template/generate-and-view-a-report.vtt" srcLang="en" label="English" default />
+</video>
 
 ## Pre-requisites
 
-- The patient is registered in Care, and the patient has an encounter at the facility.
-- The facility has at least one Discharge Summary template with the status Active.
+- If you generate a Discharge Summary, the patient has an encounter at the facility.
+- You open the encounter or the patient from the facility. Care shows **Generate Report** only on pages inside a facility.
+- The facility has an Active report template of the type you need: Discharge Summary, Patient Summary or Account Report.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Read Template | See the report templates in the Reports section. Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, and Pharmacist have this permission. |
-| Can generate report from template | Generate a report from a template. Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, and Pharmacist have this permission. |
-| Can generate report for completed encounter | Generate a report when the encounter is complete. Facility Admin and Admin have this permission. |
+| Can generate report from template | Lets you generate a report from a template, and regenerate it. You hold it in any organization of the facility that owns the template. By default, Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist hold it. |
+| Update Encounter non clinical | For a Discharge Summary, if the encounter is not completed: lets you generate the report. A discharged encounter counts as not completed. You hold it in one of the encounter's organizations. A role in the Administration organization of the facility covers every encounter of the facility. By default, Doctor, Nurse and Facility Admin hold it. |
+| Can generate report for completed encounter | For a Discharge Summary, if the encounter is completed, cancelled, discontinued or entered in error: lets you generate the report. You hold it in one of the encounter's organizations. By default, only Facility Admin holds it. |
+| Can Update a Patient's data | For a Patient Summary: lets you generate the report. You hold it through a role on the patient. A role on the patient comes from an encounter of the patient that is not completed, the patient's own organizations, or a direct link. A deployment setting, off by default, makes the permission count in any organization. By default, Staff, Doctor, Nurse, Administrator and Facility Admin hold it. |
+| Can Update Account | For an Account Report: lets you generate the report. You hold it in any organization of the facility of the account. By default, only Facility Admin holds it. |
+| Can Read Template | Lets you see the templates under **Generate Report**, in the side panel of the encounter and in the menu of the account. It also lets the report viewer open the template. You hold it in any organization of the facility. By default, Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist hold it. |
+| Can Read encounter related clinical data | For a Discharge Summary: shows the **Files** tab of the encounter, which holds the **Reports** sub-tab. You hold it on the encounter. By default, Doctor, Nurse and Facility Admin hold it. |
+| Can view clinical data about patients | For a Discharge Summary, it also shows the **Files** tab of the encounter, and it can replace Can Read encounter. For a Patient Summary, you need it to see and open the reports. You hold it through a role on the patient, as for Can Update a Patient's data. By default, Staff, Doctor, Nurse and Facility Admin hold it. |
+| Can Read encounter | For a Discharge Summary: lets you list the reports of the encounter and open them. It does not show the **Files** tab. For that tab, you also need Can Read encounter related clinical data or Can view clinical data about patients. You hold it in one of the encounter's organizations. By default, Doctor, Nurse and Facility Admin hold it. |
+| Can Read Account | For an Account Report: lets you see the reports of the account and open them. You hold it in any organization of the facility of the account. By default, Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist hold it. |
 
-Note: If the encounter is complete, you need both Can generate report from template and Can generate report for completed encounter.
+Note: By default, after an encounter is completed, Doctor and Nurse cannot generate or regenerate its Discharge Summary. Only Facility Admin can.
 
 ## Steps
 
-### 1. Open the encounter
+### A. Generate a Discharge Summary for an encounter
 
-Open the encounter of the patient.
+#### 1. Open the encounter
 
-Go to the **Overview** tab.
+Open the encounter of the patient from the facility.
 
-### 2. Open the Reports section
+![The encounter page open on the Overview tab, with Files in the encounter menu on the left](/media/platform/report-template/generate-and-view-a-report-1.png)
 
-Go to the **Reports** section of the Overview tab.
+#### 2. Open the Reports sub-tab
 
-Care shows a button for each Discharge Summary template with the status Active at the facility. Each button carries the name of the template.
+Select the **Files** tab. You can also press G, then F.
 
-### 3. Select a template
+Select the **Reports** sub-tab.
 
-Select the button of the template that you want.
+The report list shows the Discharge Summary reports of this encounter, newest first.
 
-Care opens the report viewer for that template and that encounter.
+![The Files tab of the encounter with the Reports sub-tab outlined, and a list of Discharge Summary reports](/media/platform/report-template/generate-and-view-a-report-2.png)
 
-If no report exists for this template and encounter, Care generates one.
+#### 3. Select a template
 
-Note: Care generates the report in the background. Care checks the progress until the file is ready, or until the time limit ends.
+Select **Generate Report**.
 
-### 4. View the report
+- If the facility has one Active Discharge Summary template, the button opens the report viewer for that template.
+- If the facility has two or more, Care shows a menu. Select the template. To find a template by name, use **Search templates**.
 
-Care shows the rendered PDF or HTML file in the viewer.
+Note: Care offers only the Active templates of the type Discharge Summary. If there are none, Care does not show **Generate Report**.
 
-From the viewer, you can do these actions:
+![The Generate Report menu open on the Reports sub-tab, with the Discharge Summary template outlined](/media/platform/report-template/generate-and-view-a-report-3.png)
 
-- Download the report.
-- Print the report.
-- Generate the report again. Generate the report again after the encounter data changes.
+#### 4. Wait for the report
 
-### 5. Open an earlier report
+Care opens the report viewer for the template and the encounter.
 
-The viewer lists the reports that Care generated before for this template and this encounter.
+- If the encounter has no report from this template, Care starts to generate one. Care shows the message "Report generation started successfully".
+- If the encounter already has a report from this template, Care shows the latest report. Care does not generate a new one. To generate a new report, go to step 6.
+- If you do not have Can generate report from template, Care does not generate a report. If no report exists, Care shows **No reports found**.
 
-Select an earlier report to open that version instead of the latest one.
+While Care generates the report, the report viewer shows **Generating report...**
+
+Care checks the progress every 2 seconds.
+
+- When the report is ready, Care shows it with the message "Report generated successfully".
+- If the generation fails, Care shows "Failed to generate report".
+- If the report is not ready after 30 seconds, Care stops the checks. Care shows "Report generation is taking longer than expected."
+
+Note: Care generates the report in the background. If the report viewer stops the checks, open the report list later and select **Refresh**.
+
+Note: Care runs one generation at a time for each record and report type, whichever template you use. You cannot select **Regenerate** while a report generates.
+
+![The report viewer with the message Report generation started successfully, and the text Generating report outlined](/media/platform/report-template/generate-and-view-a-report-4.png)
+
+![The report viewer with the message Report generated successfully, and the report outlined next to the Report History panel](/media/platform/report-template/generate-and-view-a-report-5.png)
+
+#### 5. Read or download the report
+
+The toolbar of the report viewer has **Regenerate**, **Print** and **Download**.
+
+- If the report is a PDF file, the report viewer shows it.
+- If your browser cannot show the PDF, Care shows **PDF Preview Not Available** and the button **Open PDF**.
+- If the report is an HTML file, the report viewer does not show it. Care shows **HTML preview not available**.
+
+To save the report file, select **Download**. Care names the file after the report.
+
+Note: Only PDF reports open in Care. To read an HTML report, download it.
+
+To print the report, see [Print a report](./print-a-report.mdx).
+
+![The report viewer toolbar with the Download button outlined, next to Regenerate and Print](/media/platform/report-template/generate-and-view-a-report-6.png)
+
+#### 6. Generate a new version
+
+The report shows the data of the encounter at the moment Care generated it.
+
+If the data of the encounter changed, select **Regenerate**.
+
+Care generates a new report, as in step 4. Care keeps the earlier reports.
+
+If you do not have Can generate report from template, you cannot select **Regenerate**.
+
+![The report viewer generating a new report, with the Regenerate button outlined and the message Report generation started successfully](/media/platform/report-template/generate-and-view-a-report-7.png)
+
+#### 7. Open an earlier version
+
+On a wide screen, the **Report History** panel lists up to 50 reports from this template for this encounter.
+
+The newest report has the badge **Latest**. Each entry shows the report name, the date and time, and how long ago Care generated it.
+
+Select an entry to show that report.
+
+On a small screen, **Report History** opens as a drawer from a card in the report viewer.
+
+Archived reports do not show in **Report History**.
+
+![The report viewer with the Report History panel outlined, listing two versions of the report](/media/platform/report-template/generate-and-view-a-report-8.png)
+
+![The Report History panel with the second of its two report entries outlined and selected](/media/platform/report-template/generate-and-view-a-report-9.png)
+
+### B. Start from the Overview tab of the encounter
+
+#### 8. Select a template in the side panel
+
+Open the encounter. Select the **Overview** tab.
+
+In the side panel, select **Reports**.
+
+On a very wide screen, the side panel is in a column on the right.
+
+Care shows one button for each Active Discharge Summary template of the facility. Select the button of the template.
+
+Care opens the report viewer. Continue from step 4.
+
+Note: The side panel lists the templates only if you have Can Read Template. You must also open the encounter from its own facility.
+
+### C. Generate a Patient Summary for a patient
+
+#### 9. Open the Reports sub-tab of the patient
+
+Open the patient from the facility.
+
+Select the **Files** tab.
+
+Select the **Reports** sub-tab. The report list shows the Patient Summary reports of the patient.
+
+#### 10. Select a Patient Summary template
+
+Select **Generate Report**. Select a template, as in step 3.
+
+Care offers the Active Patient Summary templates of the facility.
+
+Care opens the report viewer for the patient. Continue from step 4.
+
+Note: If you open the patient outside a facility, Care does not show **Generate Report**. **View** then opens a file preview, not the report viewer.
+
+### D. Generate an Account Report for an account
+
+#### 11. Open the account
+
+In the facility sidebar, select **Billing**. Select **Accounts**.
+
+Select the account.
+
+#### 12. Select an Account Report template
+
+Use one of these two ways:
+
+- Select the **Reports** tab, or press Shift+4. Select **Generate Report**. Select a template, as in step 3.
+- Open the ⋮ menu on the account page. In the **Reports** section, select the template. You can search for a template.
+
+Note: Care shows the ⋮ menu only while the account is active.
+
+Care opens the report viewer for the account. Continue from step 4.
+
+### E. Open a report from the report list
+
+#### 13. Find the report
+
+Open the report list. It is the **Reports** sub-tab of the encounter or the patient, or the **Reports** tab of the account.
+
+The list shows **Report Name**, **Type** and **Date**, newest first, with 15 reports on each page.
+
+To find a report by name, enter the name in **Search reports**.
+
+To filter the reports, use **Status** and select **Active**, **Archived** or **All**.
+
+To load new reports, select **Refresh**.
+
+#### 14. Open the report
+
+In the row of the report, select **View**.
+
+Care opens the report in the report viewer. You can then do steps 5 to 7.
+
+To save the file without opening it, open the ⋮ **More Actions** menu and select **Download**.
+
+If you do not have Can Read Template, the report viewer shows "Template not found".
+
+If the report is archived, **View** shows the archive details, not the report. See [Archive a report](./archive-a-report.mdx).
 
 ## Expected Outcome
 
-- Care generates a report for the encounter from the selected template.
-- Care shows the report in the viewer, and you can download it or print it.
-- Care keeps the earlier reports for the template and the encounter, and you can open them again.
+- Care generates a report from the template and stores it for the encounter, the patient or the account.
+- Care shows the report in the report viewer and adds it to the report list.
+- Care keeps the earlier reports. You can open them from **Report History** or from the report list.
 
 ## Related
 
@@ -76,10 +228,13 @@ Concepts:
 
 - [Report Template](../../../concepts/platform/report-template.mdx)
 - [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Account](../../../concepts/billing/account.mdx)
 
 Flows:
 
+- [Print a report](./print-a-report.mdx)
+- [Archive a report](./archive-a-report.mdx)
 - [Create a report template](./create-a-report-template.mdx)
-- [Preview a template](./preview-a-template.mdx)
 - [Edit a report template](./edit-a-report-template.mdx)
+- [Preview a template](./preview-a-template.mdx)
 - [View report templates](./view-report-templates.mdx)
