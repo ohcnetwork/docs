@@ -1,0 +1,111 @@
+---
+sidebar_position: 8
+---
+
+# Location, device and facility forms
+
+## Definition
+
+A [form](https://build.fhir.org/questionnaire.html) for a location, a device or the facility is filled in about that location, device or facility, not about a patient. Each submitted form becomes a response, which has no patient and no encounter.
+
+How a form is built is described in [Questionnaire](../definitions/questionnaire.mdx). Responses to forms about a patient are described in [Questionnaire Response](../clinical/questionnaire-response.mdx).
+
+## Key Attributes
+
+| Components | What it captures |
+| --- | --- |
+| Form | The form that the user filled in. The list of responses shows it in the **Questionnaire** column. |
+| Subject | The location, device or facility that the response is about. |
+| Submitted by | The user who submitted the response. |
+| Submitted on | The date and the time when the user submitted the form. |
+| Status | Whether the response is valid. A new response is Completed. |
+| Answers | The answers to the questions, and any note on an answer. |
+
+### Which forms you can choose
+
+When you submit a form, Care offers only the forms that meet all of these conditions:
+
+- The subject type of the form is **Location**, **Device** or **Facility**, and it matches what you fill the form in for.
+- The form is active.
+- The form belongs to your facility, or it is a form that every facility can use. A form that belongs to a facility can be used only for that facility, its locations and its devices.
+- The form is shared with an organization where you hold a role that has Can Read Questionnaires.
+
+A form that belongs to the whole facility is always shared with the facility's root department. A form that belongs to one department is shared with that department and its parent departments.
+
+### What Care saves when you submit a form
+
+Care saves one response for each form that you submit. The response keeps the answers, the user who submitted it, and the date and the time.
+
+For each answered question that has a code, Care also saves an observation about the location, device or facility. An observation of this kind has no patient. The answers to questions without a code are kept only in the response.
+
+Submitting a form does not create any clinical record beyond the response and these observations.
+
+A response keeps the version of the form that the user filled in. If someone changes the form later, the response still shows the version that the user submitted.
+
+### Where you see responses
+
+Each location, each device and the facility has its own list of responses:
+
+- For a location, open the location's **Responses** page. It is under **Forms** in the location sidebar, and the location's **Overview** has a **Responses** card.
+- For a device, open the **Responses** tab on the device's page.
+- For the facility, open **Responses** under **Forms** in the facility settings. The **Forms** card on the **General** settings page also links to it.
+
+The list shows the newest responses first, and you can filter it by form, by the user who submitted the response, and by status.
+
+### Drafts
+
+Care does not keep drafts of these forms on the server.
+
+While you fill in a form, your browser keeps a draft of your answers for 24 hours. The draft belongs to you, to that form, and to that location, device or facility. When you open the same form again, Care offers to resume the draft or to discard it.
+
+### Correcting a response
+
+You cannot change the answers of a response, and you cannot delete a response.
+
+If a user submitted a form by mistake, you can mark the response as entered in error. To do this, you need the permission to submit forms for that location, device or facility. You do not have to be the user who submitted the response.
+
+You must mark the response within a time limit after the user submitted it. The default limit is two hours, and your deployment can change it.
+
+When a response is marked as entered in error, Care also marks the observations from that response as entered in error. The mark cannot be removed, and the response cannot be changed after that.
+
+## Status
+
+| Status | Description |
+| --- | --- |
+| Completed | A user submitted the response. Every new response has this status. |
+| Entered in Error | A user marked the response as a mistake. The list of responses and the response show this status. |
+
+## Permissions
+
+| Permission | What it allows |
+| --- | --- |
+| Can Submit Questionnaires | Lets you submit a form for a location, a device or the facility, and mark a response as entered in error. By default, the Doctor, Nurse, Staff, Administrator, Facility Admin and Volunteer roles hold it. |
+| Can View Resource Responses | Lets you see the list of responses for a location, a device or the facility, and open a response. By default, the Doctor, Nurse, Staff, Administrator, Facility Admin and Volunteer roles hold it. |
+| Can Read Questionnaires | Lets you find a form in the list of forms. You must hold it in an organization that the form is shared with. By default, the Doctor, Nurse, Staff, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can List Facility Locations | Needed only for a location. Lets you open the location, and Care loads the location before it shows its responses. By default, the Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin roles hold it. |
+
+You must hold Can Submit Questionnaires and Can View Resource Responses in a place that gives you access to the location, device or facility. For a location, Can List Facility Locations has the same places.
+
+- For a location: one of the places listed below.
+- For a device: the facility's root department, the device's managing organization, or a parent department of the managing organization. The current location of the device does not count.
+- For the facility: the facility's root department, or a government organization that covers the facility. A role that you hold only in another department does not count.
+
+You hold a permission on a location when a role in one of these places gives it to you:
+
+- A department linked to the location, or to a location that holds the location.
+- A parent department of such a department.
+- The facility's root department, Administration. A role there reaches every location of the facility.
+
+Care creates the root department with the facility and names it Administration.
+
+To open a device's page, you need a role in one of the device's organizations. To open the facility, you need to belong to a department of the facility or to a government organization that covers the facility.
+
+## Related
+
+- Flow: [Submit a form for a location, device or facility](../../flows/facility/forms/submit-a-form.mdx)
+- Flow: [View responses for a location, device or facility](../../flows/facility/forms/view-form-responses.mdx)
+- Flow: [Mark a response as entered in error](../../flows/facility/forms/mark-a-response-as-entered-in-error.mdx)
+- Concept: [Locations](./location.mdx)
+- Concept: [Device](./device.mdx)
+- Concept: [Questionnaire](../definitions/questionnaire.mdx)
+- Concept: [Questionnaire Response](../clinical/questionnaire-response.mdx)
