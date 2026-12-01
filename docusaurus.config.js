@@ -222,6 +222,11 @@ const config = {
     ({
       // Replace with your project's social card
       image: 'img/ohc_banner.png',
+      metadata: [
+        // Proves to Algolia that we own docs.ohc.network (DocSearch). Keep it:
+        // Algolia may check it again after the first verification.
+        {name: 'algolia-site-verification', content: '91DF49878919E88B'},
+      ],
       colorMode: {
         respectPrefersColorScheme: true,
       },
