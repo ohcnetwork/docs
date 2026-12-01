@@ -6,47 +6,107 @@ sidebar_position: 2
 
 ## Definition
 
-A **[department](https://build.fhir.org/organization.html)** in Care is a group inside a facility, such as a ward, a clinical team, or an administrative unit. A department can hold sub-departments, so the departments of a facility form a hierarchy. Care models a department on the FHIR Organization resource.
+A **[department](https://build.fhir.org/organization.html)** in Care is a group of people inside one facility. People join a department with a role, and the permissions of that role decide what they can do in the department and in the departments below it.
 
-Note: Care creates one root department named Administration for every new facility. You cannot create, edit, or delete this root department from the settings screens. You also cannot create a department under it. The person who creates the facility becomes the Facility Admin of the root department.
-
-Note: Your deployment sets the maximum nesting depth and the maximum number of departments for each facility.
+The departments of a facility form a tree: a department can hold sub-departments. Every facility also has "Administration", which Care creates with the facility and which sits at the top level beside the other top-level departments.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the department. This is required. |
-| Description | A description of the department. This is optional. |
-| Type | The kind of department. Select Department or Team. |
-| Parent department | The department that this department sits under. A department with no parent is a top-level department in the facility. |
-| Active | Whether the department is active. |
+| Name | The name of the department. This attribute is required. Care does not let you create a department with the name of another department at the same level of the facility. |
+| Type | **Department** or **Team**. The default is **Department**. |
+| Description | A short description of the department. This attribute is optional. |
+| Parent | The department that you are in when you create the department. A department created at the top level has no parent. You cannot change the parent later. |
+| Members | The users and service accounts in the department, each with a role. |
 
-### Type
+### Where to find departments
 
-Type records the kind of department. You select the type when you create the department, and you can change it later. Care offers these two values:
+Departments are listed under the **Settings** of the facility, on the **Departments/Teams** page. Each department has the tabs **Users**, **Departments/Teams** and **Service accounts**.
 
-- Department
-- Team
+### Department or Team
 
-Note: Care keeps other department types for its own use, such as the root Administration department. Care does not offer these types on the department settings screens.
+In these pages, "department" means a department or a team. The screen often names both together, for example in **Departments/Teams** and **Add Department/Team**.
 
-## Permissions
+You choose the type when you create the department, and you can change it later, from Department to Team or back. The **Type** column of the list shows the type of each department.
+
+The root department shows the type **Root**. The form does not offer this type.
+
+### Administration, the root department
+
+Care creates "Administration" when a facility is created. The person who creates the facility becomes its Facility Admin there.
+
+- "Administration" is at the top level of the facility. A new top-level department sits beside it, not under it.
+- You cannot create a department inside "Administration".
+- You cannot edit or delete "Administration". Care shows no **Edit** or **Delete** icon for it.
+- To see "Administration" in the list, you need "Can View Facility Organizations" in "Administration".
+- You cannot change the role of the last Facility Admin in "Administration", and you cannot remove its last member.
+
+A role in "Administration" counts in every department of the facility when you create a sub-department, edit or delete a department, or manage members.
+
+For more about the tree of a facility, see [Facility organization](../access-governance/facility-organization.mdx).
+
+### Sub-departments
+
+A sub-department is created from inside its parent department. A department that has sub-departments shows a folder icon with the tooltip **Has child organizations**.
+
+Your deployment sets the largest depth of the tree and the largest number of departments in a facility. By default, the depth limit is 10 and the facility limit is 1000 departments.
+
+A department stays under the parent that it was created in. An edit does not move it.
+
+### Members and roles
+
+A user joins a department with a role. The facility then shows on the **Facilities** tab of the dashboard of that user.
+
+By default, a department offers the roles Volunteer, Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin. Your deployment can have more roles.
+
+When you add a member or change a role, Care accepts only a role whose permissions you also have. By default, a Facility Admin can give any of these roles, and an Administrator can give only Administrator or Volunteer.
+
+A role in a department also counts in the departments below it when you create a sub-department, edit or delete a department, or manage members. Care does not add a user to a department if the user is already in a department above it or below it.
+
+To add people to a department, see [Add users to a department](../../flows/facility/department/add-users-to-department.mdx).
+
+### Service accounts in a department
+
+A department can also have service accounts as members. They show on the **Service accounts** tab of the department, not on the **Users** tab.
+
+A service account that you create from that tab is not in the department until you link it to the department with a role.
+
+To link a service account, change its role or remove it, see [Add a service account to an organization or department](../../flows/access-governance/service-account/link-service-account.mdx) and [Change a service account's role or remove it](../../flows/access-governance/service-account/change-or-remove-service-account.mdx). For more about service accounts, see [Service account](../access-governance/service-account.mdx).
+
+### Who can work with departments
 
 | Permission | What it allows |
 | --- | --- |
-| Can Create Facility Organizations | Create a new department. The Facility Admin role holds this permission. |
-| Can Manage Facility Organizations | Edit the name, description, and type of a department. The Facility Admin and Administrator roles hold this permission. |
-| Can Delete Facility Organizations | Delete a department. The Facility Admin role holds this permission. |
-| Can List Users in a Facility Organizations | See the members of a department. The Facility Admin, Admin, Staff, Doctor, Administrator, and Nurse roles hold this permission. |
-| Can Manage Users in a Facility Organization | Add a member to a department, remove a member from it, or change the role of a member in it. The Facility Admin and Administrator roles hold this permission. |
+| Can View Facility Organizations | See the departments of the facility and open them. Hold it in any department of the facility, or in "Administration". Without it, Care shows no departments. To see "Administration" itself in the list, hold it in "Administration". By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold it. |
+| Can Create Facility Organizations | Create a department. For a top-level department, hold it in any department of the facility, or in "Administration". For a sub-department, hold it in the parent department, a department above it, or "Administration". By default, only the Facility Admin role holds it. |
+| Can Manage Facility Organizations | Change the name, type and description of a department. Hold it in that department, a department above it, or "Administration". Care also needs it to show the **Delete** icon. By default, the Facility Admin and Administrator roles hold it. |
+| Can Delete Facility Organizations | Delete a department. Hold it in that department, a department above it, or "Administration". To delete from the screen, you also need "Can Manage Facility Organizations", which shows the **Delete** icon. By default, only the Facility Admin role holds it, and Facility Admin holds both permissions. |
+| Can List Users in a Facility Organizations | See the members of a department. Hold it in any department of the facility, or in "Administration". By default, the Facility Admin, Administrator, Staff, Doctor and Nurse roles hold it. |
+| Can Manage Users in a Facility Organization | Add members to a department, change their roles, or remove them. Hold it in that department, a department above it, or "Administration". You can give a role only if you have every permission of that role there. To change or remove a member, you also need every permission of the current role of that member there. Changing or removing a member also needs "Can List Users in a Facility Organizations". By default, the Facility Admin and Administrator roles hold it. |
 
-Note: A role that you grant on a department also applies to the sub-departments of that department.
+### What stops a delete
+
+Care deletes a department only when all of these are true:
+
+- It is not "Administration".
+- It has no sub-departments.
+- It has no members other than you. Service accounts count as members.
+- No encounter is linked to it.
+- No location is linked to it.
+- It manages no devices.
+
+When Care deletes a department, it also removes your own membership in it.
 
 ## Related
 
-- Flow: [Create a department](../../flows/facility/department/create-department.mdx)
-- Flow: [Update a department](../../flows/facility/department/update-department.mdx)
+- Flow: [Create a department or team](../../flows/facility/department/create-department.mdx)
+- Flow: [Edit a department or team](../../flows/facility/department/update-department.mdx)
+- Flow: [Delete a department or team](../../flows/facility/department/delete-department.mdx)
 - Flow: [Add users to a department](../../flows/facility/department/add-users-to-department.mdx)
-- Flow: [Delete a department](../../flows/facility/department/delete-department.mdx)
-- Concept: [Facility](../../concepts/facility/facility.mdx)
+- Flow: [Add a service account to an organization or department](../../flows/access-governance/service-account/link-service-account.mdx)
+- Flow: [Change a service account's role or remove it](../../flows/access-governance/service-account/change-or-remove-service-account.mdx)
+- Concept: [Facility organization](../access-governance/facility-organization.mdx)
+- Concept: [Service account](../access-governance/service-account.mdx)
+- Concept: [Roles and Permission](../access-governance/access-control.mdx)
+- Concept: [Facility](./facility.mdx)
