@@ -92,6 +92,8 @@ From `request_order.py`. Each binds to the matching `RequestOrder` `CharField`.
 
 `SUPPLY_REQUEST_ORDER_COMPLETED_STATUSES` = `[abandoned, entered_in_error, completed]` marks the terminal/closed statuses.
 
+`RequestOrderViewSet.perform_update` locks the order row and enforces two of them. Once an order is `abandoned` or `entered_in_error`, any further status change raises `ValidationError` ("Request order already abandoned or entered in error"). Moving an order to `abandoned` sets every child `SupplyRequest` to `cancelled`; moving it to `entered_in_error` sets them to `entered_in_error`.
+
 #### `SupplyRequestIntentOptions` (→ `intent`)
 
 | Value |
@@ -160,7 +162,7 @@ Every spec extends [`EMRResource`](https://github.com/ohcnetwork/care/blob/devel
 ## Methods and save behaviour
 
 - Neither model overrides `save()`; standard `EMRBaseModel` audit and soft-delete behaviour applies.
-- Status is free-text at the DB layer — the lifecycle is enforced only by the spec enums at the API boundary. Neither model tracks `status_history`.
+- Status is free-text at the DB layer — the lifecycle is enforced at the API boundary, by the spec enums and by the viewset checks on status changes. Neither model tracks `status_history`.
 - Deleting a `RequestOrder` cascades to its `SupplyRequest` rows (the `order` FK is `CASCADE`); deleting a referenced `ProductKnowledge` cascades to the request.
 
 ## API integration notes
