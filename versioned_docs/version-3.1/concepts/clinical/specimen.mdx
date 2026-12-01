@@ -2,58 +2,140 @@
 sidebar_position: 6
 ---
 
-# Clinical - Specimen
+# Specimen
 
 ## Definition
 
-A **[specimen](https://build.fhir.org/specimen.html)** in Care is a biological sample that a user collects from a patient for testing. Care always creates a specimen as part of a service request. You cannot create a specimen on its own. The specimen answers a specimen requirement that the underlying activity or service definition sets on that request. Care takes the patient, the encounter, and the facility from the parent service request.
+A **[specimen](https://build.fhir.org/specimen.html)** in Care records something that a user collects from a patient for a service request, and the processing steps that follow.
+
+Care creates specimens only on the service request page, one for each specimen requirement of the request's activity definition. Each specimen starts from a specimen definition, which supplies its specimen type and its starting collection details.
+
+Discarding a specimen does not remove its specimen requirement: a user can collect a new specimen for the same requirement.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Accession Identifier | The tracking number of the specimen. Care generates the number if you leave the field blank. |
-| Status | The current state of the specimen. |
-| Specimen Type | The kind of sample, for example blood, urine, or tissue. Care codes the type with SNOMED CT. |
-| Collection | The collector, the collection date and time, the quantity and its unit, the collection method, the body site, and the fasting status. |
-| Processing | The list of processing steps. Each step holds a processing method, a description, a performer, and a time. |
-| Condition | The condition of the sample when the laboratory receives it. |
+| Specimen ID | The identifier in the specimen's QR code. Care uses the specimen's own ID unless a user scans or types another identifier. |
+| Specimen Type | The kind of specimen. Care takes it from the specimen definition. The type comes from a standard list of specimen types (HL7 table 0487). |
+| Status | The stage that the specimen has reached. See Status below. |
+| Collection | The collector, the collection date and time, the quantity and its unit, the collection method, the body site, the fasting status and the fasting duration. |
+| Processing | The processing steps. Each step holds a processing method, a description, the person who performed it and a time. |
 | Notes | Free text remarks about the specimen. |
+| Specimen Definition | The specimen definition that Care created the specimen from. |
 
-### Accession Identifier
+### Specimen requirements
 
-The accession identifier tracks the specimen through collection and processing. Care shows the identifier as a QR code. To find a specimen, scan the QR code or enter the accession identifier.
+The [activity definition](../definitions/activity-definition.mdx) of a service request lists its specimen requirements. Each requirement is a [specimen definition](../definitions/specimen-definition.mdx).
 
-Note: The section where you identify the specimen has the title **Sample Identification**. The rest of the product uses the word "Specimen".
+The service request page shows a specimen section only when the activity definition has specimen requirements. The section has one card for each requirement. A card with no Draft or Available specimen shows **Collection Pending** and **Collect Specimen**.
+
+Care creates a draft specimen for a requirement only when the requirement has no Draft or Available specimen. This happens in two ways:
+
+- A user selects **Collect Specimen** on the requirement's card. Care creates the draft and opens the collection form.
+- A user selects **Print All QR Codes** in the specimen section heading. Care creates drafts for the requirements that have no Draft or Available specimen.
+
+The draft takes its specimen type, and its starting collection method, body site and quantity, from the specimen definition.
+
+The section heading shows **Pending Specimen Collection** with the number of requirements that have no Available specimen. When every requirement has an Available specimen, the heading shows **Collected specimen**.
+
+### Specimen ID
+
+The specimen ID is the identifier in the specimen's QR code and on its printed label. It is also called the accession identifier.
+
+When Care creates a draft specimen, it sets the specimen ID to the specimen's own ID. In the **Sample Identification** block of the collection form, the user then chooses one of two tabs:
+
+- **Generate QR** keeps the specimen's own ID and shows it as a QR code.
+- **Scan Existing** takes an identifier that the user scans with the camera or types in.
+
+Care does not check that a specimen ID is unique, so two specimens can have the same one.
+
+To find a specimen by its ID, a user selects **Scan the QR code** on a location's **Service Requests** page. The user then scans or types the specimen ID. If Care finds the specimen, **Continue** opens its service request page. If not, Care shows "Specimen not found".
 
 ### Processing
 
-Each processing step records what a user did to the sample. After a diagnostic report exists for the parent service request, you can no longer change the processing step of the specimen.
+A processing step records something that a user did to a collected specimen. Each step holds a processing method, a description, the person who performed it and a time.
+
+Once the service request has a diagnostic report, the screen no longer offers a way to add a step. Steps that are already recorded stay on the card, and a user can still edit their description.
+
+### Labels
+
+A user can print the QR code of a specimen as a label, before or after collection.
+
+**Print All QR Codes** first creates the drafts that are missing, then opens the **Print QR Codes** panel. The panel lists the Draft and Available specimens, and the user chooses which ones to print.
+
+Each label carries the specimen's QR code. The user can choose to add the specimen type, the specimen definition's title and the specimen ID.
+
+The **Generate QR** tab and the card of a collected specimen each have **Print QR code**. It prints the QR code of that one specimen.
+
+A label printed from a draft carries the draft's specimen ID. If the user then collects the specimen with **Generate QR**, the specimen keeps that ID, so the label matches.
 
 ### Status
 
 | Status | Description |
 | --- | --- |
-| Draft | Care created the specimen against a specimen requirement. The collection details are not complete. This status is specific to Care and is not part of FHIR. |
-| Available | The collection details are complete. The sample is ready for use. |
-| Unavailable | The sample is not available for testing. |
-| Unsatisfactory | The sample does not meet the quality that the test needs. |
-| Entered in Error | A user created the specimen by mistake. |
+| Draft | Care created the specimen for a specimen requirement. The specimen is not collected yet. |
+| Available | A user collected the specimen with **Mark as collected**. The specimen's card shows **Collected**. |
+| Unavailable | A user discarded the specimen because it is lost, destroyed or consumed. |
+| Unsatisfactory | A user discarded the specimen because quality issues make it unusable. |
+| Entered in Error | A user discarded the specimen because the record was created by mistake. |
 
-A specimen starts in Draft. You fill in the collection details, and the status moves to Available. If you find a problem with the sample, you discard the specimen as Unavailable, Unsatisfactory, or Entered in Error. These three statuses are final. A discarded specimen does not return to Available.
+The screen creates every specimen as Draft. When a user selects **Mark as collected**, the specimen becomes Available, and its card shows **Collected**.
+
+To discard an Available specimen, a user selects **Discard** in the ⋮ menu of its card and chooses a reason. The reason becomes the status. A Draft specimen has no **Discard**.
+
+After a discard, the requirement's card shows **Collect Specimen** again, so a user can collect a new specimen for the same requirement. The discarded specimen moves to the **Specimen History** panel.
+
+The **Specimen History** panel opens from **View Specimen History** in the ⋮ menu of the specimen section heading.
+
+A discarded specimen leaves its card and moves to the **Specimen History** panel. The panel has no buttons or menus, so no screen returns a discarded specimen to Available.
+
+The screen allows collecting, processing and discarding a specimen only while the service request is Draft or Active. In other statuses, **Collect Specimen**, the collection form, **Discard** and processing are disabled.
+
+## How it connects
+
+A specimen belongs to one [service request](./service-request.mdx), and Care takes the patient, the encounter and the facility from that request. The service request page shows all of the request's specimens: Draft and Available specimens on the requirement cards, and discarded specimens in the **Specimen History** panel.
+
+Specimens appear only on the service request page, in the **Scan the QR code** lookup and in referrals. Care has no list of specimens for a patient, an encounter or a location.
+
+A specimen has no direct link to a [diagnostic report](./diagnostic-report.mdx). A report and a specimen meet only through the service request that they share.
+
+On screen, a user can create a diagnostic report only after every specimen requirement has an Available specimen. Until then, Care shows "Please collect the required specimen before creating a report" and disables the create button.
+
+A user can share the specimens of a service request as records in a referral. Sharing a specimen needs "Can Read Specimen". A person who opens the shared specimen in the referral needs access to the referral only.
 
 ## Permissions
 
-| Permission | What it allows | Roles |
+Care gives permissions through the roles that a user holds in departments. The roles named below hold each permission by default.
+
+Three permissions below must be held in the encounter's departments, or in a department of one of the request's locations. The encounter's departments are its departments with their parents, its current location's departments, and the facility's Administration department.
+
+A location's departments are the departments linked to it with their parents, the departments of its parent location, and the facility's Administration department.
+
+| Permission | What it allows | Default roles |
 | --- | --- | --- |
-| Can Create Specimen on Facility | Create, update, collect, process, and discard a specimen. | Facility Admin, Admin, Doctor, Nurse |
-| Can Read Specimen | View a specimen and the specimen history. | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Can Create Specimen on Facility | Collect a specimen, add and edit processing steps, and discard a specimen. Care also checks it when **Collect Specimen** or **Print All QR Codes** creates drafts. You need it in the encounter's departments, or in a department of one of the request's locations. | Facility Admin, Doctor, Nurse |
+| Can Read Service Request | Open the service request page and see its specimens, including the **Specimen History** panel. You need it in the encounter's departments, or in a department of one of the request's locations. To see the list on a location's **Service Requests** page, you need it in a department of that location. | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| Can Read Activity Definition | Load the request's activity definition, which lists the specimen requirements. The service request page needs it. Without it, the page shows only "Error loading service request or activity definition details." You can hold it in any department of the facility. | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer |
+| Can Read Specimen | Find a specimen with **Scan the QR code** and share a specimen in a referral. The service request page does not check it. You need it in the encounter's departments, or in a department of one of the request's locations. | Facility Admin, Administrator, Staff, Doctor, Nurse, Pharmacist |
+| Can List Facility Locations | Choose a location in the location switcher, one way to reach its **Service Requests** page. You need it in a department of that location. | Facility Admin, Administrator, Staff, Doctor, Nurse, Pharmacist |
+
+The service request page shows the specimen controls to every user who can open it. Care refuses to create a draft, collect, process or discard when the user does not hold "Can Create Specimen on Facility".
+
+A Facility Admin, Doctor or Nurse role in the facility's Administration department gives every permission in this table where it is needed. A Staff or Administrator role there lets a user open the page and see the specimens, but not collect, process or discard them.
+
+A Volunteer role holds the two read permissions for the page but not "Can Read Specimen". A Pharmacist role does not hold "Can Read Activity Definition", so the service request page shows only its error message.
+
+These are the default roles. Your installation can also have other roles with their own permissions.
 
 ## Related
 
 - Flow: [Collect a specimen](../../flows/clinical/specimen/collect-a-specimen.mdx)
 - Flow: [Process a specimen](../../flows/clinical/specimen/process-a-specimen.mdx)
 - Flow: [Discard a specimen](../../flows/clinical/specimen/discard-a-specimen.mdx)
-- Flow: [View specimen history](../../flows/clinical/specimen/view-specimen-history.mdx)
-- Concept: [Service Request](../../concepts/clinical/service-request.mdx)
-- Concept: [Diagnostic Report](../../concepts/clinical/diagnostic-report.mdx)
+- Flow: [Find a specimen by its QR code](../../flows/clinical/specimen/find-a-specimen-by-qr-code.mdx)
+- Concept: [Service Request](./service-request.mdx)
+- Concept: [Diagnostic Report](./diagnostic-report.mdx)
+- Concept: [Specimen Definition](../definitions/specimen-definition.mdx)
+- Concept: [Activity Definition](../definitions/activity-definition.mdx)
+- Reference: [Specimen](../../references/clinical/specimen.mdx)

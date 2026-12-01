@@ -6,74 +6,203 @@ sidebar_position: 1
 
 ## Overview
 
-This flow describes how to collect a [specimen](../../../concepts/clinical/specimen.mdx) for a service request in Care. You record the collection details and identify the specimen with a QR code or an accession identifier.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/SmfCb-dOUPI"
+  title="Collect a specimen"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to collect a [specimen](../../../concepts/clinical/specimen.mdx) for a [service request](../../../concepts/clinical/service-request.mdx) in Care. You record the collection details, identify the specimen with a QR code, and then print the specimen labels.
+
+Each specimen answers one specimen requirement of the request. A specimen requirement is a [specimen definition](../../../concepts/definitions/specimen-definition.mdx) that the [activity definition](../../../concepts/definitions/activity-definition.mdx) of the request lists.
 
 ## Pre-requisites
 
-- A user created a service request for the patient, and you open that service request.
-- The requested test or procedure needs one or more specimens.
-- The service request is in Draft or Active status. You can edit specimen fields only in these two statuses.
+- The patient has a service request, and the activity definition of the request lists one or more specimen requirements.
+- If the activity definition lists no specimen requirements, the service request page shows no specimen section.
+- The service request is Draft or Active. The screen allows collecting, processing and discarding only in these two statuses.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Specimen on Facility | Lets you collect a specimen for a service request at the facility. Facility Admin, Admin, Doctor, and Nurse have this permission. |
+| Can Create Specimen on Facility | Lets you create the draft specimen and mark it as collected. **Print All QR Codes** also needs it when it creates drafts. You need it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Doctor and Nurse roles hold it. |
+| Can Read Service Request | Lets you list the service requests of the location and open the service request page. To list them, you need it in a department of the location. For the page, you need it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Read Activity Definition | Lets the service request page load the specimen requirements. Without it, the page shows only an error. You need it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold it. |
+| Can List Facility Locations | Lets you pick a location in the location switcher. Needed only if you use the switcher instead of **Services**. You need it in a department of that location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Pharmacist roles hold it. |
+| Can Read Healthcare Service | Lets you open the location from **Services**. You need it in any department of the facility. Every default role holds it. |
+
+The encounter's departments are the departments added to the encounter and the departments above them. They also include the departments of the encounter's current location and the facility's Administration department.
+
+The departments of a location are the departments linked to it, the departments above them, the departments of its parent location, and the facility's Administration department.
+
+By default, the Facility Admin, Doctor and Nurse roles hold all five permissions. With one of these roles in the facility's Administration department, you hold the five permissions where this flow needs them.
+
+These are the default roles. Your installation can also have other roles with their own permissions.
+
+Care shows **Collect Specimen** to every user who can open the service request page. If you do not hold "Can Create Specimen on Facility" in the places above, Care refuses the save and shows the server's message.
 
 ## Steps
 
 ### 1. Open the service request
 
-Open the detail page of the service request that needs the specimen.
+In the facility sidebar, select **Services**.
 
-The page shows a **Specimens** section. This section lists one card for each required specimen type. Each card shows the collection instructions for that specimen type.
+Open the laboratory service. On the card of your location, select **View Requests**.
 
-### 2. Start the collection
+If you are already in a location, you can also pick your location in the location switcher. Then, in the sidebar of the location, under **Patient Care**, select **Service Requests**.
 
-Select **Collect Specimen** on the card of the specimen type that you collect.
+The location's **Service Requests** page lists the service requests of the location. By default, it shows the Active requests.
 
-Care creates a draft specimen and opens the collection form.
+[View service requests](../service-request/view-service-requests.mdx) describes how to find a service request.
 
-### 3. Record the collection details
+In the row of the service request, select **See Details**. Care opens the service request page.
 
-Enter the collection details in the form.
+On a narrow screen, each service request shows as a card with **See Details**.
 
-| Component | What it captures |
-| --- | --- |
-| Collection Date & Time | The date and time of the collection. This field is optional. |
-| Quantity | The collected amount and its unit. If you enter one of the two, enter both. |
-| Body Site | The part of the body that you collect the specimen from. This field is optional. |
-| Fasting Status | The fasting state of the patient, and the fasting duration. This field is optional. |
-| Notes | More information about the collection. This field is optional. |
+You can also open the service request page from the encounter's Service Requests tab. See [View service requests](../service-request/view-service-requests.mdx).
 
-The form also shows the container requirements for the specimen type, if the type defines them. These requirements are read-only.
+On a phone, select the **Specimen** tab to go to the specimen section.
 
-Note: Care records you as the collector of the specimen.
+![The Service Requests page of the Bio-Chemistry Lab, with See Details in the row of a service request](/media/clinical/specimen/collect-a-specimen-1.png)
+
+### 2. Read the specimen requirement
+
+The specimen section shows one card for each specimen requirement of the request.
+
+The section heading reads **Pending Specimen Collection**, with the number of requirements that are not collected yet.
+
+A card with no specimen shows "Required:", the title of the specimen definition, the **Collection Pending** badge and **Collect Specimen**.
+
+If the requirement has a draft specimen, the card shows the **Draft** badge. It shows a button with up-down arrows in place of **Collect Specimen**.
+
+Read the **Specimen Collection Instructions** panel on the card before you collect the specimen.
+
+The panel shows **Required Type**, **Required Method** and **Patient Prep**. It also shows **Required Container** (**Container**, **Capacity**, **Min. Volume**, **Preparation**) and **Required Processing & Storage** (**Retention**).
+
+![The specimen section of the service request page, with the card of the specimen requirement](/media/clinical/specimen/collect-a-specimen-2.png)
+
+![The card of the specimen requirement with Specimen Collection Instructions open](/media/clinical/specimen/collect-a-specimen-3.png)
+
+### 3. Start the collection
+
+Select **Collect Specimen** (shortcut C) on the card.
+
+If the card already has a draft specimen, select the button with the up-down arrows to open the form again. For example, the card has a draft specimen after you print labels first or select **Cancel**.
+
+Care creates a draft specimen from the specimen definition. Then it opens the collection form in place of the cards.
+
+The draft has the specimen type of the definition. It also has the collection method, body site and quantity that the definition sets.
+
+While the form is open, Care hides the other cards and **Print All QR Codes**.
+
+Care still shows the heading **Pending Specimen Collection** and the header of this card above the form.
 
 ### 4. Identify the specimen
 
-Select how you identify the specimen with the **Generate QR Code** and **Scan Existing** toggle.
+The form starts with **Sample Identification**. It has two tabs, **Generate QR** and **Scan Existing**. **Generate QR** is selected first.
 
-- To create a new identifier, select **Generate QR Code**.
-- To use an identifier that the container already has, select **Scan Existing**. Scan the accession identifier, or type it.
+To use the specimen ID that Care made for the draft, keep **Generate QR**.
 
-### 5. Submit the form
+Care shows "QR code generated successfully" and the QR code of the specimen ID. The specimen ID is the ID of the draft specimen.
 
-Select the submit button on the collection form.
+To print a label for this specimen now, select **Print QR code**.
 
-Care changes the status of the specimen from Draft to Available.
+To use an ID that the container already has, select **Scan Existing**.
 
-### 6. Print the labels
+Type the ID in "Scan or enter specimen identifier".
 
-To print the QR code labels, go back to the service request page. Select **Print All QR Codes**. Care prints a label for each selected specimen.
+To scan the ID instead, select the scan button. Care opens the camera scanner and puts the scanned value in the field.
+
+![Sample Identification in the collection form, with Generate QR selected and the QR code of the draft specimen](/media/clinical/specimen/collect-a-specimen-4.png)
+
+### 5. Enter the collection details
+
+The second part of the form is **Collection Information**.
+
+If the specimen definition names a container, select **See Container Requirements**. The panel shows **Type**, **Container Capacity**, **Minimum Volume** and **Preparation**.
+
+Enter the collection details.
+
+| Components | What it captures |
+| --- | --- |
+| **Collection Date & Time** | The date and time of the collection. The form fills in the current date and time. |
+| **Quantity** | The amount that you collect, as a whole number. The form fills in the quantity that the specimen definition sets. If you enter a value, select a **Unit**. |
+| **Unit** | The unit of the quantity: milligram, gram, milliliter, drop or microgram. If the container of the definition has a capacity, the unit starts as the unit of that capacity. Then **Quantity** is required. If you select a unit, enter a value. |
+| **Collection Method** | How the specimen is collected. Search for a method and select it. The form fills in the method that the specimen definition sets. |
+| **Body Site** | The part of the body that the specimen comes from. Search for a body site and select it. The form fills in the body site that the specimen definition sets. |
+| **Fasting Status** | The fasting status of the patient. Search for a status and select it. |
+| **Fasting Duration (optional)** | How long the patient fasted, in hours. The field shows no unit. Enter a whole number. Care refuses a decimal when you save. |
+| **Notes** | More information about the collection. The card of the collected specimen does not show the note. |
+
+Only **Quantity** can be required. All the other fields are optional.
+
+![Collection Information in the collection form, with the date and time, quantity, collection method and body site filled in](/media/clinical/specimen/collect-a-specimen-5.png)
+
+### 6. Mark the specimen as collected
+
+Select **Mark as collected**.
+
+Care saves the specimen as collected, with you as the collector. Care shows "Specimen Collected" and closes the form.
+
+To close the form without collecting the specimen, select **Cancel**. You can also select the card header above the form.
+
+![The Mark as collected button at the end of the collection form](/media/clinical/specimen/collect-a-specimen-6.png)
+
+![The card of the collected specimen with the Collected badge](/media/clinical/specimen/collect-a-specimen-7.png)
+
+### 7. Print the labels
+
+When no form is open, the specimen section heading shows **Print All QR Codes**.
+
+Select **Print All QR Codes**.
+
+Care first creates a draft specimen for each requirement that has no draft or collected specimen. Then it opens the **Print QR Codes** panel.
+
+The panel lists the draft and collected specimens. All of them are selected at first.
+
+To change the selection, select or clear the specimens. You can also use **Select All** and **Clear Selection**.
+
+At **Show patient details and specimen ID?**, select **Yes** or **No**.
+
+If you select **Yes**, each label also shows the specimen type, the definition title and the specimen ID. Care prints no patient details.
+
+Select **Print Selected**.
+
+The printed page has the title "QR Codes" and one QR code for each selected specimen. Its footer shows "Generated on:" and the date.
+
+A label that you print from a draft carries the specimen ID of the draft. If you collect that draft with **Generate QR**, the specimen keeps the same specimen ID. So a label printed before collection matches the collected specimen.
+
+To print one label, select **Print QR code**. It is on the **Generate QR** tab of the form and on the card of a collected specimen.
+
+![The Print QR Codes panel with the specimen selected and the Print Selected button](/media/clinical/specimen/collect-a-specimen-8.png)
 
 ## Expected Outcome
 
-- Care records the specimen with your collection details.
-- The status of the specimen changes from Draft to Available.
-- The specimen has a QR code or an accession identifier.
-- You can print a QR code label for the specimen from the service request page.
+- The status of the specimen is Available. The card of the requirement shows "Collected specimen:", the title of the specimen definition and the **Collected** badge.
+- The card header also shows **Container Cap**, **Specimen**, **Collected by** and **Processing steps** with the number of steps done. It also has the ⋮ menu.
+- The card body shows the QR code of the specimen ID, with **Print QR code**.
+- The card body also shows **Specimen Collection Instructions** and **Specimen Collection**. Under **Collected Specimen Details**, it shows **Collector**, **Collected Time**, **Body Site**, **Quantity**, **Method** and **Fasting Status**.
+- When the page loads again, the card of a collected specimen starts closed. Select its header to open it.
+- When every requirement has a collected specimen, the section heading reads **Collected specimen**.
+- If you printed the labels, you have one label for each specimen that you selected.
+
+| If you see | What it means | What to do |
+| --- | --- | --- |
+| **Collect Specimen** or the collection form is disabled | The service request is not Draft or Active. The screen allows collecting, processing and discarding only in these two statuses. | Collect the specimen only while the service request is Draft or Active. |
+| "Error loading service request or activity definition details." | Care could not load the service request or its activity definition. You may not hold "Can Read Service Request" or "Can Read Activity Definition" where this page needs them. The request may also have no activity definition. | Check the permissions on this page with your administrator. If the request has no activity definition, you cannot collect a specimen for it. |
+| "Failed to create draft specimen" and a second message from the server | Care did not create the draft specimen. If the server's message is about permission, you lack "Can Create Specimen on Facility" where this flow needs it. That message reads "You do not have permission to create a specimen for this encounter". | Ask your administrator for this permission in the encounter's departments, or in a department of one of the request's locations. |
+| "Failed to create draft specimen" after **Print All QR Codes** | Care did not create the drafts, and the panel does not open. Care shows a message from the server for each draft that the server refused. | Read the server's message. If it is about permission, ask your administrator for "Can Create Specimen on Facility". |
+| "Failed to update specimen" and a second message from the server | Care did not save the specimen as collected. If the server's message is about permission, you lack "Can Create Specimen on Facility" where this flow needs it. That message reads "You do not have permission to write this specimen". A decimal in **Fasting Duration (optional)** also makes the save fail. | Ask your administrator for the permission, or enter a whole number of hours. Then select **Mark as collected** again. |
+| "Draft specimen not created. Please try again." | The draft specimen was not ready when you selected **Mark as collected**. | |
+| "Please enter a valid quantity" | The value in **Quantity** is not a whole number. | Enter a whole number. |
+| "This field is required" at **Quantity** or **Unit** | You entered a value without a unit, or a unit without a value. The unit can come from the capacity of the container. | Enter both the value and the unit. |
 
 ## Related
 
@@ -81,10 +210,13 @@ Concepts:
 
 - [Specimen](../../../concepts/clinical/specimen.mdx)
 - [Service Request](../../../concepts/clinical/service-request.mdx)
+- [Specimen Definition](../../../concepts/definitions/specimen-definition.mdx)
+- [Activity Definition](../../../concepts/definitions/activity-definition.mdx)
 
 Flows:
 
 - [Process a specimen](./process-a-specimen.mdx)
 - [Discard a specimen](./discard-a-specimen.mdx)
-- [View specimen history](./view-specimen-history.mdx)
-- [View service requests](../../../flows/clinical/service-request/view-service-requests.mdx)
+- [Find a specimen by its QR code](./find-a-specimen-by-qr-code.mdx)
+- [View service requests](../service-request/view-service-requests.mdx)
+- [Create a service request](../service-request/create-a-service-request.mdx)
