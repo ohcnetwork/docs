@@ -42,7 +42,7 @@ On issue, the server computes net and gross totals and snapshots each charge ite
 | `cancelled_reason` | `TextField` | `str \| None` | Set when the invoice moves to `cancelled` |
 | `payment_terms` | `TextField` | `str \| None` | Markdown |
 | `note` | `TextField` | `str \| None` | Free-text comments; markdown |
-| `number` | `CharField(1000)` | `str \| None`, default `None` | Auto-generated for return invoices via the facility's `invoice_number_expression` (see [Methods](#methods--save-behaviour)) |
+| `number` | `CharField(1000)` | `str \| None`, default `None` | Generated on create from the facility's `invoice_number_expression` when the request sends none (`InvoiceViewSet.perform_create`), and always for return invoices (`generate_return_invoice`). Empty string when the facility has no expression (see [Methods](#methods--save-behaviour)) |
 | `issue_date` | `DateTimeField` | `datetime \| None` (tz-aware), default `None` | Set when the invoice is issued |
 | `is_refund` | `BooleanField` | `bool`, default `False` | Flags a refund/return invoice; required for negative totals (see validation) |
 
@@ -69,7 +69,7 @@ When `locked` is `True`, the read specs serialize both `total_net` and `total_gr
 
 | Field | Type | Spec shape | Notes |
 | --- | --- | --- | --- |
-| `locked` | `BooleanField`, default `False` | `bool` (read-only on read specs) | Freezes the invoice against further edits; while set, totals serialize as `0` |
+| `locked` | `BooleanField`, default `False` | `bool` (read-only on read specs) | Gates the detail view only: retrieving a locked invoice needs `can_manage_locked_invoice` (`authorize_retrieve` → `check_invoice_lock_permission`), as do the `lock` and `unlock` actions. Updates, item attach/remove, status changes and `cancel_invoice` do not check it. While set, totals serialize as `0` |
 | `lock_history` | `JSONField`, default `[]` | `list[dict]` — each entry `{ user, ... }` | Audit trail of lock/unlock events. On retrieve, each entry's `user` id is hydrated into a `UserSpec` dict |
 
 ## Enums
