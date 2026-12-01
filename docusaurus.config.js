@@ -222,8 +222,24 @@ const config = {
     ({
       // Replace with your project's social card
       image: 'img/ohc_banner.png',
+      metadata: [
+        // Proves to Algolia that we own docs.ohc.network (DocSearch). Keep it:
+        // Algolia may check it again after the first verification.
+        {name: 'algolia-site-verification', content: '91DF49878919E88B'},
+      ],
       colorMode: {
         respectPrefersColorScheme: true,
+      },
+      // Algolia DocSearch — https://docusaurus.io/docs/search#using-algolia-docsearch
+      // The index is filled by the Algolia crawler (Docusaurus v3 template),
+      // configured in the Algolia dashboard, not in this repo. The key is a
+      // public read-only key, so it is safe to commit.
+      // Contextual search (on by default) limits results to the reader's
+      // locale and docs version, so the crawler must also crawl /ml/.
+      algolia: {
+        appId: 'XAY1YU3IX6',
+        apiKey: '47fceaac86df0ac1f9116c12feafaaad',
+        indexName: 'Documentation Website',
       },
       navbar: {
         title: 'Care',
