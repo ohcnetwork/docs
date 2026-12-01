@@ -76,6 +76,17 @@ Applies to every deployment, however you host it:
 - **[Privacy & data protection](./security/privacy-and-data-protection.md)** —
   handling patient data responsibly and meeting your regulatory obligations.
 
+### Configure Care
+
+Once Care is running, however you host it:
+
+- **[Install apps](./configuration/install-apps.md)** — enable an app's
+  frontend part with `REACT_ENABLED_APPS` or the App Store in Admin > Apps,
+  install its backend plug, and match app builds to Care 3.1.
+- **[Define extension fields](./configuration/define-extension-fields.md)** —
+  add fields to patients, accounts, payments and supply deliveries with
+  `CORE_EXTENSIONS_*` JSON Schemas and `x-ui` hints.
+
 :::tip Looking to contribute instead?
 If you want to run Care locally to develop against it rather than operate a
 production instance, see the [Contributor's Guide](/contributing/).

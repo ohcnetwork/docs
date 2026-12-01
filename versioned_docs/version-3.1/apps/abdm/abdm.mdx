@@ -1,0 +1,96 @@
+---
+sidebar_position: 1
+---
+
+# ABDM and ABHA
+
+## Definition
+
+Note: ABDM applies to deployments in India.
+
+The ABDM app works with the patient's Aadhaar number and with Indian mobile numbers.
+
+ABDM is the system where patients hold ABHA accounts and where health facilities are registered. Through ABDM, a facility can fetch a patient's health records from other facilities after the patient approves a consent request.
+
+The ABDM app connects Care to ABDM. With the app, staff can create or link the ABHA number of a [patient](../../concepts/clinical/patient), see the patient's ABHA card, find a patient who shared the ABHA profile at the facility, and fetch the patient's records from other facilities.
+
+An ABHA number is the patient's 14-digit Ayushman Bharat Health Account number. An ABHA address is a name that the patient chooses for the same account. One ABHA number can have more than one ABHA address.
+
+Before staff can use the app, your deployment installs it with its backend and connects it to ABDM. Staff do not install apps. See [Apps in Care](../apps-in-care.mdx).
+
+## Key Attributes
+
+| Components | What it captures |
+| --- | --- |
+| ABHA Number | The patient's 14-digit ABHA number. When staff link it, Care saves it as a patient identifier, named ABHA Number by default. |
+| ABHA Address | The address that the patient chose for the ABHA account. It has at least 4 characters, and uses only letters, numbers, underscores and dots. |
+| ABHA profile | The details of the ABHA account: name, date of birth, gender, address, district, state, pincode, mobile number and email. |
+| ABHA card | The ABHA card of the patient. Care gets the card from ABDM each time you download or print it. |
+| Health Facility Id | The id of your facility in ABDM. Care uses it to link your facility to ABDM. |
+| Consent request | A request to fetch the patient's records over ABDM, for a purpose and a date range. The patient approves or rejects it. |
+
+### The Health Facility Id comes first
+
+Most of the app works only after a person saves the Health Facility Id of your facility in **Configure Health Facility**. Until then, **Generate/Link ABHA Number** is disabled, and **Find Patient by Abha Token** and **Fetch Records over ABDM** do not appear. Care also does not link records to ABHA numbers.
+
+After the save, Care registers your facility with ABDM in the background. **Configure Health Facility** shows whether your facility is **Registered** or **Not Registered**. See [Link your facility to ABDM](./configure-health-facility.mdx).
+
+### Records link to the ABHA number automatically
+
+When staff link an ABHA number to a patient, Care also links the patient's existing records at ABDM-registered facilities to that ABHA number.
+
+After that, Care links new records with no action from staff, when the facility of the encounter has a Health Facility Id. Staff do not link records by hand.
+
+Care links these records:
+
+- A new encounter.
+- The first medication request of the day in an encounter.
+- A completed file upload in an encounter.
+- A new questionnaire response.
+- A new diagnostic report.
+- An issued invoice.
+- An immunization recorded as completed or not done.
+
+### ABDM consent requests are separate from encounter consents
+
+To fetch records from other facilities, staff raise a consent request with **Fetch Records over ABDM** on an [encounter](../../concepts/clinical/encounter.mdx). Care sends the request to ABDM, and the patient approves or rejects it. The request and the records that arrive appear on the **ABDM Records** tab of that encounter.
+
+An ABDM consent request is not the same as a [consent](../../concepts/clinical/consent.mdx) on the **Consents** tab of an encounter. The **Consents** tab holds the consent forms of the patient. The two are separate.
+
+## Where ABDM appears in Care
+
+| Place in Care | What the app adds |
+| --- | --- |
+| Patient registration form | **Generate/Link ABHA Number** at the top of the form, above **Patient Basics**, while the patient has no ABHA number. After an ABHA number is selected, an **ABHA Info** card. |
+| Patient page | **Generate/Link ABHA Number** in the **Actions** column, under **Patient Home**, while the patient has no ABHA number. |
+| Demography tab of the patient | The ABHA number and the ABHA address, with **Download ABHA Card** and **Print ABHA Card**, when the patient has an ABHA number. |
+| Patient search page of the facility | **Find Patient by Abha Token**, to find a patient who shared the ABHA profile through the Scan and Share QR code of the facility. |
+| General settings of the facility | **Configure Health Facility** in the **Configurations** menu. |
+| Encounter overview | **Fetch Records over ABDM** in the actions panel, when the patient has an ABHA number and the facility has a Health Facility Id. |
+| Encounter tabs | An **ABDM Records** tab, with the consent requests of the encounter and the records that arrive. |
+
+Note: Care shows the **ABDM Records** tab on every encounter, also when the patient has no ABHA number. If the encounter uses a configured workspace, Care shows only the tabs that the workspace lists.
+
+## Permissions
+
+| Permission | What it allows | Default roles |
+| --- | --- | --- |
+| Can Create Patient | Link an ABHA number to a patient. Hold it in the facility. When you hold it in the facility, the patient search page also shows **Find Patient by Abha Token**. | Staff, Doctor, Nurse, Administrator, Facility Admin |
+| Can list patients | See the ABHA number, the ABHA address and the ABHA card of a patient. You hold it through a role on the patient: from an organization of an active encounter, from an organization of the patient, or from a role given to you on the patient. | Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer, Pharmacist |
+| Can Update on Facility | Makes the **Configurations** menu appear, which holds **Configure Health Facility**. You hold it in the root organization of the facility. You must also be a member of an organization of the facility. | Facility Admin, Administrator, Staff |
+
+The **ABDM Records** tab lists only the consent requests from encounters in facilities where you are a member of an organization.
+
+## Related
+
+- Concept: [Apps in Care](../apps-in-care.mdx)
+- Concept: [Patient](../../concepts/clinical/patient)
+- Concept: [Encounter](../../concepts/clinical/encounter.mdx)
+- Concept: [Consent](../../concepts/clinical/consent.mdx)
+- Concept: [Facility](../../concepts/facility/facility.mdx)
+- Flow: [Link your facility to ABDM](./configure-health-facility.mdx)
+- Flow: [Create an ABHA number for a patient](./create-abha-number.mdx)
+- Flow: [Link a patient's existing ABHA number](./link-abha-number.mdx)
+- Flow: [View or print a patient's ABHA card](./view-abha-card.mdx)
+- Flow: [Find a patient by Scan and Share token](./find-patient-by-abha-token.mdx)
+- Flow: [Fetch a patient's records over ABDM](./fetch-records-over-abdm.mdx)
