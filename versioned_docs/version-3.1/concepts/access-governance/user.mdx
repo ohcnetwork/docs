@@ -6,57 +6,117 @@ sidebar_position: 4
 
 ## Definition
 
-A **user** in Care is the staff account of a person who works in your organization. Doctors, nurses, and administrators sign in to Care with this account. A user account is separate from a patient record.
+A **[user](https://build.fhir.org/practitioner.html)** in Care is the staff account of a person who works in your facility or organization. Doctors, nurses and administrators sign in to Care with this account.
 
-A user is closest to two FHIR R5 resources. [Practitioner](https://build.fhir.org/practitioner.html) holds the identity of a staff member. [PractitionerRole](https://build.fhir.org/practitionerrole.html) holds the role of a person in an organization. Care does not implement these as literal FHIR resources. The mapping is approximate.
+A user account is separate from a patient record. Patients do not use the staff pages of Care.
+
+Each user has a profile. The owner of the account keeps their own details, security and display settings up to date there.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Prefix | The title of the person, for example Dr., Mr., Mrs., Ms., Miss, or Prof. This attribute is optional. |
+| Prefix | The title before the name, for example Dr., Mr., Mrs., Ms., Miss or Prof. The person can also type another title. This attribute is optional. |
 | First Name | The first name of the person. This attribute is required. |
 | Last Name | The last name of the person. This attribute is required. |
 | Suffix | The text that comes after the name of the person. This attribute is optional. |
 | Username | The name the person types to sign in. This attribute is required. |
 | Email | The email address of the person. This attribute is required. |
 | Phone Number | The phone number of the person. This attribute is required. |
-| Gender | The gender of the person: Male, Female, Transgender, or Non Binary. This attribute is required. |
-| Government Organization | The government organization of the person. You select it one level at a time, for example State and then District. This attribute is optional. |
+| Gender | The gender of the person: Male, Female, Transgender or Non Binary. This attribute is required. |
+| Government organization | The government organization of the person. It is selected one level at a time, and the first level is usually State. This attribute is optional. |
+| Languages | The languages the person uses with patients and colleagues. This attribute is optional. |
+| Qualifications | The professional degrees and registration details of the person. This attribute is optional. |
+| Profile picture | A photo of the person, which only the person uploads or deletes. |
 
 ### Username and Email
 
-You set the Username and the Email when you create the user. You cannot change them later. Select both values with care.
+You set the Username and the Email when you create the user. Care has no option to change them later, so select both values with care.
+
+### Languages and Qualifications
+
+Languages and Qualifications together make up the professional profile of a user. Service accounts have no professional profile.
+
+For each language, the profile records how well the person uses it, from A1 · Beginner to C2 · Proficient. It also records whether the language is preferred. The person chooses from a list of almost 8,000 languages, and the proficiency is optional.
+
+For each qualification, the profile records the degree, the issuing authority and the registration number. The degree comes from a list that your deployment sets up. By default, the list has MBBS, MD, MS, BDS and B.Sc. Nursing.
 
 ### Responsibility Assignments
 
-A user gets access through responsibility assignments. Each assignment joins a Responsibility with a Designation. The designation is the role that the person holds in that responsibility. You can add assignments when you create the user, and you can change them later from the user's profile page. For more information, see [Roles and Permission](../../concepts/access-governance/access-control.mdx).
+A user gets access in Care through roles in organizations: government organizations, the departments of a facility, and responsibilities.
+
+A responsibility assignment joins a Responsibility with a Designation. The designation is the role that the person holds in that responsibility. By default, the designations are Admin, Manager and Member.
+
+You can add assignments when you create the user. If you manage the users of a responsibility, you change a role later with **Change role** in its Users list. For more information, see [Roles and Permission](../../concepts/access-governance/access-control.mdx).
+
+### Profile
+
+Each user has a profile page. Any signed-in staff user can open the profile of a user who is not archived, for example from a list of users.
+
+You open your own profile from the user menu: select your name at the bottom of the sidebar, then select **Profile**.
+
+The profile has up to six tabs. Some tabs show only in certain cases.
+
+| Tab | What it holds | Who sees it |
+| --- | --- | --- |
+| **Profile** | Personal information, contact details, languages, qualifications and location. | Everyone who opens the profile. |
+| **Departments** | The departments of the facility that the user belongs to, with the role in each. | Everyone, when the profile is opened inside a facility. |
+| **Availability** | The schedule of the user in that facility. | Users who can list schedules in that facility, when the profile is opened inside it. |
+| **Theme** | Display settings: color scheme, motion, contrast and font size. | Only the owner of the account. |
+| **Security** | Password and two-factor authentication. | Only the owner of the account. A service account does not have this tab. |
+| **Preferences** | The language of the screens, and Developer Mode. | Only the owner of the account. |
+
+### Who can edit a profile
+
+Only the owner of the account edits the profile. The owner changes their personal details, contact and location, languages, qualifications and profile picture.
+
+Care checks that you are the owner. No role, including an administrator role in a facility or an organization, lets you edit the profile of another user.
+
+### Security
+
+The **Security** tab is where the owner of the account changes their password and turns two-factor authentication on or off.
+
+After the account is created, only the owner changes the password. A person who forgets the password resets it from the sign-in page. Care sends a link by email or a one-time password to the phone.
+
+Two-factor authentication adds a second step at sign-in: a 6-digit code from an authenticator app. When the owner turns it on, Care gives 10 backup codes. Each backup code works one time only, for when the person cannot use the app.
+
+Care sends an email to the person when two-factor authentication is turned on or off.
+
+### Appearance and language
+
+The owner changes how Care looks on the **Theme** tab. Care saves these settings to the account, so they follow the person to any browser where they sign in.
+
+The owner sets the language of the screens and Developer Mode on the **Preferences** tab. Care keeps these two settings in the browser only, so the person sets them again on each browser.
 
 ### Status
 
+In the Users list of an organization or a responsibility, the **Status** column shows one of these values.
+
 | Status | Description |
 | --- | --- |
-| Archived | The person cannot sign in to Care. Care keeps the history of the person. The user card shows a grey "Archived" badge. |
+| **Active** | The person has signed in to Care at least one time. |
+| **Never Logged In** | The person has not signed in to Care yet. |
+| **Archived** | The account was deleted after the person had signed in. Care keeps the account in the list, but you cannot open its profile from there. |
 
-Care shows no status label for an account that is not archived. That person can sign in. Each user card shows one activity badge in place of a status:
+The list on the **Service accounts** tab of an organization has no **Status** column.
 
-| Badge | Description |
-| --- | --- |
-| Online | The person is active in Care now. |
-| Last sign-in time | The time when the person last signed in, for example "2 days ago". |
-| Never Logged In | The person never signed in to Care. |
-| Service Account | The account is a service account, not a person. |
+An account that nobody used to sign in is removed when it is deleted, not archived. Deleting an account needs a superuser; no role gives this access.
 
-Only a Care superuser can archive an account. Care has no option to reactivate an archived account.
+The profile banner shows when the person last signed in, or "Has not signed in yet".
 
 ## Related
 
 - Flow: [Create a user](../../flows/access-governance/user/create-user.mdx)
-- Flow: [Edit a user's profile](../../flows/access-governance/user/edit-user-profile.mdx)
+- Flow: [Edit your profile](../../flows/access-governance/user/edit-user-profile.mdx)
 - Flow: [Change your password](../../flows/access-governance/user/change-password.mdx)
 - Flow: [Turn on two-factor authentication](../../flows/access-governance/user/turn-on-two-factor-authentication.mdx)
+- Flow: [Change how Care looks](../../flows/access-governance/user/change-appearance.mdx)
+- Flow: [Change your language and preferences](../../flows/access-governance/user/change-language-and-preferences.mdx)
 - Flow: [Deactivate a user account](../../flows/access-governance/user/deactivate-user-account.mdx)
 - Flow: [Search for a user](../../flows/access-governance/user/search-for-user.mdx)
+- Flow: [Change or remove a user's role](../../flows/access-governance/access-control/change-or-remove-user-role.mdx)
 - Concept: [Roles and Permission](../../concepts/access-governance/access-control.mdx)
 - Concept: [Organisation](../../concepts/access-governance/organization.mdx)
 - Concept: [Responsibility](../../concepts/access-governance/responsibility.mdx)
+- Concept: [Facility Organization](../../concepts/access-governance/facility-organization.mdx)
+- Reference: [User](../../references/access-governance/user.mdx)
