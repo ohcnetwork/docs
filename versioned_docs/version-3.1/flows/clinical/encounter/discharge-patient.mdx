@@ -6,117 +6,140 @@ sidebar_position: 7
 
 ## Overview
 
-This flow describes how to discharge a patient from an [encounter](../../../concepts/clinical/encounter.mdx) in Care. The discharge records where the patient goes, and when the patient leaves the facility.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/gaUfqmBrbOk"
+  title="Discharge a patient"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
 
-Note: The discharge does not close the encounter. The encounter stays open until someone marks it as complete.
+This flow describes how to discharge a patient from an [encounter](../../../concepts/clinical/encounter.mdx) in Care. The discharge records where the patient goes, when the patient left, and the advice for the patient.
+
+The discharge does not close the encounter. A Discharged encounter stays open until someone completes it.
 
 ## Pre-requisites
 
-- The patient has an open encounter of the type Inpatient, Observation or Emergency.
-- The patient is ready to leave the facility.
+- The encounter type is Inpatient, Observation or Emergency.
+- The encounter is open, and its status is not Discharged yet.
+- You open the encounter from within a facility.
+- You discharge from the encounter that you opened. An encounter that you pick from **Encounter History** is read-only.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Update Encounter non clinical | Lets you record the discharge on an encounter. Administrator, Doctor, Nurse and Facility Administrator hold this permission. |
+| Update Encounter non clinical | Save the discharge. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open the encounter and load the encounter form. The appointment bar shows **Mark for discharge** only when you hold this permission. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list patients | Another way to open the encounter and load the form, together with one of the next two permissions. You hold it through a role on the patient. It does not let you save. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
+| Can view clinical data about patients | With "Can list patients", lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | Gives the same access as the permission above. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+
+The encounter's departments include the departments above them, at any level, and the facility's Administration department.
+
+Note: Care shows the discharge controls without checking "Update Encounter non clinical". If you do not hold it, Care refuses the save.
 
 ## Steps
 
-### 1. Start the discharge
+### 1. Open the discharge form
 
-Open the encounter. Start the discharge from one of these entry points:
+Open the encounter.
 
-- On the **Overview** tab side panel, select the bottom button **Mark for discharge**.
-- Open **Encounter Actions**, then select **Mark for discharge**. The shortcut for **Encounter Actions** is `Shift+E`. The shortcut for the discharge is `m` then `c`.
-- Open the encounter form, then select **Discharge Patient**. The shortcut for the encounter form is `Shift+U`.
+For an Inpatient encounter, use one of these controls:
 
-Care sets the **Encounter Status** to **Discharged**. Care disables this field.
+- On the **Overview** tab, open the **Actions** tab of the side panel. Select **Mark for discharge** at the bottom.
+- Select **Encounter Actions**, or press `Shift+E`. Then select **Mark for discharge**.
+- Press `m` then `c`.
+- If the encounter was created from an appointment, select **Mark for discharge** on the appointment bar.
 
-Note: For an Inpatient encounter that is not discharged yet, Care does not show the completion dialog. Care opens the encounter form with the discharge already selected. You then fill in the discharge details.
+Care opens the encounter form with **Encounter Status** set to Discharged. If the encounter has no end date, Care sets the discharge date and time to now.
 
-### 2. Select the Discharge Disposition
+For an Inpatient, Observation or Emergency encounter, you can also discharge from the encounter form:
 
-Select where the patient goes. This field is required.
+1. Open the encounter form. Select **Edit** on the encounter details bar, or press `Shift+U`. You can also select the edit button (pencil icon) on the **Discharge Details** panel. For the other ways, see [Update encounter details](./update-encounter-details.mdx).
+2. In the **Discharge Patient** box, select **Mark for discharge**.
 
-| Component | What it captures |
-| --- | --- |
-| Discharge Disposition | The place the patient goes to after the facility. |
+Care sets **Encounter Status** to Discharged and shows the discharge fields. If the encounter has no end date, Care sets the discharge date and time to now.
+
+Note: For Observation and Emergency encounters, the encounter form is the only way to discharge. The side panel and **Encounter Actions** offer **Mark as Completed** for these encounters.
+
+Note: Care does not save the discharge until you select **Save Changes** in step 6.
+
+Note: If your facility has set up an encounter workspace, the workspace can change or hide parts of the encounter page.
+
+![The Actions tab of the side panel, with the Mark for discharge button outlined at the bottom.](/media/clinical/encounter/discharge-patient-1.png)
+
+### 2. Select the discharge disposition
+
+Select where the patient goes in **Discharge Disposition**. Care marks this field with an asterisk.
 
 The choices are:
 
 - Home
-- Alternate home
 - Other health care facility
-- Hospice
-- Long term care
 - Left against advice
 - Expired
+- Alternate home
+- Hospice
+- Long term care
 - Psychiatric hospital
 - Rehabilitation
 - Skilled nursing facility
 - Other
 
-Care marks this field with an asterisk. Care refuses the form until you fill it in, for Inpatient, Observation and Emergency encounters.
+If you leave this field empty, Care shows "This field is required" and does not save the form.
 
-Note: Your deployment can pre-fill a default discharge disposition.
+Note: Your deployment can preselect a discharge disposition.
 
-### 3. Set the Discharge Date and Time
+![The encounter form with Encounter Status set to Discharged, with the Discharge Disposition field outlined showing Home.](/media/clinical/encounter/discharge-patient-2.png)
 
-Set when the patient leaves the facility. Care shows this field after the status becomes **Discharged**. The time cannot be earlier than the start of the encounter.
+### 3. Check the discharge date and time
 
-### 4. Write the Discharge Summary Advice
+Check **Discharge Date and Time**. If the patient left at another time, change the date or the time.
 
-Write the advice the patient takes home. This field is optional.
+You cannot select a day before the start of the encounter.
 
-### 5. Check the Hospitalization Details
+![The encounter form, with the Discharge Date and Time fields outlined.](/media/clinical/encounter/discharge-patient-3.png)
 
-Check the rest of the **Hospitalization Details**:
+### 4. Enter the discharge summary advice
+
+Enter the advice for the patient in **Discharge Summary Advice**. This field is optional.
+
+### 5. Check the hospitalization details
+
+Check the other fields of **Hospitalization Details**.
 
 | Component | What it captures |
 | --- | --- |
-| Admit Source | Where the patient came from. |
-| Re-Admission | A switch. Turn it on when the patient comes back for the same problem. |
-| Diet Preference | The dietary requirement of the patient. |
+| **Re-admission** | A switch that marks the encounter as a re-admission. |
+| **Admit Source** | Where the patient came from: Transferred from other hospital, From accident/emergency department, From outpatient department, Born in hospital, General Practitioner referral, Medical Practitioner/physician referral, From nursing home, From psychiatric hospital, From rehabilitation facility or Other. |
+| **Diet Preference** | The diet of the patient: Vegetarian, Dairy free, Nut free, Gluten free, Vegan, Halal, Kosher or None. |
 
-**Admit Source** offers these choices:
+For the other fields of the form, see [Update encounter details](./update-encounter-details.mdx).
 
-- Transferred from other hospital
-- From accident/emergency department
-- From outpatient department
-- Born in hospital
-- General Practitioner referral
-- Medical Practitioner/physician referral
-- From nursing home
-- From psychiatric hospital
-- From rehabilitation facility
-- Other
+### 6. Save the discharge
 
-**Diet Preference** offers these choices:
+Select **Save Changes**.
 
-- Vegetarian
-- Dairy free
-- Nut free
-- Gluten free
-- Vegan
-- Halal
-- Kosher
-- None
+![The discharge form, with the Save Changes button outlined.](/media/clinical/encounter/discharge-patient-4.png)
 
-### 6. Submit the form
-
-Submit the form to save the discharge.
+![The encounter after the message Questionnaire submitted successfully, with the Discharge Details panel outlined showing the discharge date and time, Discharged, the disposition Home and Discharge Summary Advice.](/media/clinical/encounter/discharge-patient-5.png)
 
 ## Expected Outcome
 
-- Care marks the encounter as **Discharged**.
-- The encounter stays open. The care team can still change the encounter, the location, the care team, the departments and the tags.
-- The patient keeps the bed until someone closes the location stay. Care frees the bed when the stay closes, or when someone marks the encounter as complete. See [Assign an Encounter location](./assign-encounter-location.mdx).
-- To close the encounter, someone must mark it as complete. See [Complete an Encounter](./complete-encounter.mdx).
-- Care can move a discharged encounter to another status. Care applies no rules about which status follows which.
-
-Note: Your deployment decides which encounter types your facility uses.
+- Care saves the discharge and shows "Questionnaire submitted successfully". Care returns to the encounter tab that you came from, or to the **Overview** tab.
+- The encounter status is Discharged.
+- The **Discharge Details** panel of the side panel shows the discharge date and time, a **Discharged** badge and the disposition. Its **Discharge Summary Advice** button opens the advice.
+- The encounter stays open. You can still change its details, its location, its departments, its tags and its care team.
+- The patient keeps the bed. Care frees the bed when someone completes the bed stay, or when the encounter is closed. See [Assign an encounter location](./assign-encounter-location.mdx).
+- If someone picks that bed for another patient, Care tells them that the patient in the bed is being discharged.
+- The encounter still counts toward the maximum number of open encounters of the patient at the facility.
+- For an Inpatient encounter, the side panel button now reads **Mark as Completed**. To complete the encounter, see [Complete an encounter](./complete-encounter.mdx).
+- To undo the discharge, open the encounter form and set **Encounter Status** to **In Progress**. Care then clears the discharge date and time.
 
 ## Related
 
@@ -126,6 +149,7 @@ Concepts:
 
 Flows:
 
-- [Update Encounter details](./update-encounter-details.mdx)
-- [Assign an Encounter location](./assign-encounter-location.mdx)
-- [Complete an Encounter](./complete-encounter.mdx)
+- [Update encounter details](./update-encounter-details.mdx)
+- [Assign an encounter location](./assign-encounter-location.mdx)
+- [Complete an encounter](./complete-encounter.mdx)
+- [Add care team members](../care-team/add-care-team-members.mdx)

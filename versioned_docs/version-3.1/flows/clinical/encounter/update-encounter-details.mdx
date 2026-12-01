@@ -6,89 +6,148 @@ sidebar_position: 2
 
 ## Overview
 
-This flow describes how to change the details of an open [encounter](../../../concepts/clinical/encounter.mdx) in Care. You can change the status, the class, the priority and the hospitalization details.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/yrvekfWSX5w"
+  title="Update encounter details"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to change the status, priority, hospital identifier, discharge summary advice and hospitalization details of an open [encounter](../../../concepts/clinical/encounter.mdx) in Care. It also describes how to cancel an encounter, or mark it Entered in error.
 
 ## Pre-requisites
 
-- The patient has an open encounter at your facility, and you opened that encounter.
-- If the encounter is Completed, Cancelled, Discontinued or Entered in error, Care refuses every change. You cannot use this flow.
-- If the patient is discharged, the encounter is still open. You can still update it.
+- The encounter is not Completed, Cancelled, Discontinued or Entered in error.
+- You open the encounter from within a facility.
+- You change the encounter that you opened. An encounter that you pick from **Encounter History** is read-only.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Update Encounter non clinical | Lets you change the non-clinical details of an encounter. Administrators, Doctors, Nurses and Facility Administrators hold this permission. |
+| Update Encounter non clinical | Save the changes in the encounter form. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open the encounter and load the encounter form. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list patients | Another way to open the encounter and load the form, together with one of the next two permissions. You hold it through a role on the patient. It does not let you save. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
+| Can view clinical data about patients | With "Can list patients", lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | Gives the same access as the permission above. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+
+The encounter's departments include the departments above them, at any level, and the facility's Administration department.
+
+Note: Care shows **Edit** and the other controls of this flow without checking "Update Encounter non clinical". If you do not hold it, Care refuses the save.
 
 ## Steps
 
 ### 1. Open the encounter form
 
-Go to the encounter page.
+Open the encounter. Then open the encounter form in one of these ways:
 
-Open **Encounter Actions**. The keyboard shortcut is `Shift+E`.
+- On the encounter details bar, select **Edit**.
+- Press `Shift+U`. This works when **Edit** is on the screen.
+- Select **Encounter Actions**, or press `Shift+E`. Then select **Update Encounter Details**.
+- On the **Overview** tab, open the **Details** tab of the side panel. Select the edit button (pencil icon) on the **Hospitalization Details** panel or the **Discharge Details** panel.
 
-Select **Update Encounter Details**.
+Care shows the **Hospitalization Details** panel only when the encounter has an admit source, a diet preference or a re-admission.
 
-Note: You can also press `Shift+U` on the encounter page. This shortcut opens the same form directly.
+Note: If your facility has set up an encounter workspace, the workspace can change or hide parts of the encounter page.
 
-### 2. Set the encounter status, class and priority
+![An Inpatient encounter on its Overview tab, with the Edit button outlined on the encounter details bar.](/media/clinical/encounter/update-encounter-details-1.png)
 
-Care shows the encounter form. Complete these required fields.
+### 2. Set the status, priority and hospital identifier
 
-| Component | What it captures |
-| --- | --- |
-| Encounter Status | The current state of the encounter. Choose Planned, In Progress, On Hold, Completed, Cancelled, Discontinued or Entered in error. |
-| Encounter Class | The type of care. Choose Inpatient, Ambulatory, Observation, Emergency, Virtual or Home Health. |
-| Priority | The urgency of the encounter. For the full list, see [Encounter](../../../concepts/clinical/encounter.mdx). |
-
-Note: The create form calls the **Encounter Class** field **Type of Encounter**. Both fields hold the same value.
-
-Note: The status list does not hold Discharged. You set that status with the discharge button. See [Discharge a patient](./discharge-patient.mdx).
-
-Note: After the patient is discharged, Care disables the **Encounter Status** field.
-
-Note: Which encounter classes you can choose depends on your deployment's configuration.
-
-Note: Care applies no rules about the order of statuses. While the encounter is open, you can set any status in the list.
-
-### 3. Enter the hospital identifier
-
-Enter the facility's reference number for this encounter in **Hospital Identifier**. The field shows the hint "IP/OP/OBS/EMR Number".
-
-This field is optional.
-
-### 4. Enter the discharge summary advice
-
-Care shows **Discharge Summary Advice** after the patient is discharged. Care also shows it when the encounter already holds advice.
-
-Enter the advice for the patient in the text box. This field is optional.
-
-If you clear the text and save the form, Care removes the earlier advice.
-
-### 5. Complete the hospitalization details
-
-Care shows the **Hospitalization Details** section only for Inpatient, Observation and Emergency encounters.
+Care shows the encounter form. Set these fields.
 
 | Component | What it captures |
 | --- | --- |
-| Re-Admission | A switch. Turn it on when the patient comes back for the same problem. |
-| Admit Source | Where the patient came from. |
-| Discharge Disposition | Where the patient goes after discharge. |
-| Diet Preference | The dietary requirement of the patient. |
+| **Encounter Status** | The status of the encounter. The next table shows the statuses and what each one does. |
+| **Priority** | How urgent the encounter is. For the list of priorities, see [Encounter](../../../concepts/clinical/encounter.mdx). |
+| **Hospital Identifier** | The number that your facility uses for this encounter. The field shows the hint "IP/OP/OBS/EMR number". This field is optional. |
 
-For the full list of choices in each field, see [Encounter](../../../concepts/clinical/encounter.mdx).
+**Encounter Status** offers these statuses:
 
-### 6. Submit the form
+| Status | What Care does when you save |
+| --- | --- |
+| **Planned** | The encounter stays open. Care clears the end date. |
+| **In Progress** | The encounter stays open. Care clears the end date. |
+| **On Hold** | The encounter stays open. Care clears the end date. |
+| **Cancelled** | Care closes the encounter and clears the end date. |
+| **Discontinued** | Care closes the encounter. If the encounter has no end date, Care sets it to now. |
+| **Entered in error** | Care closes the encounter and clears the end date. |
 
-Submit the form. Care saves the encounter.
+Note: **Cancelled**, **Discontinued** and **Entered in error** close the encounter. Read step 6 before you choose one of them.
+
+Note: The list does not offer Completed. To complete the encounter, see [Complete an encounter](./complete-encounter.mdx).
+
+Note: The list does not offer Discharged. For an Inpatient, Observation or Emergency encounter, the form shows the **Discharge Patient** box with **Mark for discharge**. See [Discharge a patient](./discharge-patient.mdx).
+
+Note: If the encounter is Discharged, the list offers only **Discharged** and **In Progress**.
+
+Note: To start a planned encounter, set the status to **In Progress**. See [Start a planned encounter](./start-a-planned-encounter.mdx).
+
+![The encounter form, with the Encounter Status, Priority and Hospital Identifier fields outlined above the Discharge Patient box and Hospitalization Details.](/media/clinical/encounter/update-encounter-details-2.png)
+
+### 3. Enter the discharge summary advice
+
+Care shows **Discharge Summary Advice** when the status is Discharged, or when the encounter already has advice.
+
+Enter the advice for the patient. This field is optional.
+
+If you clear the text and save, Care removes the earlier advice.
+
+### 4. Complete the hospitalization details
+
+Care shows **Hospitalization Details** only for Inpatient, Observation and Emergency encounters.
+
+| Component | What it captures |
+| --- | --- |
+| **Re-admission** | A switch that marks the encounter as a re-admission. |
+| **Admit Source** | Where the patient came from. For the list, see [Encounter](../../../concepts/clinical/encounter.mdx). |
+| **Discharge Disposition** | Where the patient goes after the discharge. Care shows this field when the status is Discharged, or when a disposition is already set. |
+| **Discharge Date and Time** | When the patient was discharged. Care shows this field only when the status is Discharged. |
+| **Diet Preference** | The diet of the patient. For the list, see [Encounter](../../../concepts/clinical/encounter.mdx). |
+
+For the discharge fields, see [Discharge a patient](./discharge-patient.mdx).
+
+Note: For Ambulatory, Virtual and Home Health encounters, Care clears the hospitalization details when you save.
+
+### 5. Save the changes
+
+Select **Save Changes**.
+
+![The encounter form with Priority set to Urgent and a Hospital Identifier entered, with the Save Changes button outlined.](/media/clinical/encounter/update-encounter-details-3.png)
+
+![The encounter after the message Questionnaire submitted successfully, with the encounter details bar outlined showing Inpatient, In Progress and Urgent.](/media/clinical/encounter/update-encounter-details-4.png)
+
+### 6. If needed, cancel the encounter or mark it Entered in error
+
+**Cancelled** and **Entered in error** close the encounter, like Completed.
+
+1. Open the encounter form, as step 1 describes.
+2. In **Encounter Status**, select **Cancelled** or **Entered in error**.
+3. Select **Save Changes**.
+
+When you save, Care does these things:
+
+- Care completes the open bed stays of the encounter and frees the beds.
+- Care ends the links between the encounter and its devices.
+- Care clears the end date of the encounter.
+- The encounter no longer counts toward the maximum number of open encounters of the patient at the facility.
+- Care refuses later changes to the encounter details. The encounter page no longer shows **Edit**.
+
+Note: Care offers **Restart Encounter** only for a Completed encounter. You cannot restart a Cancelled, Discontinued or Entered in error encounter from the encounter page.
+
+Note: The encounter type cannot be changed after the encounter is created. If you chose the wrong type, mark the encounter **Entered in error**. Then create a new encounter. See [Create an encounter](./create-encounter.mdx).
 
 ## Expected Outcome
 
-- Care saves the new encounter details.
-- Care keeps a history of every status change and every encounter class change on the encounter.
-- If you set the status to Completed, Cancelled, Discontinued or Entered in error, Care closes any open location stay for the encounter. Care also releases any device linked to the encounter. After that, nobody can edit the encounter.
+- Care saves the changes and shows "Questionnaire submitted successfully".
+- Care returns to the encounter tab that you came from, or to the **Overview** tab.
+- If you changed the status, Care records the new status and the time of the change.
+- If you set **Cancelled**, **Discontinued** or **Entered in error**, Care closes the encounter, as step 6 describes.
 
 ## Related
 
@@ -98,6 +157,8 @@ Concepts:
 
 Flows:
 
-- [Create an Encounter](./create-encounter.mdx)
+- [Create an encounter](./create-encounter.mdx)
+- [Start a planned encounter](./start-a-planned-encounter.mdx)
 - [Discharge a patient](./discharge-patient.mdx)
-- [Complete an Encounter](./complete-encounter.mdx)
+- [Complete an encounter](./complete-encounter.mdx)
+- [Restart an encounter](./restart-encounter.mdx)
