@@ -9,6 +9,7 @@ A `PaymentReconciliation` is a single payment recorded against an `Account`, and
 **Source:**
 - Model: [`care/emr/models/payment_reconciliation.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/payment_reconciliation.py)
 - Resource spec: [`care/emr/resources/payment_reconciliation/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/payment_reconciliation/spec.py)
+- Viewset: [`care/emr/api/viewsets/payment_reconciliation.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/payment_reconciliation.py)
 
 The model is thin storage: enum-constrained fields are plain `CharField`s and `extensions` is an opaque `JSONField`. The behaviour you integrate against — enum constraints, amount computation, validation, and the read/write schema split — lives in the Pydantic resource specs (`care/emr/resources/payment_reconciliation/spec.py`), built on `EMRResource`.
 
@@ -26,10 +27,10 @@ The model extends `EMRBaseModel`, the shared Care EMR base supplying `external_i
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `facility` | `FK → Facility` (PROTECT) | Facility where the payment is recorded |
-| `target_invoice` | `FK → Invoice` (PROTECT) | The invoice this payment is allocated to. Nullable (`default=None`); one allocation per record. On write, pass the invoice `external_id` (UUID) |
-| `account` | `FK → Account` (PROTECT) | The account being paid. Required even when `target_invoice` is set. On write, pass the account `external_id` (UUID) |
-| `location` | `FK → FacilityLocation` (PROTECT) | Physical location (e.g. the counter) where payment was taken. Nullable. On write, pass the location `external_id` (UUID) |
+| `facility` | `FK → Facility` (PROTECT) | Facility where the payment is recorded. Set server-side from the URL on create |
+| `target_invoice` | `FK → Invoice` (PROTECT) | The invoice this payment is allocated to. Nullable (`default=None`); one allocation per record. On create, pass the invoice `external_id` (UUID); the invoice must belong to `account` and to the URL facility. Not writable on update |
+| `account` | `FK → Account` (PROTECT) | The account being paid. Required even when `target_invoice` is set. On create, pass the account `external_id` (UUID); the account must belong to the URL facility. Not writable on update — use `change_account` |
+| `location` | `FK → FacilityLocation` (PROTECT) | Physical location (e.g. the counter) where payment was taken. Nullable. On create, pass the location `external_id` (UUID); the location must belong to the URL facility, and the user needs `can_list_facility_location_obj` on it. Not writable on update |
 
 ### Classification
 
@@ -60,16 +61,16 @@ Every amount is a `DecimalField(max_digits=20, decimal_places=6)`. Six decimal p
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `tendered_amount` | `Decimal(20, 6)` | Required on write. Amount offered by the issuer |
-| `returned_amount` | `Decimal(20, 6)` | Required on write. Amount returned to the issuer (e.g. change). Must be strictly less than `tendered_amount`, or the write is rejected |
-| `amount` | `Decimal(20, 6)` | Net payment, computed server-side as `tendered_amount - returned_amount`. A client-supplied value is always overwritten |
+| `tendered_amount` | `Decimal(20, 6)` | Required on create; not writable on update. Amount offered by the issuer |
+| `returned_amount` | `Decimal(20, 6)` | Required on create; not writable on update. Amount returned to the issuer (e.g. change). Must be strictly less than `tendered_amount`, or the create is rejected |
+| `amount` | `Decimal(20, 6)` | Net payment, computed server-side on create as `tendered_amount - returned_amount`. A client-supplied value is always overwritten |
 
 ### Flags & extensions
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `is_credit_note` | `BooleanField` → `bool` | Default `False`. Marks the record as a credit note rather than an inbound payment |
-| `extensions` | `JSONField` → `dict` | Default `{}`. Open extension bag. On write, each key is validated against the registered handler for resource type `payment_reconciliation` — unknown keys are currently dropped. On retrieve, rendered through those handlers |
+| `is_credit_note` | `BooleanField` → `bool` | Default `False`. Create only. Marks the record as a credit note rather than an inbound payment. Account sync subtracts credit notes from `total_paid` |
+| `extensions` | `JSONField` → `dict` | Default `{}`. Open extension bag, writable on create only. Each key is validated against the registered handler for resource type `payment_reconciliation` — unknown keys are currently dropped. Retrieve returns the stored dict as-is |
 
 ## Enum values
 
@@ -91,6 +92,8 @@ All enums are `str, Enum` classes in [`spec.py`](https://github.com/ohcnetwork/c
 | `cancelled` |
 | `draft` |
 | `entered_in_error` |
+
+Only records with `status = active` and `outcome = complete` count toward the account's `total_paid`. Move a record to `cancelled` or `entered_in_error` only through the `cancel_payment_reconciliation` action.
 
 ### `PaymentReconciliationKindOptions` (`kind`)
 
@@ -137,15 +140,15 @@ Defined in [`care/emr/resources/payment_reconciliation/spec.py`](https://github.
 
 | Spec class | Role | Notes |
 | --- | --- | --- |
-| `BasePaymentReconciliationSpec` | shared base | Holds `id`, the six enum fields, `disposition`, `payment_datetime`, `method`, `reference_number`, `authorization`, `note`. `__exclude__ = ["target_invoice", "account"]` (FKs handled in hooks). `___extension_resource_type__ = payment_reconciliation` |
-| `PaymentReconciliationWriteSpec` | write · create & update | Adds `target_invoice` (UUID, optional), `account` (UUID, required), `tendered_amount`, `returned_amount`, `amount` (optional), `is_credit_note` (default `False`), `location` (UUID, optional). Mixes in `ExtensionValidator` |
-| `PaymentReconciliationMinimalReadSpec` | read · list | Adds `amount`, `tendered_amount`, `returned_amount`, `is_credit_note`, `created_date`, `modified_date` |
-| `PaymentReconciliationReadSpec` | read · detail (nested) | Extends minimal read; adds `account: dict` (serialized via `AccountReadSpec`) and `target_invoice: dict \| None` (serialized via `InvoiceReadSpec`) |
-| `PaymentReconciliationRetrieveSpec` | read · full retrieve | Extends read; adds `location: dict \| None` (via `FacilityLocationListSpec`), `extensions: dict`, `created_by` / `updated_by`. Also injects `account.patient` via `PatientRetrieveSpec` |
+| `BasePaymentReconciliationSpec` | shared base · write · update | Holds `id`, the six enum fields, `disposition`, `payment_datetime`, `method`, `reference_number`, `authorization`, `note`. `__exclude__ = ["target_invoice", "account"]` (FKs handled in hooks). `___extension_resource_type__ = payment_reconciliation`. The viewset uses it as the update schema, so an update changes only these fields |
+| `PaymentReconciliationWriteSpec` | write · create | Adds `target_invoice` (UUID, optional), `account` (UUID, required), `tendered_amount`, `returned_amount`, `amount` (optional), `is_credit_note` (default `False`), `location` (UUID, optional). Mixes in `ExtensionValidator` |
+| `PaymentReconciliationMinimalReadSpec` | read · base | Adds `amount`, `tendered_amount`, `returned_amount`, `is_credit_note`, `created_date`, `modified_date`. Base class of the read specs; the viewset does not return it directly |
+| `PaymentReconciliationReadSpec` | read · list | Extends minimal read; adds `account: dict` (serialized via `AccountReadSpec`) and `target_invoice: dict \| None` (serialized via `InvoiceReadSpec`). Also the response of `cancel_payment_reconciliation` |
+| `PaymentReconciliationRetrieveSpec` | read · detail | Extends read; adds `location: dict \| None` (via `FacilityLocationListSpec`), `extensions: dict`, `created_by` / `updated_by`. Also injects `account.patient` via `PatientRetrieveSpec`. The response of retrieve, create, and update |
 
 ### Write validation & side effects
 
-`PaymentReconciliationWriteSpec` runs three steps:
+`PaymentReconciliationWriteSpec` is the create schema. It runs three steps:
 
 - The amount validator (`model_validator(mode="after")`, `check_amount_or_factor`) raises `"Returned amount cannot be greater than tendered amount"` when `returned_amount >= tendered_amount`, then sets `amount = tendered_amount - returned_amount`. The spec's `amount` field is advisory and always recomputed.
 - `perform_extra_deserialization(is_update, obj)` resolves the FK UUIDs to model instances:
@@ -175,19 +178,25 @@ Each foreign key uses `on_delete=PROTECT`, so a payment record blocks deletion o
 
 ## Methods & save behaviour
 
-`PaymentReconciliation` defines no custom `save()`; it inherits `EMRBaseModel` behaviour (audit fields, `external_id`, soft delete). Everything below happens in the write spec, not the model:
+`PaymentReconciliation` defines no custom `save()`; it inherits `EMRBaseModel` behaviour (audit fields, `external_id`, soft delete). The write spec and the viewset hold the behaviour:
 
-- `amount` is derived, not stored as sent. On every create and update the write spec computes `amount = tendered_amount - returned_amount` and rejects `returned_amount >= tendered_amount`.
+- `amount` is derived, not stored as sent. On create the write spec computes `amount = tendered_amount - returned_amount` and rejects `returned_amount >= tendered_amount`. Update cannot change any amount.
 - FK resolution happens in `perform_extra_deserialization`: `external_id` UUIDs for `account`, `target_invoice`, and `location` resolve to instances at de-serialization time.
-- `extensions` are validated against the `payment_reconciliation` registry on write and rendered through registered handlers on retrieve.
+- `extensions` are validated against the `payment_reconciliation` registry on create. Retrieve returns the stored value without handler rendering.
+- **Account rebalance**: create, update, `cancel_payment_reconciliation`, and `change_account` each run `rebalance_account_task` inline for the affected accounts (see [Account balance sync](../billing/account.mdx#balance-sync)).
+- **Update guards** (`validate_data`): an update cannot move `status` into `cancelled` or `entered_in_error` (`"Cannot update payment reconciliation, use the cancel endpoint instead"`). A record already in either status cannot change status.
+- **Update locking** (`handle_update`): every update runs inside `AccountLock` on the record's account and re-reads the record. If the record moved to another account meanwhile, the update fails with `ObjectLocked` (HTTP 423).
+- **Cancel (`POST cancel_payment_reconciliation`, detail route)**: the body is `{ "reason": "cancelled" | "entered_in_error" }`. Within `PAYMENT_RECONCILIATION_FREE_CANCEL_PERIOD_MINUTES` of creation (default `0`), write permission is enough. After that the user needs `can_destroy_payment_reconciliation_in_facility`. The action sets `status` to the reason under `AccountLock` and rebalances the account.
+- **Change account (`POST change_account`, list route)**: moves 1 to 100 records to a target account in the facility. Each record must be `active` or `draft` and have no `target_invoice`. It locks every affected account, saves the records, and rebalances each account. It returns HTTP 201.
 
 ## API integration notes
 
-- Create and update use `PaymentReconciliationWriteSpec`; list responses use `PaymentReconciliationMinimalReadSpec`; detail and retrieve responses use `PaymentReconciliationReadSpec` / `PaymentReconciliationRetrieveSpec`.
-- `account` is always required; `target_invoice` is optional and allocates the payment to one invoice. Pass `account`, `target_invoice`, and `location` as `external_id` UUIDs.
+- Create uses `PaymentReconciliationWriteSpec`; update uses `BasePaymentReconciliationSpec`. List responses use `PaymentReconciliationReadSpec`; retrieve, create, and update responses use `PaymentReconciliationRetrieveSpec`.
+- The viewset scopes every query to the facility in the URL. It checks `can_read_payment_reconciliation_in_facility` for reads and `can_write_payment_reconciliation_in_facility` for create, update, and `change_account`.
+- `account` is always required on create; `target_invoice` is optional and allocates the payment to one invoice. Pass `account`, `target_invoice`, and `location` as `external_id` UUIDs.
 - The Pydantic schema constrains the six classification fields (`reconciliation_type`, `status`, `kind`, `issuer_type`, `outcome`, `method`) to the enums above and rejects invalid values, even though each column is a plain `CharField`.
-- Send `tendered_amount` and `returned_amount` (both required); the server derives `amount`, so any value you send for it is ignored.
-- `extensions` holds custom key-value data without a schema migration, validated against registered handlers.
+- On create, send `tendered_amount` and `returned_amount` (both required); the server derives `amount`, so any value you send for it is ignored.
+- `extensions` holds custom key-value data without a schema migration, validated against registered handlers on create.
 
 ## Related
 
