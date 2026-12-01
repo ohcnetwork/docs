@@ -18,7 +18,7 @@ A facility organization's type describes the kind of unit it is within the facil
 
 | Type | What it is |
 | --- | --- |
-| `root` | The system-generated top node, one per facility, created with the facility; cannot be edited or deleted |
+| `root` | The system-generated unit named Administration, one per facility, created with the facility; cannot be edited or deleted, and no unit can be created under it |
 | `dept` | A department — a major functional division such as Cardiology or Radiology |
 | `team` | A working team within the facility, often nested under a department |
 | `role` | A facility-scoped user group, used to grant a shared role to a set of staff |
@@ -28,34 +28,38 @@ A facility organization's type describes the kind of unit it is within the facil
 
 ## How it is structured
 
-Facility organizations form a tree. Every facility is created with a single **root**, and departments, teams, and groups hang beneath it as nested children — a department can itself contain sub-teams, several levels deep.
+Facility organizations form a tree. Every facility is created with a single **root** unit, named Administration. Departments, teams, and groups do not sit under Administration: Care does not allow any unit to be created under it. A department is created at the top level of the facility, beside Administration, and a department can itself contain sub-teams, several levels deep.
 
 ```text
-Facility root → Department (dept) → Team (team)
+Administration (root)        no units under it
+Department (dept) → Team (team)
+Department (dept) → Team (team)
 ```
+
+![The Departments/Teams page of City General Hospital. The list on the left shows the top level of the facility: Endocrinology, Urology, Pharmacy, Laboratory, Emergency, General Medicine and the other units, with Administration, outlined, at the same level as them.](/media/access-governance/facility-organization/facility-organization-1.png)
 
 A unit's name must be unique among its siblings — the units sharing its parent — but the same name can be reused in a different branch of the tree.
 
-The tree is what makes access manageable: a permission granted high in the tree reaches every unit nested under it without being re-granted at each level. Equally, a department "sees" only its own caseload, because patients and resources are attached at or below that department's node — never above it.
+The tree is what makes access manageable: a permission granted in a department reaches every unit nested under it without being re-granted at each level. Because no unit sits under Administration, a role in Administration does not reach a department through the tree. Whether it counts depends on the action. Care counts a role in Administration for every encounter in the facility, and for managing departments and their members. Care does not count it for creating or changing a workspace that belongs to a department: that needs a role in the department or in a unit above it. Equally, a department "sees" only its own caseload, because patients and resources are attached at or below that department's node — never above it.
 
 ## How it connects
 
 - **Facility** — every facility organization belongs to exactly one [facility](../facility/facility.mdx) and shares its lifetime.
-- **Encounters** — an [encounter](../clinical/encounter.mdx) is scoped to one or more responsible facility organizations. This is the link that decides who can reach a patient's encounter: a clinician's role in a responsible department (or any unit above it) is what grants access to that encounter and the clinical data recorded in it.
+- **Encounters** — an [encounter](../clinical/encounter.mdx) is scoped to one or more responsible facility organizations. This is the link that decides who can reach a patient's encounter: a clinician's role in a responsible department (or any unit above it, or in Administration) is what grants access to that encounter and the clinical data recorded in it.
 - **Users & roles** — staff are added as members with a role, which is how Care decides what each person may do within that unit and the units beneath it.
 - **Locations** — physical [locations](../facility/location.mdx) such as wards and beds are modelled separately; a facility organization groups people and access, not rooms (though an encounter's current location also contributes to who can reach it).
 
 ## Permissions
 
-Access to facility organizations is governed by the permissions below. The roles listed are the system (default) roles that carry each permission; a deployment may bind these to its own roles. Because the tree cascades downward, a permission held on a parent unit applies to every unit nested under it.
+Access to facility organizations is governed by the permissions below. The roles listed are the system (default) roles that carry each permission; a deployment may bind these to its own roles. A permission held on a parent unit applies to every unit nested under it. To edit or delete a unit, create a unit under it, or manage its members, the permission also counts when it is held in Administration.
 
 | Permission | Description | System Roles |
 | --- | --- | --- |
 | `can_create_facility_organization` | Create a new department or team beneath an existing unit | Facility Admin |
-| `can_view_facility_organization` | See a facility's organizations and where they sit in the tree | Facility Admin, Admin, Staff, Doctor, Administrator, Nurse, Volunteer |
+| `can_view_facility_organization` | See a facility's organizations and where they sit in the tree | Facility Admin, Staff, Doctor, Administrator, Nurse, Volunteer |
 | `can_manage_facility_organization` | Change a unit's name, description, metadata, and similar details | Facility Admin, Administrator |
 | `can_delete_facility_organization` | Remove a facility organization | Facility Admin |
-| `can_list_facility_organization_users` | See who belongs to a facility organization | Facility Admin, Admin, Staff, Doctor, Administrator, Nurse |
+| `can_list_facility_organization_users` | See who belongs to a facility organization | Facility Admin, Staff, Doctor, Administrator, Nurse |
 | `can_manage_facility_organization_users` | Add, remove, and assign roles to users in a facility organization | Facility Admin, Administrator |
 
 ## Related
