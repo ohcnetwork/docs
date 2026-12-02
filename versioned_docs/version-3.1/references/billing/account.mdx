@@ -13,6 +13,7 @@ Several model fields are opaque `JSONField`s whose real structure lives in the P
 - Resource spec: [`care/emr/resources/account/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/account/spec.py)
 - Default account helper: [`account/default_account.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/account/default_account.py)
 - Balance sync: [`account/sync_items.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/account/sync_items.py)
+- Viewset: [`care/emr/api/viewsets/account.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/account.py)
 - Base resource: [`care/emr/resources/base.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py)
 
 ## Models
@@ -52,12 +53,12 @@ These decimal totals (`max_digits=20, decimal_places=6`, default `0`) are platfo
 | Field | Type | Notes |
 | --- | --- | --- |
 | `total_net` | `DecimalField` | Net total before adjustments. Not populated — the `sync_account_items` logic is commented out, so it holds the default `0` |
-| `total_gross` | `DecimalField` | Sum of `total_price` over charge items in `paid` or `billed` status |
+| `total_gross` | `DecimalField` | Sum of `total_gross` over the account's invoices, excluding invoices in `INVOICE_CANCELLED_STATUS` (`cancelled`, `entered_in_error`) |
 | `total_paid` | `DecimalField` | Sum of `active`+`complete` payment reconciliations, minus credit-note reconciliations |
 | `total_balance` | `DecimalField` | `total_gross − total_paid` |
 | `total_billable_charge_items` | `DecimalField` | Sum of `total_price` over charge items in `billable` status |
 | `total_price_components` | `JSONField` (default `{}`) | Intended price-component breakdown (taxes, discounts, etc.) as a list of `MonetaryComponent` (see [below](#monetarycomponent-shape)). Not populated — the sync logic is commented out |
-| `cached_items` | `JSONField` (default `{}`) | Denormalized snapshot of the account's charge items, serialized as a `list` on retrieve. Not populated — the sync logic is commented out |
+| `cached_items` | `JSONField` (default `{}`) | Intended denormalized snapshot of the account's charge items. The retrieve spec types it as `list`, but the stored value stays the default `{}`. Not populated — the sync logic is commented out |
 | `calculated_at` | `DateTimeField` (nullable) | When the balances were last computed; set to `care_now()` on each sync |
 
 ### Tags & extensions
@@ -65,6 +66,7 @@ These decimal totals (`max_digits=20, decimal_places=6`, default `0`) are platfo
 | Field | Type | Notes |
 | --- | --- | --- |
 | `tags` | `ArrayField[int]` (default `[]`) | Tag IDs applied to the account; rendered through `SingleFacilityTagManager` on read |
+| `tags_data` | `JSONField` (default `{}`) | Per-tag metadata keyed by tag ID string: `{ "<tag_id>": { "expiry": "<datetime>" } }`. The tag manager writes an entry when it sets a tag that has an expiry, and removes it when the tag is unset or expires. On read, each rendered tag gets `expiry`, plus `expired: true` after that time. Not on any spec |
 | `extensions` | `JSONField` (default `{}`) | Open bag for deployment-specific metadata. `ExtensionValidator` checks it against `ExtensionResource.account`; surfaced only on the retrieve spec |
 
 ## Enum values
@@ -154,6 +156,9 @@ The API layer lives in [`resources/account/spec.py`](https://github.com/ohcnetwo
 - **Create** (`AccountCreateSpec`): mixes in `ExtensionValidator` to validate `extensions`, and requires `patient` as a UUID. `perform_extra_deserialization` resolves it via `get_object_or_404(Patient, external_id=...)` and assigns `obj.patient`; `patient` is otherwise excluded from the base serialize loop.
 - **Update** (`AccountUpdateSpec`): mixes in `ExtensionValidator`; `primary_encounter` is optional. When supplied, `perform_extra_deserialization` resolves it via `get_object_or_404(Encounter, external_id=...)` and assigns `obj.primary_encounter`.
 - **Status / billing_status**: the Pydantic enums `AccountStatusOptions` / `AccountBillingStatusOptions` reject any value outside their members.
+- **One open account per patient**: on create and update, the viewset rejects an `active` + `open` account if the patient already has a different `active` + `open` account in the facility (`"Active account already exists for this patient"`).
+- **Primary encounter checks** (update): the encounter must belong to the account's facility and patient. It must not already be the `primary_encounter` of another account (`"Encounter is already associated with an account"`).
+- **Locking**: update and `rebalance` run inside `AccountLock` and re-read the account first.
 - **Read serialization**: `perform_extra_serialization` sets `mapping["id"] = obj.external_id`. `AccountReadSpec` serializes the patient (`PatientListSpec`) and renders tags via `SingleFacilityTagManager`; `AccountRetrieveSpec` serializes the full patient (`PatientRetrieveSpec`, scoped to `obj.facility`) and, when present, the primary encounter (`EncounterRetrieveSpec`).
 - **Totals are read-only**: balance and aggregate fields appear only on read specs. `sync_account_items` recomputes them; client payloads never set them.
 
@@ -166,20 +171,20 @@ The API layer lives in [`resources/account/spec.py`](https://github.com/ohcnetwo
 - `service_period = { "start": care_now() }` (start only)
 - `name = "{patient.name} {YYYY-MM-DD}"`
 
-This runs when the first charge item is added, so the default account materializes on demand. Clients normally never create accounts directly.
+Care calls it when it creates a charge item without an account (the charge item create endpoint and `apply_charge_item_definition`), and when it builds a return invoice. The default account therefore materializes on demand. Clients normally never create accounts directly.
 
 <a id="balance-sync"></a>
 ### Balance sync
 
-`sync_account_items(account)` ([`sync_items.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/account/sync_items.py)) recomputes the totals under an `AccountLock`:
+`sync_account_items(account)` ([`sync_items.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/account/sync_items.py)) recomputes the totals under an `AccountLock`. `AccountLock` opens a transaction and takes a `SELECT … FOR NO KEY UPDATE NOWAIT` row lock on the account. If another request holds the lock, the call fails with `ObjectLocked` (HTTP 423).
 
 - `total_billable_charge_items` = `Σ total_price` of charge items with status `billable`
-- `total_gross` = `Σ total_price` of charge items with status `paid` or `billed`
+- `total_gross` = `Σ total_gross` of the account's invoices whose status is not `cancelled` or `entered_in_error`
 - `total_paid` = `Σ amount` of `active` + `complete` non-credit-note payment reconciliations − the same for credit notes
 - `total_balance` = `total_gross − total_paid`
 - `calculated_at` = `care_now()`
 
-Every sum runs through `care_round`. `total_net`, `cached_items`, and `total_price_components` are not updated — their logic is commented out — so they hold their defaults. `rebalance_account_task(account_id)` is the Celery wrapper that runs the sync and saves.
+Every sum runs through `care_round`. `total_net`, `cached_items`, and `total_price_components` are not updated — their logic is commented out — so they hold their defaults. `rebalance_account_task(account_id)` is a Celery task that takes `AccountLock`, re-reads the account, runs the sync, and saves. Every caller calls it directly, not through `.delay`, so the rebalance runs inside the request.
 
 ## Related models
 
@@ -196,13 +201,15 @@ primary_encounter → FK emr.Encounter (SET_NULL, nullable)
 ## API integration notes
 
 - The REST API aligns to the FHIR `Account` resource, but spec field names and enum values differ (enums use underscores, not hyphens).
-- `get_default_account` creates the default account when the first charge item is added for a patient in a facility; clients normally do not create accounts directly.
+- `get_default_account` creates the default account when Care first creates a charge item without an account for a patient in a facility; clients normally do not create accounts directly.
+- The `default_account` action (POST, list route) takes `patient`, `facility`, and `encounter` UUIDs. It returns the account whose `primary_encounter` is that encounter, else the patient's `active` + `open` account. It does not create an account; with no match it returns a 400 error, `"No account found"`.
+- The `rebalance` action (POST, detail route) runs `sync_account_items` under `AccountLock`, saves, and returns `AccountRetrieveSpec`.
 - On **create**, supply `patient` as the patient's `external_id` (UUID); `facility` is server-scoped.
 - On **update**, `primary_encounter` accepts an encounter `external_id` (UUID); only the base fields plus `primary_encounter` are mutable.
 - Balance and aggregate fields (`total_net`, `total_gross`, `total_paid`, `total_balance`, `total_billable_charge_items`, `total_price_components`, `cached_items`, `calculated_at`) are platform-maintained and appear only on read specs — never set them from clients.
 - `service_period` requires timezone-aware datetimes with `start <= end`.
 - `extensions` is the supported place for custom key-value data without schema migrations; `ExtensionValidator` checks it, and it surfaces only on the retrieve spec.
-- Gate account data behind permissions that restrict access to users with rights to financial information.
+- The viewset scopes every query to the facility in the URL. It checks `can_read_account_in_facility` for list, retrieve, and `default_account`; `can_create_account_in_facility` for create; and `can_update_account_in_facility` for update and `rebalance`.
 
 ## Related
 

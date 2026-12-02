@@ -4,138 +4,164 @@ sidebar_position: 3
 
 # Inventory Item
 
-`InventoryItem` records how much of one [`Product`](../supply/product.mdx) is on hand at one [facility location](../facility/location.mdx). Deliveries move product in, dispenses move it out, and the server recomputes the balance into `net_content`. You never create these rows — the server does, and the only field a client can write is `status`, such as marking a line `inactive` when stock is damaged or pulled from circulation.
+Technical reference for the `InventoryItem` model in Care EMR. For what an inventory item is, see the [Inventory Item](../../concepts/supply/inventory-item.mdx) concept.
+
+An `InventoryItem` is the stock of one [`Product`](./product.mdx), which is one batch, at one [location](../facility/location.mdx). The API is read-only. Care creates the rows and calculates `net_content` from delivered items and dispenses.
 
 **Source:**
-- Model: [`care/emr/models/inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/inventory_item.py)
-- Spec: [`care/emr/resources/inventory/inventory_item/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/spec.py)
-- Helpers: [`create_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/create_inventory_item.py), [`sync_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/sync_inventory_item.py)
 
-The Django model is storage. The Pydantic resource specs (`care/emr/resources/inventory/inventory_item/`) define the `status` enum and the read schema, inlining the `product` and `location` objects that the model holds only as foreign keys.
+- Model: [`care/emr/models/inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/inventory_item.py) · constraint migration [`0083_inventoryitem_unique_active_inventory_product_location.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/migrations/0083_inventoryitem_unique_active_inventory_product_location.py)
+- Spec: [`care/emr/resources/inventory/inventory_item/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/spec.py)
+- Helpers: [`create_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/create_inventory_item.py) · [`sync_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/sync_inventory_item.py)
+- Viewset: [`care/emr/api/viewsets/inventory/inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/inventory/inventory_item.py)
+- Lock: `InventoryItemLock` in [`care/emr/locks/billing.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/locks/billing.py)
+
+The Django model is the storage layer. The Pydantic resource specs define the `status` enum and the read schema, which nests the `product` and `location` objects that the model holds as foreign keys.
 
 ## Models
 
 | Model | Purpose |
 | --- | --- |
-| `InventoryItem` | Stock of one product at one location, with its current net quantity |
-
-`InventoryItem` extends `EMRBaseModel`, the shared Care EMR base providing `external_id`, audit fields, and soft-delete semantics. See [Base model](../foundation/base-model.mdx).
+| `InventoryItem` | The stock of one product (one batch) at one location |
 
 ## `InventoryItem` fields
 
-| Field | Type | Required | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `location` | `FK → FacilityLocation` | yes | — | `on_delete=PROTECT`. The location holding the stock (central store, ward pharmacy, and so on). |
-| `product` | `FK → Product` | yes | — | `on_delete=PROTECT`. The product being tracked. |
-| `status` | `CharField(255)` | yes | — | The model field is an unconstrained string; the spec restricts it to `InventoryItemStatusOptions` (see below). |
-| `net_content` | `DecimalField` | no | `Decimal(0)` | `max_digits=20`, `decimal_places=6`. On-hand quantity, computed by the server — see [`sync()`](#sync_inventory_item). Goes negative when dispenses and outgoing deliveries outrun incoming stock. |
+| Field | Type | Notes |
+| --- | --- | --- |
+| `location` | `FK → FacilityLocation`, `PROTECT` | Required. The location that holds the stock |
+| `product` | `FK → Product`, `PROTECT` | Required. The product is one batch: it carries `lot_number` and `expiration_date`. So stock is kept per batch per location |
+| `status` | `CharField(255)` | Spec-bound to `InventoryItemStatusOptions`. Care sets only `active`, when it creates the row. No endpoint changes it |
+| `net_content` | `DecimalField`, `max_digits=20`, `decimal_places=6`, default `Decimal(0)` | The stock. Calculated from scratch by `sync_inventory_item`. Returned as a whole number |
 
-The `(location, product)` pair is unique — one inventory item per product per location — enforced in `save()` (see [Methods & save behaviour](#methods--save-behaviour)).
+A database constraint, `unique_active_inventory_product_location`, allows one row per `product` and `location` among rows that are not deleted (`deleted=False`). The model has no `save()` override.
 
 ### `InventoryItemStatusOptions` values
 
-Defined in [`spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/spec.py). The spec accepts only these three values; the model field itself stays an open `CharField`:
+Defined in `spec.py`. The labels are the ones Care's frontend shows.
 
-| Value | Meaning |
-| --- | --- |
-| `active` | Live and dispensable. Set when the server auto-creates a row. |
-| `inactive` | No longer dispensed — damaged stock, or another hold. |
-| `entered_in_error` | Record created in error. |
+| Value | Label | Notes |
+| --- | --- | --- |
+| `active` | Active | Set by `create_inventory_item` when it creates the row. The only status the code sets |
+| `inactive` | Inactive | Defined, but no code sets it |
+| `entered_in_error` | Entered in Error | Defined, but no code sets it |
+
+The Status filter of Care's frontend stock list offers all three values.
 
 ## Related models
 
-Two foreign keys anchor the row; two transactional sources set its quantity:
+| Relation | Notes |
+| --- | --- |
+| `location → FacilityLocation` | See [Location](../facility/location.mdx) |
+| `product → Product` | See [Product](./product.mdx) |
+| `SupplyDelivery.supplied_inventory_item → InventoryItem` | The stock record a delivered item takes from or adds to. See [Supply Delivery](./supply-delivery.mdx) |
+| `MedicationDispense` | A dispense from this stock record lowers it. See [Medication Dispense](../medications/medication-dispense.mdx) |
 
-```text
-location → FK FacilityLocation (PROTECT)
-product  → FK Product (PROTECT)
+`sync_inventory_item` calculates `net_content` from these rows:
 
-drives net_content (read in sync_inventory_item):
-  SupplyDelivery       (incoming completed, outgoing in-progress/completed)
-  MedicationDispense   (dispensed-out, excluding cancelled statuses)
-```
-
-Both foreign keys are `on_delete=PROTECT`: a location or product can't be hard-deleted while an inventory row references it. The records that move `net_content` live in [Supply Delivery](../supply/supply-delivery.mdx) and [Medication Dispense](../medications/medication-dispense.mdx).
+| Rows | Effect on `net_content` |
+| --- | --- |
+| `SupplyDelivery` with status `completed`, whose order's destination is this location and whose stock record's product is this product | Adds `supplied_item_quantity` |
+| `SupplyDelivery` of an internal delivery (`order.origin` set) that takes from this stock record, with status `in_progress` or `completed` | Subtracts `supplied_item_quantity` |
+| `MedicationDispense` from this stock record that is not cancelled | Subtracts the dispensed quantity |
 
 ## Resource specs (API schema)
 
-All specs extend `EMRResource` (`care/emr/resources/base.py`), which supplies `serialize` / `de_serialize` and the `perform_extra_serialization` hook that inlines the nested `product` and `location` objects.
-
-| Spec class | Role | Fields exposed | Notes |
-| --- | --- | --- | --- |
-| `BaseInventoryItemSpec` | shared | `id`, `status` | `__model__ = InventoryItem`, `__exclude__ = []`. `status` typed as `InventoryItemStatusOptions`. |
-| `InventoryItemWriteSpec` | write | `id`, `status` | Inherits `BaseInventoryItemSpec` unchanged. Only `status` is client-writable; `product`, `location`, and `net_content` are server-maintained. |
-| `InventoryItemReadSpec` | read · list | `id`, `status`, `net_content`, `product`, `location` | See serialization below. |
-| `InventoryItemRetrieveSpec` | read · detail | same as `InventoryItemReadSpec` | A `pass` subclass — identical shape to the list spec. |
-
-### Read serialization (`InventoryItemReadSpec.perform_extra_serialization`)
-
-| Field | Serialized shape | Source |
+| Spec class | Used for | Fields and behaviour |
 | --- | --- | --- |
-| `id` | `UUID4` | `obj.external_id` — the public id, not the internal pk. |
-| `net_content` | `Decimal` (`max_digits=20`, `decimal_places=0` on the read field) | model `net_content`. |
-| `product` | nested `dict` | `ProductReadSpec.serialize(obj.product).to_json()` — carries nested `product_knowledge` and optional `charge_item_definition`. See [Product](../supply/product.mdx). |
-| `location` | nested `dict` | `FacilityLocationListSpec.serialize(obj.location).to_json()` — carries `parent`, `mode`, `has_children`, `system_availability_status`, and optional `current_encounter`. See [Location](../facility/location.mdx). |
+| `BaseInventoryItemSpec` | Shared base | `id` (optional), `status: InventoryItemStatusOptions`. `__model__ = InventoryItem`, `__exclude__ = []` |
+| `InventoryItemWriteSpec` | Not used | The viewset names it as `pydantic_model`, but the viewset has only list and retrieve, so no request uses it |
+| `InventoryItemReadSpec` | Read, list | `id`, `status`, `net_content` (`decimal_places=0`), `product` as a nested `ProductReadSpec` object with its catalog entry, and `location` as a nested `FacilityLocationListSpec` object |
+| `InventoryItemRetrieveSpec` | Read, one item | A `pass` subclass of `InventoryItemReadSpec`: the same shape |
 
-`status` (typed `InventoryItemStatusOptions`) carries through from `BaseInventoryItemSpec`. There is no `CreateSpec`; rows are never created through a client write path.
+The API has no create spec in use and no write path. Care creates every row itself.
 
 ## Methods & save behaviour
 
-### `save()`
-
-On creation only (when `self.id` is unset), `save()` enforces the `(location, product)` uniqueness:
-
-```text
-if creating and InventoryItem with same (location, product) exists:
-    raise ValueError("Inventory item already exists")
-```
-
-- The check runs only for new rows; updates to an existing item skip it.
-- A violation raises a plain `ValueError`, not a database `IntegrityError`, so callers creating items through the ORM must handle it.
-
 ### `create_inventory_item(product, location)`
 
-Helper in [`create_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/create_inventory_item.py). Idempotent get-or-create:
+- The only code that creates stock records. It returns the existing row for the product and location, or creates one with status `active` and `net_content` 0.
+- For a delivered item of an order without origin (a purchase delivery or a medication return), Care calls it for the destination and links the item to that row.
+- For an internal delivered item, Care also creates the destination's row for the same product if it is missing.
 
-- Returns the existing `(product, location)` row if one exists.
-- Otherwise creates one with `status=active`, `net_content=0`, and saves it.
+### `sync_inventory_item(inventory_item)`
 
-### `sync_inventory_item()`
+- It recalculates `net_content` from scratch, with the rows in "Related models", and saves the total. It does not adjust the old value.
+- It holds `InventoryItemLock`, a row lock on the inventory item. `InventoryLock` in `care/emr/locks/inventory.py` exists, but no code uses it.
+- Care refuses the writes that would need more stock than a record holds: an internal delivered item ("Insufficient stock"), a dispense and a delivery order cancel ("Inventory item does not have enough stock").
 
-Helper in [`sync_inventory_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/sync_inventory_item.py), the source of truth for `net_content`. Holding `InventoryLock(product, location)`, it recomputes the balance from the transactional records and writes it back:
+### When stock is recalculated
 
-```text
-net_content =
-    Σ incoming completed deliveries  (SupplyDelivery.status == completed,
-                                      order.destination == location,
-                                      supplied_inventory_item.product == product)
-  - Σ outgoing in-progress + completed deliveries
-                                     (SupplyDelivery.order.origin is not null,
-                                      supplied_inventory_item == this item,
-                                      status in {in_progress, completed})
-  - Σ dispenses                      (MedicationDispense.item == this item,
-                                      excluding cancelled statuses)
-```
+Care calls `sync_inventory_item` at exactly these points. There are no signals or save hooks for stock.
 
-- If no row exists for `(product, location)`, one is auto-created (`status=active`, `net_content=0`) before computing.
-- `net_content` is the aggregate sum of `supplied_item_quantity` / dispense `quantity`, and can be negative.
-- Runs whenever a delivery completes or a dispense changes, so the balance stays current.
+- After every delivered item create and update, whatever the status. Care recalculates the item's stock record and, for an internal item, also the destination's record for the same product.
+- When a delivery order moves to `abandoned` or `entered_in_error`.
+- After a dispense is created or updated.
+- When a dispense order is cancelled.
+
+For what each delivery event does to stock, see "Stock effects" in [Supply Delivery](./supply-delivery.mdx).
 
 ## API integration notes
 
-- Rows are server-maintained: they come from `create_inventory_item` / `sync_inventory_item`, never a direct client create. The only meaningful client write is `status` (for example, setting `inactive`).
-- One row exists per `(location, product)` pair. `net_content` is adjusted on that row, not by inserting duplicates.
-- Don't patch `net_content` directly — `sync_inventory_item` recomputes it under an `InventoryLock`, and the next sync overwrites your value.
-- Read responses inline the full `product` (with `product_knowledge`) and `location` objects, not just their ids.
-- `location` and `product` are `PROTECT` foreign keys, so referenced products and locations can't be hard-deleted while stock rows exist.
+### Endpoints
+
+`InventoryItemViewSet` serves inventory items at `/api/v1/facility/{facility}/location/{location}/product/`. It has list and retrieve only. No endpoint creates, edits or deletes an inventory item.
+
+| Action | Request | Notes |
+| --- | --- | --- |
+| list | `GET …/location/{location}/product/` | Care's frontend stock list sends status, catalog entry, expiration range and ordering, 14 rows per page |
+| retrieve | `GET …/location/{location}/product/{id}/` | The item must be at the location in the URL |
+
+### Filters
+
+| Parameter | Behaviour |
+| --- | --- |
+| `product_knowledge` | The catalog entry (`product__product_knowledge__external_id`) |
+| `status` | The inventory item status |
+| `net_content_gt` | Stock greater than the value. Care's frontend stock picker for internal deliveries sends `net_content_gt=0` |
+| `include_children` | With `true`, the list also takes the stock of locations below the location in the URL |
+
+- The list also filters on a range of the product's expiration date.
+- The list sorts by created date, modified date, `net_content` and `product__expiration_date`.
+- There is no filter by product (batch) id.
+
+### Authorization
+
+| Permission | Slug | Default roles |
+| --- | --- | --- |
+| "Can Read Inventory Item" | `can_read_inventory_item` | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+
+| Action | Care checks | Refusal |
+| --- | --- | --- |
+| list | "Can Read Inventory Item" in the organizations of the location in the URL | "You do not have permission to read inventory items" |
+| retrieve | The same permission at the location in the URL. The item must be at that location | "Inventory item does not belong to the specified location" |
+
+- The location's organizations are the departments linked to the location with their parent departments, the parent location's organizations, and the facility's root organization "Administration".
+- To open a location, Care's API also needs "Can List Facility Locations" in the location's organizations. By default Volunteer does not hold it.
+- The role lists are defaults. The Admin role of the permission files is left out: role sync leaves it with the responsibility-organization context only.
+
+### Other notes
+
+- Do not try to set `status` or `net_content`: no endpoint takes them, and the next recalculation overwrites `net_content`.
+- One row exists per product and location. Stock changes update that row; they do not add rows.
+- Read responses nest the full `product` (with its catalog entry) and `location` objects.
+
+### Errors
+
+| Message | Cause |
+| --- | --- |
+| "You do not have permission to read inventory items" | List without "Can Read Inventory Item" at the location |
+| "Inventory item does not belong to the specified location" | Retrieve of an item that is at another location |
+| "Inventory item does not have enough stock" | A dispense or a delivery order cancel that needs more stock than the record holds |
+| "Insufficient stock" | An internal delivered item for more than the record holds |
 
 ## Related
 
-- Reference: [Product](../supply/product.mdx)
-- Reference: [Supply Request](../supply/supply-request.mdx)
-- Reference: [Supply Delivery](../supply/supply-delivery.mdx)
+- Concept: [Inventory Item](../../concepts/supply/inventory-item.mdx)
+- Reference: [Product](./product.mdx)
+- Reference: [Supply Delivery](./supply-delivery.mdx)
+- Reference: [Request Order](./request-order.mdx)
 - Reference: [Medication Dispense](../medications/medication-dispense.mdx)
 - Reference: [Location](../facility/location.mdx)
-- Reference: [Base model](../foundation/base-model.mdx)
+- Reference: [EMR base model](../foundation/base-model.mdx)
 - Source: [inventory_item.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/inventory_item.py)
 - Source: [inventory_item spec on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/inventory/inventory_item/spec.py)

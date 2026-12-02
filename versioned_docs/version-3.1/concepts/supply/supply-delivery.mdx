@@ -2,57 +2,133 @@
 sidebar_position: 6
 ---
 
-# Supply Delivery
+# Internal Delivery
 
 ## Definition
 
-A **[supply delivery](https://build.fhir.org/supplydelivery.html)** in Care records stock that moves from one location to another location in the same facility. For example, the central store dispatches supplies to a ward. One supply delivery groups one or more delivered items under a single delivery. When you complete the delivery, Care moves the stock from the source location count to the destination location count.
+An **internal delivery** in Care records stock that one location sends to another location of the same facility. It can answer a [stock request](./supply-request.mdx), or it can stand alone. One internal delivery bundles one or more [delivered items](https://build.fhir.org/supplydelivery.html), and each delivered item names a batch in stock at the sending location and a quantity.
 
-Care uses the same delivery mechanism for two purposes. A supply delivery names an internal source location in the same facility. A purchase delivery receives stock from an outside vendor. Both types share the same fields, the same statuses, and the same screens. The source you name decides which type the delivery is.
+The sending location creates the internal delivery with **Create Delivery** under **Inventory** > **Internal Transfers** > **To Dispatch** > **Outgoing Deliveries**, or with **Create Delivery Order** on a stock request. The receiving location receives the items under **To Receive** > **Incoming Deliveries**.
+
+Care takes each item out of the stock of the sending location as soon as you add the item to the delivery. Care adds the item to the stock of the receiving location when the receiving location receives it with **Receive & Update Stock**. Completing the delivery does not change the stock.
+
+Care uses one delivery mechanism for internal deliveries and [purchase deliveries](./purchase-delivery.mdx). Both use the same form, the same statuses, and the same delivery page. An internal delivery comes from a sending location, and a purchase delivery comes from a supplier.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Name | The name of the delivery. This is required. |
-| Note | Extra information about the delivery. This is optional. |
-| Deliver From | The facility location that the stock comes from. This is required. |
-| Destination | The facility location that receives the goods. This is required, and defaults to your current location. |
-| Supply Order | The supply order that this delivery fulfills. This is optional. |
+| Name | The name of the delivery. This field is required. |
+| Deliver To | The receiving location. This field is required. |
+| Note | Extra information about the delivery. This field is optional. |
+| Tags | Tags for the delivery. This field is optional. The form shows it only when you create the delivery. |
+| Additional fields | Any extra fields that your deployment defines for deliveries. |
 
-### Supply Order link
+### Origin and Deliver To
 
-You can link a supply delivery to the supply order that it fulfills. Care then pre-fills the name, the source location, the destination, and the tags of the delivery from that order.
+The form has no **Deliver From** field. The sending location is the location where you create the delivery, and the delivery page shows it as **Origin**.
+
+**Deliver To** lists the other locations of the facility whose inventory usage is not None. Care refuses a receiving location that is the same as the sending location or that is in another facility. When you create the delivery from a stock request, Care fills in **Deliver To** from the request and locks it.
+
+After you create the delivery, you cannot change either location.
+
+Note: The edit form of an internal delivery shows **Deliver To**, also for a delivery created from a stock request. If you change it, Care shows **Order updated successfully**, but the delivery keeps its first receiving location.
+
+### Where internal deliveries show
+
+| Location | Where the delivery shows |
+| --- | --- |
+| Sending location | **To Dispatch** > **Outgoing Deliveries**. The **Created** tab lists Draft and Pending deliveries. The **Completed** tab lists Completed, Abandoned, and Entered in Error deliveries. |
+| Receiving location | **To Receive** > **Incoming Deliveries**. The **In Transit** tab lists Pending deliveries, and the **Completed** tab lists Completed deliveries. Draft, Abandoned, and Entered in Error deliveries do not show here. |
 
 ### Delivered items
 
-You add delivered items after you create the delivery. Each delivered item names an inventory item and a quantity. The inventory item is a specific batch that is already in stock at the source location. Care checks that the source location holds enough stock before it accepts the item.
+You add delivered items while the delivery is Draft. **Add Item** adds one item at a time. If the delivery answers a stock request, **Load from order** adds the requested items of that request.
+
+For each item, you choose a product and then a batch in stock at the sending location. The batch list shows only batches with stock above zero, and it includes expired batches.
+
+The quantity is a whole number of at least 1. Care refuses a quantity that is more than the stock of the batch, with "Insufficient stock". The form does not check the quantity before you save.
+
+Care saves each delivered item as In Progress. You cannot edit a saved item of an internal delivery. By default, a delivery holds at most 100 items that are In Progress.
+
+### Delivered item status
+
+| Status | Description |
+| --- | --- |
+| In Progress | The item is part of the delivery and is not received yet. Care already took its quantity out of the stock of the sending location. |
+| Completed | The receiving location received the item. Care added its quantity to the stock of the receiving location. |
+| Abandoned | Someone abandoned the item before it was received. Care gave its quantity back to the sending location. |
+| Entered in Error | Someone marked the item as entered in error before it was received. Care gave its quantity back to the sending location. |
+
+While the delivery is Draft, the ⋮ menu of each In Progress item offers **Mark as Abandoned** and **Mark as entered in error**. While the delivery is Pending, the receiving location receives each item as Completed or Abandoned.
+
+After an item is Completed, Abandoned, or Entered in Error, its status cannot change.
+
+Each received item also has a condition: Normal or Damaged. **Mark as Damaged** receives the ticked items as Completed with the condition Damaged. A Damaged item counts in the stock the same as a Normal item.
+
+### How the stock changes
+
+- When you add an item, Care takes its quantity out of the stock of the sending location at once. The same stock cannot be sent twice.
+- When the receiving location receives an item as Completed, Care adds its quantity to the stock of the same batch at the receiving location. The stock of the sending location stays lower.
+- When an In Progress item is abandoned or marked as entered in error, Care gives its quantity back to the sending location.
+- When the delivery is completed, no stock changes.
+- When the whole delivery is abandoned or marked as entered in error, Care reverses the stock of its items, as described under Status.
 
 ### Status
 
 | Status | Description |
 | --- | --- |
-| Draft | You started the delivery, and you can still change it. |
-| Pending | The delivery waits for the destination location to receive it. |
-| Completed | The destination location received the delivery. Care updated the stock counts. |
-| Abandoned | Nobody continues with the delivery. |
-| Entered in Error | Somebody recorded the delivery by mistake. |
+| Draft | Care creates every new delivery as Draft. The sending location adds items and can edit the delivery with **Edit Order**. **Mark as Approved** moves the delivery to Pending. It is disabled until the delivery has at least one item that is In Progress or Completed. |
+| Pending | The delivery is approved and in transit. The receiving location receives its items with **Receive & Update Stock**. The sending location has no status controls for it. |
+| Completed | Every item is Completed, Abandoned, or Entered in Error, and someone at the receiving location selected **Mark as Completed**. |
+| Abandoned | Someone abandoned the delivery. Care set its items to Abandoned, gave back their stock, and refuses any further status change. |
+| Entered in Error | Someone marked the delivery as entered in error. Care set its items to Entered in Error, gave back their stock, and refuses any further status change. |
+
+Care completes a delivery only when every item is Completed, Abandoned, or Entered in Error. Otherwise, Care refuses with "Finalise Deliveries before completing order".
+
+A completed delivery can only be cancelled. Care refuses any other status change of a completed delivery, with "Completed delivery order can only be cancelled". The only status changes it accepts are to Abandoned or Entered in Error.
+
+When a delivery is abandoned or marked as entered in error, Care changes the status of its items. Each item that is not already Abandoned or Entered in Error gets the new status, received items included. Care then reverses the stock of those items: received quantities leave the receiving location, and the quantities go back to the sending location. If the receiving location no longer holds a received quantity, Care refuses the change with "Inventory item does not have enough stock", and nothing changes.
+
+Note: On the delivery page, the ⋮ menu that abandons a whole internal delivery, or marks it as entered in error, shows only while the delivery is Draft. Each choice asks you to confirm. Once the delivery is Pending, the receiving location can still abandon single items, but the page offers no way to cancel the whole delivery.
+
+## Relationships
+
+- An internal delivery can answer a [stock request](./supply-request.mdx). The link is kept on each delivered item: an item loaded from the request points to its requested item. The delivery page then shows **View Stock Request** at the receiving location and **View Dispatch Request** at the sending location.
+- An internal delivery does not change the stock request or its requested items. The receiving location marks the request as completed itself.
+- Each delivered item takes stock from an [inventory item](./inventory-item.mdx) of the sending location. Care keeps the received stock in an inventory item of the same batch at the receiving location, and creates that inventory item if it does not exist.
+- **Print** on the delivery page opens a print preview that uses the facility's print template for delivery orders. The printout is headed **Delivery Order**. It lists every item of the delivery, cancelled items included, with the product, quantity, status, condition, lot or batch number, and expiry date. It also shows the additional fields that your deployment defines.
 
 ## Permissions
 
-Permissions apply for each facility.
+| Permission | Access |
+| --- | --- |
+| Can Create Supply Delivery on Facility | Lets you create an internal delivery, edit it, and change its status, including **Mark as Approved**, **Mark as Completed**, and cancelling it. For the delivery and its status, you must hold this permission in one of the departments of the sending location. It also lets you add, receive, and abandon delivered items. For delivered items, a department of the sending location or of the receiving location is enough. By default, only the Facility Admin role holds this permission. |
+| Can Read Supply Delivery | Lets you see the internal deliveries of a location, open one, see its items, and print it. You must hold this permission in one of the departments of the sending location or of the receiving location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
 
-| Permission | Roles | What it allows |
-| --- | --- | --- |
-| Can Create Supply Delivery on Facility | Facility Admin, Admin | Create or edit a supply delivery and its delivered items. |
-| Can Read Supply Delivery | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist | View a supply delivery. |
+The receiving location can receive items with Can Create Supply Delivery on Facility held only in its own departments. To complete the delivery, you must hold this permission in a department of the sending location. A role held in Administration counts at every location of the facility, so it covers both locations.
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+To open a location, you also need Can List Facility Locations in one of its departments. To choose a product, you need Can Read Product Knowledge in any department of the facility. To choose a batch, you need Can Read Inventory Item in a department of the sending location. By default, the Facility Admin role holds all three. The flows of this page list every permission that each task needs.
+
+Note: Care shows **Edit Order** of an internal delivery only at the sending location, and **Receive & Update Stock** and **Mark as Completed** only at the receiving location. It shows them without checking your permissions. Care checks Can Create Supply Delivery on Facility when you save a change. If you do not hold it in the right location, Care does not save the change.
 
 ## Related
 
-- Flow: [Create a supply delivery](../../flows/supply/supply-delivery/create-supply-delivery.mdx)
-- Flow: [Add delivered items to a supply delivery](../../flows/supply/supply-delivery/add-items-supply-delivery.mdx)
-- Flow: [Receive and complete a supply delivery](../../flows/supply/supply-delivery/receive-supply-delivery.mdx)
-- Flow: [View a supply delivery](../../flows/supply/supply-delivery/view-supply-delivery.mdx)
-- Concept: [Purchase Delivery](../../concepts/supply/purchase-delivery.mdx)
-- Concept: [Supply Order](../../concepts/supply/supply-request.mdx)
-- Concept: [Inventory Item](../../concepts/supply/inventory-item.mdx)
+- Flow: [Create an internal delivery](../../flows/supply/supply-delivery/create-supply-delivery.mdx)
+- Flow: [Add items to an internal delivery](../../flows/supply/supply-delivery/add-items-supply-delivery.mdx)
+- Flow: [Edit an internal delivery](../../flows/supply/supply-delivery/edit-supply-delivery.mdx)
+- Flow: [Send, receive and complete an internal delivery](../../flows/supply/supply-delivery/receive-supply-delivery.mdx)
+- Flow: [View an internal delivery](../../flows/supply/supply-delivery/view-supply-delivery.mdx)
+- Flow: [Track incoming stock in To Receive](../../flows/supply/internal-transfers/track-incoming-stock.mdx)
+- Flow: [Track outgoing stock in To Dispatch](../../flows/supply/internal-transfers/track-outgoing-stock.mdx)
+- Flow: [Print an order or a delivery](../../flows/supply/print-order-or-delivery.mdx)
+- Concept: [Supply Chain](./supply-chain.mdx)
+- Concept: [Stock Request](./supply-request.mdx)
+- Concept: [Purchase Delivery](./purchase-delivery.mdx)
+- Concept: [Inventory Item](./inventory-item.mdx)
+- Concept: [Locations](../facility/location.mdx)
+- Reference: [Supply Delivery](../../references/supply/supply-delivery.mdx)

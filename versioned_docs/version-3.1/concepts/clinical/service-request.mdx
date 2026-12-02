@@ -2,95 +2,125 @@
 sidebar_position: 5
 ---
 
-# Clinical - Service Request
+# Service request
 
 ## Definition
 
-A **[service request](https://build.fhir.org/servicerequest.html)** in Care is a request for a service for a patient. The service is a diagnostic test, a procedure, or a referral. You create a service request inside an encounter. Care takes the patient from that encounter. Clinical staff use the service request to tell other staff what to do. The request also states where to do the service and how urgent it is.
-
-You start a service request from the facility service catalogue. You select an **Activity Definition**. Care copies the title, the category, the code, the body site, the locations, and the healthcare service from that entry.
-
-You work with service requests on the **Service Requests** tab of an encounter. You also see the requests of one facility location in the **Service Requests** list of that location.
+A **[service request](https://build.fhir.org/servicerequest.html)** in Care is a request for a service for a patient, such as a laboratory test or an imaging study. Users order it from the patient's encounter by choosing an activity definition, the facility's definition of that service. Its priority says how urgent the service is, and its locations decide where in the facility the request is listed.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Title | The short name that identifies the request. Care copies it from the activity definition. |
-| Status | The stage of the request. See [Status](#status). |
-| Intent | How strong the request is. See [Intent](#intent). |
-| Priority | How urgent the request is. See [Priority](#priority). |
-| Category | The type of service that you request. Care copies it from the activity definition. See [Category](#category). |
-| Code | The test or the procedure that the request asks for, for example a laboratory test or an imaging study. Care copies it from the activity definition. |
-| Do Not Perform | A flag that tells staff not to do the requested service. |
-| Note | Extra information for the staff who receive the request. |
-| Occurrence | The date and time for the requested service. |
-| Patient Instruction | The instructions for the patient about the requested service. |
-| Body Site | The part of the body for the requested service. |
-| Locations | The facility locations where staff do the requested service. |
-| Healthcare Service | The entry in the facility service catalogue that does the work. Care copies it from the activity definition. |
-| Requester | The facility member who makes the request. You can select only a member of the facility. |
-| Tags | The labels that help you group and find service requests. |
+| Encounter | The patient's encounter that the request was ordered from. |
+| Activity Definition | The definition of the service that the request was ordered from. The service request page shows its title as the heading. |
+| Title | The name of the requested service. Care copies it from the activity definition. Lists show it in the **Service Type** column. |
+| Category | The kind of service: Laboratory, Imaging, Counselling, Procedure or Education. Care takes it from the activity definition. |
+| Code | The coded name of the service, from a SNOMED CT list. Care copies it from the activity definition. Lists show it under the title. |
+| Status | The current state of the request. See Status below. |
+| Intent | One of Proposal, Plan, Directive or Order. A request ordered from Care's screens always has the intent Order. |
+| Priority | How urgent the service is: Routine, Urgent, ASAP or STAT. It starts as Routine, and you can change it when you order. |
+| Body Site | The part of the body that the service is for. Care copies it from the activity definition, and you can change it when you order. The list table and the service request page do not show it. |
+| Patient Instruction | Instructions for the patient about the service. You can enter them when you order, and the service request page shows them. |
+| Note | Free text about the request, entered when you order. When staff complete the request, the completion note they enter replaces it. |
+| Requester | The facility member who orders the service. It starts as you, and the picker lists only members of the facility. The service request page shows it as **Requested by**. |
+| Locations | The locations that the request is for. They come from the activity definition and its healthcare service. See Locations below. |
+| Healthcare Service | The facility's healthcare service for this request, such as a laboratory. Care copies it from the activity definition. |
+| Tags | Labels that staff add to the request. A location's **Service Requests** page can filter by them. |
+
+### Locations
+
+A request's locations are the locations of the activity definition, plus the locations of its healthcare service.
+
+These locations decide two things. A location's **Service Requests** page lists every request whose locations include that location. Users who hold a service request permission in a department of one of these locations can work with the request, even without access to the patient's encounter.
+
+The **Location** column of a list and **Patient Location** on the service request page show where the patient is now. They do not show the request's locations, and the service request page does not list those.
 
 ### Status
 
 | Status | Description |
 | --- | --- |
-| Draft | You prepare the request. The request is not yet active. |
-| Active | Staff can act on the request. |
-| On Hold | Staff stop work on the request for now. |
-| Entered in Error | Someone created the request by mistake. |
-| Completed | Staff finished the requested service. |
-| Revoked | Someone cancelled the request. |
-| Ended | Care does not use this status. No action in Care sets it. |
+| Draft | No screen in Care sets this status. If a request is in Draft, the service request page treats it like Active. |
+| Active | The request is ordered and staff can work on it. Every request ordered from Care's screens starts here. |
+| On Hold | No screen in Care sets this status. The service request page allows no new specimens, results or charge items, but staff can still cancel the request. |
+| Completed | A user completed the request with **Mark as Complete** and **Save & Complete**. |
+| Revoked | A user cancelled the request with **Mark as revoked**. |
+| Entered in Error | A user marked the request with **Mark as entered in error**. This also cancels the request. |
+| Ended | No screen in Care sets this status. |
 
-Care creates a new request with the status Active. Care also sets the intent to Order and the priority to Routine. Completed, Revoked, and Entered in Error are final statuses. Care blocks all further actions on a request in a final status. You reach Completed with the **Mark as Complete** action. You reach Revoked with the **Mark as revoked** action. You reach Entered in Error with the **Mark as entered in error** action.
+While a request is Draft or Active, the service request page lets staff add or change specimens and results, and add charge items. Staff cannot change or cancel a charge item on this page. In any other status, the page allows none of these changes.
 
-### Intent
+**Mark as Complete** opens **Add Completion Note**, where **Save & Complete** moves the request to Completed. **Mark as Complete** shows only while the request is Draft or Active. It also needs a final report on the request, or the category Procedure or Counselling. It stays disabled while any report waits for final review.
 
-| Intent | Description |
-| --- | --- |
-| Proposal | Someone suggests the service. |
-| Plan | Someone plans the service. |
-| Directive | Someone gives a direction for the service. |
-| Order | Someone orders the service. |
+**Mark as revoked** and **Mark as entered in error**, in the **More Actions** menu of the service request page, cancel the request at once.
 
-### Priority
+Care refuses to change the details or status of a request that is Completed, Revoked or Entered in Error. Its tags can still change.
 
-| Priority | Description |
-| --- | --- |
-| Routine | Staff do the service in the normal order of work. |
-| Urgent | Staff do the service before routine work. |
-| ASAP | Staff do the service as soon as possible. |
-| STAT | Staff do the service immediately. |
+## How it connects
 
-### Category
+A service request asks for the work; it does not hold the result. The [specimens](./specimen.mdx) that staff collect for it and the [diagnostic reports](./diagnostic-report.mdx) that hold its results are separate records, each linked to the request. Observations belong to a diagnostic report, not to the request.
 
-| Category | Description |
-| --- | --- |
-| Laboratory | A laboratory test. |
-| Imaging | An imaging study. |
-| Counselling | A counselling service. |
-| Procedure | A surgical procedure. |
-| Education | An education service for the patient. |
+Ordering also creates charges. Care creates one [charge item](../billing/charge-item.mdx) for each charge item definition of the activity definition, and links it to the request. Before you save, each card in the **Service Request** form shows the total base price of these charge item definitions.
 
-### Specimens and Diagnostic Reports
+When staff cancel the request, Care sets every linked charge item to Aborted, and takes any of them off a draft invoice. If a charge item is on an invoice that is not a draft, Care refuses to cancel the request.
 
-A service request can have linked specimens and linked diagnostic reports. A specimen is a sample that staff collect for a test. A diagnostic report holds the results for the request.
+Users order requests with Care's built-in **Service Request** form. It opens from **Create Service Request** on the encounter's **Service Requests** tab. It also opens from **Service Request** in the **Quick Actions** on the encounter's **Overview**, and from the **Encounter Actions** dialog. The **Encounter Actions** button in the encounter page header opens that dialog (Shift+E).
+
+Care offers these controls only while the encounter is not Completed, Cancelled, Discontinued or Entered in error.
+
+One save can order up to 20 services, and **Templates** can add a saved set of requests at once.
+
+A facility can also add a **Service Request** question to its own encounter forms; that question orders in the same way.
+
+Requests appear in two places: the encounter's **Service Requests** tab, and the **Service Requests** page of each of the request's locations. A location's page opens from the location's sidebar or overview, and from **View Requests** on a laboratory service under **Services** in the facility sidebar. The **Services** page needs "Can Read Healthcare Service" in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it.
+
+When the encounter is Completed, Cancelled, Discontinued or Entered in error, its requests keep their status, and staff can still complete or cancel them.
+
+The encounter's **Service Requests** tab then lists the requests without **See Details**. Users who hold "Can Read Service Request" in a department of one of a request's locations can open it from that location's **Service Requests** page.
 
 ## Permissions
 
-| Permission | What it allows | Roles |
-| --- | --- | --- |
-| Can Write Service Request on Facility | Create, complete, and cancel a service request. | Facility Admin, Admin, Doctor, Nurse |
-| Can Read Service Request | View a service request. | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+Care gives permissions through the roles that a user holds in departments.
+
+The table names the roles that hold each permission. These are the default roles. Your installation can also have other roles with their own permissions.
+
+To open or act on a service request, a permission counts in either of two places: in the encounter's departments, or in a department of one of the request's locations.
+
+The encounter's departments are the departments of the encounter, their parent departments, the facility's Administration department, and the departments of the patient's current location in the encounter.
+
+A location's departments are the departments of the location, their parent departments, the departments of its parent location, and the facility's Administration department.
+
+| Permission | What it allows |
+| --- | --- |
+| Can Write Service Request on Facility | Order a service request, complete it, cancel it, and add or remove its tags. You need it in the encounter's departments or in a department of one of the request's locations. When you order, these are the activity definition's locations. By default, the Facility Admin, Doctor and Nurse roles hold this permission. |
+| Can Read Service Request | See an encounter's requests, see a location's requests, and open a request. For the encounter's tab, you need it in the encounter's departments. For a location's page, you need it in that location's departments. To open a request, you need it in the encounter's departments or in a department of one of the request's locations. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Read Activity Definition | Open a service request, and choose an activity definition when you order. The service request page loads the request's activity definition and shows only an error without it. You need it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
+| Can Read Resource Category | See the categories in the **Select Activity Definition** picker when you order. You need it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+
+By default, the Pharmacist role holds "Can Read Service Request" but not "Can Read Activity Definition", so a Pharmacist can see requests in a list but cannot open one.
+
+The encounter's **Service Requests** tab shows only to users who hold "Can view clinical data about patients" for the patient, or "Can Read encounter related clinical data" in the encounter's departments.
+
+A user holds "Can view clinical data about patients" for the patient through a role in a department of one of the patient's encounters that is not Completed, Cancelled, Entered in error or Discontinued, or of that encounter's current location. A role in one of the patient's organizations, or a role given directly on the patient, also counts.
+
+By default, the Facility Admin, Doctor and Nurse roles hold both, and the Staff role holds only the first.
+
+So on a Completed, Cancelled, Entered in error or Discontinued encounter, a user with the Staff role sees the tab only through another encounter of the patient that is not in one of these statuses, one of the patient's organizations, or a role on the patient.
+
+The service request page shows **Mark as Complete** and **More Actions** whether or not the user holds "Can Write Service Request on Facility". Care refuses the action when the user does not hold it.
 
 ## Related
 
 - Flow: [Create a service request](../../flows/clinical/service-request/create-a-service-request.mdx)
 - Flow: [View service requests](../../flows/clinical/service-request/view-service-requests.mdx)
+- Flow: [Find service requests for a location](../../flows/clinical/service-request/find-service-requests-for-a-location.mdx)
 - Flow: [Complete a service request](../../flows/clinical/service-request/complete-a-service-request.mdx)
 - Flow: [Cancel a service request](../../flows/clinical/service-request/cancel-a-service-request.mdx)
-- Concept: [Encounter](../../concepts/clinical/encounter.mdx)
-- Concept: [Specimen](../../concepts/clinical/specimen.mdx)
-- Concept: [Diagnostic Report](../../concepts/clinical/diagnostic-report.mdx)
+- Concept: [Encounter](./encounter.mdx)
+- Concept: [Specimen](./specimen.mdx)
+- Concept: [Diagnostic Report](./diagnostic-report.mdx)
+- Concept: [Activity Definition](../definitions/activity-definition.mdx)
+- Concept: [Location](../facility/location.mdx)
+- Concept: [Healthcare Service](../facility/healthcare-service.mdx)
+- Concept: [Charge Item](../billing/charge-item.mdx)
+- Reference: [Service Request](../../references/clinical/service-request.mdx)

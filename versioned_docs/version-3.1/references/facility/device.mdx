@@ -14,6 +14,7 @@ The Django model is only the storage layer; it types fields loosely — `CharFie
 - History spec: [`care/emr/resources/device/history_spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/device/history_spec.py)
 - Viewset: [`care/emr/api/viewsets/device.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/device.py)
 - Device-type registry: [`care/emr/registries/device_type/device_registry.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/registries/device_type/device_registry.py)
+- Form responses (model): [`care/emr/models/facility_resource.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/facility_resource.py)
 
 ## Models
 
@@ -32,27 +33,27 @@ All models extend [`EMRBaseModel`](../foundation/base-model.mdx) (shared Care EM
 
 | Field | Type | Spec constraint | Notes |
 | --- | --- | --- | --- |
-| `identifier` | `CharField(1024)` | `str \| None` | Free-form device identifier. Filterable via `?identifier=` (case-insensitive exact match) |
+| `identifier` | `CharField(1024)`, nullable | `str \| None` | Free-form device identifier. Filterable via `?identifier=` (case-insensitive exact match) |
 | `status` | `CharField(16)` | `DeviceStatusChoices` (**required**) | Lifecycle status — see [enum](#devicestatuschoices-values) |
 | `availability_status` | `CharField(14)` | `DeviceAvailabilityStatusChoices` (**required**) | Physical availability — see [enum](#deviceavailabilitystatuschoices-values) |
 | `manufacturer` | `CharField(1024)` | `str \| None` | Optional in the spec, though the model column itself is non-null |
-| `manufacture_date` | `DateTimeField` | `datetime \| None` | Optional, tz-aware |
-| `expiration_date` | `DateTimeField` | `datetime \| None` | Optional, tz-aware |
-| `lot_number` | `CharField(1024)` | `str \| None` | Optional |
-| `serial_number` | `CharField(1024)` | `str \| None` | Optional |
-| `registered_name` | `CharField(1024)` | `str` (**required**) | Formal/registered device name; required by every write spec. Searchable via `?search=` |
-| `user_friendly_name` | `CharField(1024)` | `str \| None` | Display name. Searchable via `?search=` |
-| `model_number` | `CharField(1024)` | `str \| None` | Optional |
-| `part_number` | `CharField(1024)` | `str \| None` | Optional |
+| `manufacture_date` | `DateTimeField`, nullable | `datetime \| None` | Optional |
+| `expiration_date` | `DateTimeField`, nullable | `datetime \| None` | Optional |
+| `lot_number` | `CharField(1024)`, nullable | `str \| None` | Optional |
+| `serial_number` | `CharField(1024)`, nullable | `str \| None` | Optional |
+| `registered_name` | `CharField(1024)`, nullable | `str` (**required**) | Formal/registered device name. The column is nullable, but every write spec requires it. Searchable via `?search=` |
+| `user_friendly_name` | `CharField(1024)`, nullable | `str \| None` | Display name. Searchable via `?search=` |
+| `model_number` | `CharField(1024)`, nullable | `str \| None` | Optional |
+| `part_number` | `CharField(1024)`, nullable | `str \| None` | Optional |
 | `contact` | `JSONField` (default `{}`) | `list[ContactPoint]` (default `[]`) | A list of structured contact points, not a free-form dict. See [`ContactPoint` shape](#contactpoint-shape) |
-| `care_type` | `CharField(1024)` (default `None`) | `str \| None` (create only) | Discriminator selecting a registered device-type plugin. Validated against `DeviceTypeRegistry` on create — must be a registered key (e.g. `"camera"`) or `null`. Filterable via `?care_type=` |
+| `care_type` | `CharField(1024)`, nullable (default `None`) | `str \| None` (create only) | Discriminator selecting a registered device-type plugin. Validated against `DeviceTypeRegistry` on create: a value must be a registered key (such as `"camera"`). Omit the key for a device with no type. An explicit `null` also runs the validator and fails with `Invalid Device Type`. Filterable via `?care_type=` |
 | `metadata` | `JSONField` (default `{}`) | not exposed directly | Excluded from all specs. Written server-side by the `care_type` plugin's `handle_create`/`handle_update`. Read it back through the virtual `care_metadata` field (below) |
 
 #### Virtual / spec-only field
 
 | Field | Spec type | Notes |
 | --- | --- | --- |
-| `care_metadata` | `dict` (default `{}`) | Not a DB column. On read it's populated by the `care_type` plugin — `DeviceListSpec` calls the plugin's `list(obj)`, `DeviceRetrieveSpec` calls `retrieve(obj)`. On write it carries plugin-specific data for `handle_create`/`handle_update`, which typically persist into the model's `metadata` column. Falls back to `{}` when there's no `care_type` or the plugin lookup fails |
+| `care_metadata` | `dict` (default `{}`) | Not a DB column. On read it's populated by the `care_type` plugin — `DeviceListSpec` calls the plugin's `list(obj)`, `DeviceRetrieveSpec` calls `retrieve(obj)`. On write the spec accepts it but does not persist it (`__exclude__`). `handle_create`/`handle_update` receive the whole request body, so a plugin can read `care_metadata` or any other key. Plugins typically persist into the model's `metadata` column. Stays `{}` when there is no `care_type`. If the plugin lookup fails, the list spec returns `{}`, but the retrieve spec does not catch the `ValueError` |
 
 ### Relations
 
@@ -174,7 +175,7 @@ The viewset wires these specs as create = `DeviceCreateSpec`, update = `DeviceUp
 
 - `status` and `availability_status` must each match one of their enum values, or the request is rejected.
 - `registered_name` is required on every write.
-- `care_type` (create only) must be a registered device-type key or `null`. `DeviceCreateSpec.validate_care_type` calls `DeviceTypeRegistry.get_care_device_class(value)`, which raises for unknown types.
+- `care_type` (create only) must be a registered device-type key. `DeviceCreateSpec.validate_care_type` calls `DeviceTypeRegistry.get_care_device_class(value)`, which raises `ValueError("Invalid Device Type")` for any key not in the registry, `None` included. Omit `care_type` to create a device with no type.
 - `care_type` can't change on update — `DeviceUpdateSpec` doesn't expose it.
 - `DeviceServiceHistory.serviced_on` and `note` are required on write; updates are blocked once `edit_history` reaches 50 entries (`"Cannot Edit instance anymore"`).
 - `ContactPoint.system`, `value`, and `use` are all required for each contact entry.
@@ -218,6 +219,16 @@ On `perform_update`, the viewset snapshots the current DB row and appends `{serv
 - When an encounter reaches a completed status, `disassociate_device_from_encounter` clears `current_encounter` on all attached devices and stamps `end` on their open `DeviceEncounterHistory` rows.
 - `metadata` (the model column) is plugin-owned; clients read deployment-specific data back through the `care_metadata` virtual field, not `metadata`.
 - `facility_organization_cache` is platform-maintained — don't set it directly. The list endpoint scopes results to devices whose cache overlaps the requesting user's facility-organization memberships, or, when `?location=` is supplied, by location permission / `parent_cache` with `?include_children=`.
+- The history endpoints nest under the device: `.../device/<device_id>/location_history/`, `.../encounter_history/`, and `.../service_history/`. List and retrieve require `can_read_device` on the device in the URL. A retrieve (or a service-history update) of a row that belongs to a different device fails with a validation error.
+
+### Form responses
+
+A device can be the subject of a form. A questionnaire with `subject_type` `device` takes submissions at `POST /api/v1/questionnaire/<questionnaire_id>/submit_resource/`, with the device `external_id` in `resource_id`.
+
+- Care stores each submission as a `FacilityResourceQuestionnaireResponse` row (`subject_type = "device"`, `subject_id` = device `external_id`). It also stores the derived `FacilityResourceObservation` rows. The link to the device is the `subject_id` UUID, not a foreign key.
+- `GET /api/v1/resource_responses/?subject_type=device&subject_id=<device_id>` lists the responses. `GET /api/v1/resource_observation/` takes the same two parameters.
+- Submit needs `can_submit_questionnaire`, and read needs `can_view_resource_responses`. Both must come from an organization in the device's `facility_organization_cache`.
+- A questionnaire bound to a facility accepts only devices of that facility.
 
 ## Related
 
@@ -225,6 +236,7 @@ On `perform_update`, the viewset snapshots the current DB row and appends `{serv
 - Reference: [Organization](../access-governance/organization.mdx)
 - Reference: [Location](../facility/location.mdx)
 - Reference: [Encounter](../clinical/encounter.mdx)
+- Concept: [Device](../../concepts/facility/device.mdx)
 - Source: [device.py model](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/device.py)
 - Source: [device spec](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/device/spec.py)
 - Source: [device history spec](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/device/history_spec.py)

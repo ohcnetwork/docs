@@ -35,9 +35,9 @@ These columns land on both the `Organization` and `FacilityOrganization` tables.
 | --- | --- | --- | --- | --- |
 | `name` | `CharField(255)` | yes | — | Display name. Feeds the sibling uniqueness check (`validate_uniqueness`) |
 | `org_type` | `CharField(255)` | yes | — | Free text in the DB, but writes bind to the `OrganizationTypeChoices` enum. See [Organization type values](#organization-type-values) |
-| `description` | `TextField` | no | `null` | Nullable and blank-able in the DB; the write/read specs default it to `""` |
+| `description` | `TextField` | no | `null` | Nullable and blank-able in the DB. The specs declare a default of `""`, but `de_serialize` skips values equal to the default, so an org written with `""` or no description stores and returns `null` |
 | `active` | `BooleanField` | no | `True` | |
-| `system_generated` | `BooleanField` | no | `False` | System-generated orgs can't be edited or deleted. Read-only on the API (only `OrganizationReadSpec` surfaces it) |
+| `system_generated` | `BooleanField` | no | `False` | Set by Care on rows it creates: the facility `root` organization and `govt` orgs loaded by `load_govt_organization_csv`. Read-only on the API (only the read specs surface it). No viewset checks this flag; the `org_type` rules below decide who can edit or delete |
 | `metadata` | `JSONField` | no | `{}` (`dict`) | Open key-value bag for deployment-specific data — no fixed schema, no migration needed. Specs pass it through verbatim as `metadata: dict` |
 
 ### Tree structure
@@ -83,7 +83,7 @@ Instance-wide organization. Adds one field on top of `OrganizationCommonBase`:
 
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `managing_organizations` | `ArrayField[int]` | `[]` (`list`) | Internal ids of the orgs that **manage** this one — the management hierarchy deciding who may administer the org and its users (a user is editable only from a managing org above them). Expanded to nested org JSON (`OrganizationReadSpec`) only by `OrganizationRetrieveSpec` |
+| `managing_organizations` | `ArrayField[int]` | `[]` (`list`) | Internal ids of the `role` orgs that **manage** this `role` org. Set only through the `managing_organization` action (`add` / `remove`), which accepts a `role` org on both sides. A user with `can_manage_connected_role_organizations` in a managing org can manage this org's members; `can_list_organization_users` there lets the user list them. Expanded to nested org JSON (`OrganizationReadSpec`) only by `OrganizationRetrieveSpec` |
 
 ### `FacilityOrganization`
 
@@ -93,7 +93,13 @@ Facility-scoped organization — departments, teams, and groups within one facil
 facility → FK facility.Facility  (CASCADE)
 ```
 
-Its `org_type` binds to `FacilityOrganizationTypeChoices` rather than `OrganizationTypeChoices` (see [Facility organization type values](#facility-organization-type-values)), and its specs live in `resources/facility_organization/`. `FacilityOrganizationWriteSpec` requires `facility` + `org_type` + optional `parent` (validated to be in the same facility); `FacilityOrganizationReadSpec` / `FacilityOrganizationRetrieveSpec` mirror the instance read specs, resolving the caller's `permissions` through `get_permission_on_facility_organization`. See [Facility](../facility/facility.mdx).
+Its `org_type` binds to `FacilityOrganizationTypeChoices` rather than `OrganizationTypeChoices` (see [Facility organization type values](#facility-organization-type-values)), and its specs live in `resources/facility_organization/`. `FacilityOrganizationWriteSpec` requires `facility` + `org_type` + optional `parent` (validated to be in the same facility); `FacilityOrganizationReadSpec` / `FacilityOrganizationRetrieveSpec` mirror the instance read specs, resolving the caller's `permissions` through `get_permission_on_facility_organization`. `FacilityOrganizationReadSpec` also returns `created_by` and `updated_by`. See [Facility](../facility/facility.mdx).
+
+`FacilityOrganizationViewSet` sets no update spec, so updates also use `FacilityOrganizationWriteSpec`: `org_type` can change on update, `parent` cannot. No viewset uses `FacilityOrganizationUpdateSpec`.
+
+The viewset adds these rules: no one can create a `root` org, update the `root` org, or delete it. No one can create a child under a `root` or `role` facility org. Depth is capped by `FACILITY_ORGANIZATION_MAX_DEPTH`, and the org count per facility by `MAX_ORGANIZATION_IN_FACILITY`.
+
+Facility membership uses the matching specs in `resources/facility_organization/facility_orgnization_user_spec.py`: `FacilityOrganizationUserUpdateSpec` (`role`), `FacilityOrganizationUserWriteSpec` (`role` + `user`), and `FacilityOrganizationUserReadSpec` (`id`, `user`, `role`). The read spec serializes `user` with `UserSpec` directly, not from the cache.
 
 ### `OrganizationUser`
 
@@ -123,10 +129,10 @@ role         → FK security.RoleModel    (CASCADE)
 
 | Value | Meaning |
 | --- | --- |
-| `team` | A working / department-style grouping of people (the default) |
-| `govt` | A governance unit mirroring a real administrative hierarchy (`State → District → …`). Any user can view these to support cross-governance coordination; create/edit is superadmin-only; facilities and patients reference these nodes geographically |
-| `role` | A **user group** — a flat set of users, e.g. _Volunteer_, _ASHA Worker_. Adding an `OrganizationUser` to a `role`-typed org invalidates that user's `cached_role_orgs` (see [`OrganizationUser.save()`](#organizationusersave)); managed by superadmins |
-| `product_supplier` | Supplier organization (links to the supply chain) |
+| `team` | A working / department-style grouping of people |
+| `govt` | A governance unit mirroring a real administrative hierarchy (`State → District → …`). Every authenticated user can list and retrieve these (`get_accessible_organizations`); only a superuser can create, update, or delete one; facilities and patients reference these nodes geographically |
+| `role` | A **user group** — a flat set of users, e.g. _Volunteer_, _ASHA Worker_. Saving an `OrganizationUser` on a `role`-typed org clears that user's `cached_role_orgs` and rebuilds `role_org_ids` (see [`OrganizationUser.save()`](#organizationusersave)). Only a superuser can create, update, or delete one, or create a child org under one. Any authenticated user can retrieve one by id |
+| `product_supplier` | Supplier organization (links to the supply chain). Every authenticated user can list and retrieve these |
 
 ### Facility organization type values
 
@@ -134,13 +140,13 @@ role         → FK security.RoleModel    (CASCADE)
 
 | Value | Meaning |
 | --- | --- |
-| `root` | System-generated top node, one per facility (cannot be edited or deleted) |
+| `root` | System-generated top node, one per facility, named `Administration` (cannot be created, edited, or deleted through the API) |
 | `dept` | A department within the facility |
 | `team` | A team, often nested under a department |
 | `role` | A facility-scoped user group |
 | `other` | Any grouping outside the categories above |
 
-Root, `govt`, and `role` (instance) organizations, plus any system-generated organization, are restricted to superadmin management.
+In the instance tree, only a superuser can create a root organization (no `parent`). Only a superuser can create, update, or delete a `govt` or `role` organization. No one can create, update, or delete a facility `root` organization through the API. The viewsets do not check `system_generated`.
 
 ## Resource specs (API schema)
 
@@ -154,7 +160,7 @@ Resource specs (`EMRResource` subclasses) are the API layer. `serialize` builds 
 | `OrganizationUpdateSpec` | write · update | (inherits `OrganizationBaseSpec`) | No extra fields — `parent` can't change on update |
 | `OrganizationWriteSpec` | write · create | base + `parent: UUID4 \| null` | Validates `parent` exists (`validate_parent_organization`); on create, `perform_extra_deserialization` resolves `parent` from `external_id` (or sets `None`) |
 | `OrganizationReadSpec` | read · list | base + `level_cache`, `system_generated`, `has_children`, `parent: dict` | `perform_extra_serialization` sets `id = external_id` and `parent = obj.get_parent_json()` — see [`parent` read shape](#parent-read-shape) |
-| `OrganizationRetrieveSpec` | read · detail | `OrganizationReadSpec` + `permissions: list[str]`, `managing_organizations: list[dict]` | `perform_extra_user_serialization` fills `permissions` (via `AuthorizationController.get_permission_on_organization` for the requesting user), expands `managing_organizations` to nested `OrganizationReadSpec` JSON, and adds audit users (`serialize_audit_users`) |
+| `OrganizationRetrieveSpec` | read · detail | `OrganizationReadSpec` + `permissions: list[str]`, `managing_organizations: list[dict]` | `perform_extra_user_serialization` fills `permissions` (via `AuthorizationController.get_permission_on_organization` for the requesting user), and expands `managing_organizations` to nested `OrganizationReadSpec` JSON. It also calls `serialize_audit_users`, but the spec declares no `created_by` / `updated_by` fields, so `model_construct` drops them and the response has no audit users |
 
 #### `parent` read shape
 
@@ -198,22 +204,30 @@ Returns the cached parent JSON while `cached_parent_json` is present and `cache_
 
 ### `validate_uniqueness(queryset, pydantic_instance, model_instance)`
 
-Classmethod enforcing `name` uniqueness among **siblings** — those sharing the same `root_org` and `level_cache`. For a new org it derives `level_cache`/`root_org` from the supplied `parent` (`external_id`); a null parent means `level_cache = 0` and a null `root_org`. The resource layer calls it before create/update.
+Classmethod enforcing `name` uniqueness among **siblings** — those sharing the same `root_org` and `level_cache`. For a new org it derives `level_cache`/`root_org` from the supplied `parent` (`external_id`); a null parent means `level_cache = 0` and a null `root_org`. `OrganizationViewSet.validate_data` calls it before create and update. On update it checks the stored row's current `name`, not the name in the request, because the viewset validates before it applies the payload.
 
 ### `OrganizationUser.save()`
 
-After saving, if the linked organization's `org_type` is `role` (`OrganizationTypeChoices.role`), it clears `user.cached_role_orgs` (sets it to `None` and persists that field) so the user's role-org cache rebuilds on the next read.
+After saving, if the linked organization's `org_type` is `role` (`OrganizationTypeChoices.role`), it:
+
+1. Sets `user.cached_role_orgs` to `None`, so the user's role-org cache rebuilds on the next read.
+2. Calls `user.populate_role_orgs_array()`, which sets `user.role_org_ids` to the internal ids of every `role` org the user belongs to.
+3. Saves only `cached_role_orgs` and `role_org_ids` on the user.
 
 `OrganizationUser.get_cached_role_orgs(user_id)` is a classmethod that serializes all of a user's `role`-typed org memberships via `OrganizationUserExtendedReadSpec`.
 
 ## API integration notes
 
 - Organizations are exposed through Care's REST API and align with the FHIR `Organization` resource. Tree position (`level_cache`, `parent_cache`, `root_org`), `has_children`, and `cached_parent_json` are platform-maintained — don't set them from clients.
-- **Write path:** `OrganizationWriteSpec` (create) / `OrganizationUpdateSpec` (update). `org_type` is constrained to `OrganizationTypeChoices`; `parent` is supplied as the parent's `external_id` (UUID) and validated to exist; `validate_uniqueness` enforces sibling-name uniqueness. `parent` is immutable after create (the update spec omits it).
-- **Read path:** `OrganizationReadSpec` (list) returns `parent` as nested JSON (`get_parent_json()`) plus `level_cache`/`system_generated`/`has_children`; `OrganizationRetrieveSpec` (detail) adds the caller's `permissions`, expanded `managing_organizations`, and audit users.
-- Membership is managed through `OrganizationUser` / `FacilityOrganizationUser` (specs above); `role` is required and bounded by the assigning user's own role in that org. Adding a member to a `role`-typed org invalidates that user's `cached_role_orgs`.
+- **Write path:** `OrganizationWriteSpec` (create) / `OrganizationUpdateSpec` (update). `org_type` is constrained to `OrganizationTypeChoices`; `parent` is supplied as the parent's `external_id` (UUID) and validated to exist; `validate_uniqueness` enforces sibling-name uniqueness on create. On create, the parent's `level_cache` must be below `ORGANIZATION_MAX_DEPTH`. `parent` is immutable after create (the update spec omits it).
+- On update, `de_serialize` drops every field whose value equals its spec default. An update therefore cannot set `active` back to `true`, or clear `description` to `""` or `metadata` to `{}`.
+- **Read path:** `OrganizationReadSpec` (list) returns `parent` as nested JSON (`get_parent_json()`) plus `level_cache`/`system_generated`/`has_children`; `OrganizationRetrieveSpec` (detail) adds the caller's `permissions` and expanded `managing_organizations`.
+- `govt/organization/` (`OrganizationPublicViewSet`) lists and retrieves organizations through `OrganizationReadSpec` with no authentication. It does not filter by `org_type`.
+- A patient OTP session can only list organizations, and the list holds only `govt` organizations.
+- Membership is managed through `OrganizationUser` / `FacilityOrganizationUser` (specs above). The requested `role`'s permission slugs must be a subset of the assigning user's permissions in the org and its ancestors. For a `role` org, Care checks the org and its managing orgs instead. For a facility org, Care also counts the facility `root` org. Superusers skip this check. For a facility org, users with `is_geo_admin` over the facility's geo organizations also skip it.
+- A user can hold one membership per organization chain. Care rejects a new membership when the user is already in the same org, an ancestor org, or a descendant org.
 - `metadata` is the supported place for deployment-specific key-value data without schema migrations; the specs pass it through verbatim as `dict`.
-- Soft-delete applies (via `EMRBaseModel`); an organization can't be deleted while it still has children, and system-generated orgs can't be deleted.
+- Soft-delete applies (via `EMRBaseModel`). An organization can't be deleted while it still has children. Only a superuser can delete a `govt` or `role` organization. A delete also hard-deletes the org's `OrganizationUser` rows (queryset `delete()`) and recomputes the parent's `has_children`.
 
 ## Related
 
@@ -221,5 +235,5 @@ After saving, if the linked organization's `org_type` is `role` (`OrganizationTy
 - Reference: [Base models & conventions](../foundation/base-model.mdx)
 - Reference: [User](../access-governance/user.mdx) · [Role](../access-governance/role.mdx) · [Permission](../access-governance/permission.mdx)
 - Source — models: [organization.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/organization.py)
-- Source — specs: [organization/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/organization/spec.py) · [organization/organization_user_spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/organization/organization_user_spec.py) · [resources/base.py (`EMRResource`)](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py)
+- Source — specs: [organization/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/organization/spec.py) · [organization/organization_user_spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/organization/organization_user_spec.py) · [facility_organization/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/facility_organization/spec.py) · [facility_organization/facility_orgnization_user_spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/facility_organization/facility_orgnization_user_spec.py) · [resources/base.py (`EMRResource`)](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py)
 - Source — related: [role/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/role/spec.py) · [user/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/user/spec.py) · [security/models/role.py](https://github.com/ohcnetwork/care/blob/develop/care/security/models/role.py) · [users/models.py](https://github.com/ohcnetwork/care/blob/develop/care/users/models.py)

@@ -38,8 +38,8 @@ The Django model is thin storage: `service_type` and `styling_metadata` are opaq
 | Field | Type | Notes |
 | --- | --- | --- |
 | `facility` | `FK → facility.Facility` | `PROTECT`; nullable (`default=None`, `blank=True`). Excluded from every spec (`__exclude__ = ["facility"]`) and set server-side from the URL context — never from the request body |
-| `locations` | `ArrayField[int]` | Defaults to `[]`. Holds `FacilityLocation` **primary-key integers**, not FK rows. Write specs take location `external_id`s (UUIDs); retrieve specs return serialized location objects |
-| `managing_organization` | `FK → emr.FacilityOrganization` | `PROTECT`; nullable. The facility-scoped org (department/team) responsible for the service. Write specs take its `external_id` (UUID), resolved server-side |
+| `locations` | `ArrayField[int]` | Defaults to `[]`. Holds `FacilityLocation` **primary-key integers**, not FK rows. Write specs take location `external_id`s (UUIDs); the viewset converts them to primary keys. Retrieve specs return serialized location objects |
+| `managing_organization` | `FK → emr.FacilityOrganization` | `PROTECT`; nullable. The facility-scoped org (department/team) responsible for the service. Write specs take its `external_id` (UUID), resolved server-side. The key is required on every write; send `null` for no organization |
 
 ### Presentation
 
@@ -117,7 +117,7 @@ Every spec extends `EMRResource` (`care/emr/resources/base.py`), which provides 
 | Spec class | Role | Notes |
 | --- | --- | --- |
 | `BaseHealthcareServiceSpec` | shared base | Fields: `id`, `service_type`, `internal_type`, `name`, `styling_metadata`, `extra_details`. `__model__ = HealthcareService`, `__exclude__ = ["facility"]` |
-| `HealthcareServiceWriteSpec` | write · create & update | Base fields **plus** `locations: list[UUID4]` (default `[]`) and `managing_organization: UUID4 \| None`. Resolves `managing_organization` from its `external_id` in `perform_extra_deserialization` |
+| `HealthcareServiceWriteSpec` | write · create & update | Base fields **plus** `locations: list[UUID4]` (default `[]`) and `managing_organization: UUID4 \| None` (no default, so the key is required). Resolves `managing_organization` from its `external_id` in `perform_extra_deserialization` |
 | `HealthcareServiceReadSpec` | read · list | Base fields. `perform_extra_serialization` sets `id` to `obj.external_id` |
 | `HealthcareServiceRetrieveSpec` | read · detail | Extends `ReadSpec`; overrides `locations: list[dict]` (each location serialized via `FacilityLocationListSpec`) and `managing_organization: dict \| None` (serialized via `FacilityOrganizationReadSpec`) |
 
@@ -132,13 +132,14 @@ Every spec extends `EMRResource` (`care/emr/resources/base.py`), which provides 
 | `styling_metadata` (dict, default `{}`) | ✓ | ✓ | ✓ | ✓ |
 | `extra_details` (str, required) | ✓ | ✓ | ✓ | ✓ |
 | `locations` | — | `list[UUID4]` (write) | — | `list[dict]` (embedded) |
-| `managing_organization` | — | `UUID4 \| None` (write) | — | `dict \| None` (embedded) |
+| `managing_organization` | — | `UUID4 \| None` (write, required key) | — | `dict \| None` (embedded) |
 
 ### Validation & server-side behaviour
 
 - **`service_type`** — a `ValueSetBoundCoding`. De-serialization runs `validate_valueset` on `code` against the `healthcare-service-type-code` value set, and `extra="forbid"` on the underlying `Coding` rejects unknown keys.
 - **`managing_organization`** (write) — `perform_extra_deserialization` resolves the UUID via `get_object_or_404(FacilityOrganization, external_id=...)` and assigns the FK; a falsy value sets `managing_organization = None`.
-- **`locations`** (write) — submitted as UUIDs. The retrieve spec resolves each PK back to a `FacilityLocation` and serializes it, silently skipping any that fail to load (`try/except … pass`).
+- **`locations`** (write) — submitted as UUIDs. On create and update, the viewset (`convert_external_id_to_internal_id`) looks up each UUID among the locations of the service's facility and stores the primary keys. An unknown UUID, or a location in another facility, fails with `Location with id <uuid> not found`. The retrieve spec resolves each PK back to a `FacilityLocation` and serializes it, silently skipping any that fail to load (`try/except … pass`).
+- **`managing_organization`** (create) — the viewset rejects an organization from another facility with `Invalid Organization`. Update does not repeat this check.
 - **`id` / `external_id`** — never written from the body. `de_serialize` skips both; `serialize` / `perform_extra_serialization` populate `id` from `obj.external_id`.
 - **`facility`** — excluded from all specs and assigned server-side, so it can't be set or changed through the API body.
 - No `status` field, and therefore no server-maintained `status_history`.
@@ -151,11 +152,12 @@ Every spec extends `EMRResource` (`care/emr/resources/base.py`), which provides 
 
 ## API integration notes
 
-The API surface is built from the spec classes, not the raw model. Three things commonly trip up integrators:
+The API surface is built from the spec classes, not the raw model. These points commonly trip up integrators:
 
 - `service_type` takes a `Coding` object whose `code` is in the bound value set, not a bare string.
-- On write, `locations` and `managing_organization` are `external_id`s (UUIDs); detail responses embed the full objects. Nothing at the DB level confirms the referenced locations belong to the same `facility`.
+- On write, `locations` and `managing_organization` are `external_id`s (UUIDs); detail responses embed the full objects. Nothing at the DB level confirms the referenced locations belong to the same `facility`; the viewset checks it on create and update.
 - `facility` is never accepted in the request body — it's set from the URL context.
+- The list endpoint filters by `facility` (UUID), `name` (case-insensitive contains), and `internal_type` (case-insensitive exact), and orders by `created_date` or `modified_date`.
 
 ## Related
 
@@ -164,6 +166,7 @@ The API surface is built from the spec classes, not the raw model. Three things 
 - Reference: [Location](../facility/location.mdx)
 - Reference: [Value set](../definitions/valueset.mdx)
 - Reference: [Base models & conventions](../foundation/base-model.mdx)
+- Concept: [Healthcare Service](../../concepts/facility/healthcare-service.mdx)
 - Source: [healthcare_service.py model on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/healthcare_service.py)
 - Source: [healthcare_service spec.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/healthcare_service/spec.py)
 - Source: [healthcare_service valueset.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/healthcare_service/valueset.py)

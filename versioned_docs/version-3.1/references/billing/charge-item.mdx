@@ -12,7 +12,8 @@ A `ChargeItem` is a single billable line for a service or product supplied to a 
   ([`spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/spec.py),
   [`sync_charge_item_costs.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/sync_charge_item_costs.py),
   [`apply_charge_item_definition.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/apply_charge_item_definition.py),
-  [`handle_charge_item_cancel.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/handle_charge_item_cancel.py))
+  [`handle_charge_item_cancel.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/handle_charge_item_cancel.py),
+  [`queryset.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/charge_item/queryset.py))
 - Viewset: [`care/emr/api/viewsets/charge_item.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/charge_item.py)
 
 The Django model is only the storage layer. Several fields are opaque `JSONField`s whose structure lives in the Pydantic resource specs under `care/emr/resources/charge_item/`, which also define the enums, validation, read/write API schemas, server-side cost calculation, and status side effects. The field tables below tell you what's stored; the spec and behaviour sections tell you what happens on write.
@@ -34,8 +35,8 @@ The Django model is only the storage layer. Several fields are opaque `JSONField
 | `facility` | `FK → facility.Facility` (`PROTECT`) | Set server-side from the URL; a body value is ignored |
 | `patient` | `FK → emr.Patient` (`CASCADE`) | When you supply an `encounter`, the patient is taken from it rather than the request |
 | `encounter` | `FK → emr.Encounter` (`CASCADE`) | Nullable; the encounter the charge relates to |
-| `charge_item_definition` | `FK → emr.ChargeItemDefinition` (`CASCADE`) | Nullable; the template the charge was applied from. Not writable via create/update — set only by `apply_charge_item_defs` |
-| `account` | `FK → emr.Account` (`CASCADE`) | The account this charge lands on. Falls back to the patient's default account when omitted |
+| `charge_item_definition` | `FK → emr.ChargeItemDefinition` (`CASCADE`) | Nullable; the template the charge was applied from. Not on any write spec — only `apply_charge_item_definition` sets it (for example through `apply_charge_item_defs`) |
+| `account` | `FK → emr.Account` (`CASCADE`) | The account this charge lands on. Falls back to the patient's default account when omitted. On create, a supplied account must belong to the URL facility and is looked up for the resolved patient |
 
 ### Description & status
 
@@ -43,7 +44,7 @@ The Django model is only the storage layer. Several fields are opaque `JSONField
 | --- | --- | --- |
 | `title` | `CharField(255)` | Required; display title for the charge |
 | `description` | `TextField` | Nullable; longer description |
-| `status` | `CharField(255)` | Required; lifecycle status, constrained to `ChargeItemStatusOptions` — see [Status values](#status-values) |
+| `status` | `CharField(255)` | Lifecycle status, constrained to `ChargeItemStatusOptions` — see [Status values](#status-values). Required on create (`ChargeItemWriteStatusOptions` only); optional on update |
 | `code` | `JSONField` | Nullable; a `Coding` that identifies the charge (e.g. a billing code), shape `Coding { system?, version?, code, display? }` — see [Coding shape](#coding-shape). No bound value set |
 | `note` | `TextField` | Nullable; free-text (markdown) comments |
 
@@ -51,10 +52,10 @@ The Django model is only the storage layer. Several fields are opaque `JSONField
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `quantity` | `DecimalField(20, 6)` | Required on write; the quantity serviced. Multiplies the base/per-unit components during cost sync |
-| `unit_price_components` | `JSONField` | Required on write; list of `MonetaryComponent` — see [MonetaryComponent shape](#monetarycomponent-shape). At most one `base` component; duplicate component codes are rejected |
+| `quantity` | `DecimalField(20, 6)` | Nullable in DB; required on write; the quantity serviced. Multiplies the base/per-unit components during cost sync |
+| `unit_price_components` | `JSONField` | Nullable in DB; required on write; list of `MonetaryComponent` — see [MonetaryComponent shape](#monetarycomponent-shape). At most one `base` component; duplicate component codes are rejected |
 | `total_price_components` | `JSONField` | Nullable; server-computed list of `MonetaryComponent` (as dicts) — the resolved breakdown after base × quantity, surcharges, discounts, and taxes. Not client-writable |
-| `total_price` | `DecimalField(20, 6)` | Nullable; server-computed total. Must be ≥ 0 unless the charge is a reversal |
+| `total_price` | `DecimalField(20, 6)` | Nullable; server-computed total. Must be ≥ 0 unless the charge is a reversal, or `apply_charge_item_defs` runs for a user with `can_create_negative_charge_item_in_facility` |
 | `override_reason` | `JSONField` | Nullable; `ChargeItemOverrideReason { text: str, code?: Coding }` explaining a list-price/factor override. No bound value set |
 | `discount_configuration` | `JSONField` | Nullable (default `None`); `DiscountConfiguration { max_applicable: int (≥0), applicability_order: total_asc \| total_desc }`. Populated from the definition/facility config when applied from a definition |
 
@@ -66,7 +67,7 @@ These fields trace the charge back to the resource that produced it.
 | --- | --- | --- |
 | `service_resource` | `CharField(255)` | Nullable (default `None`); resource type, constrained to `ChargeItemResourceOptions` — see [Service resource types](#service-resource-types) |
 | `service_resource_id` | `CharField(255)` | Nullable (default `None`); external id of the originating resource. Required once `service_resource` is set |
-| `performer_actor` | `FK → users.User` (`CASCADE`) | Nullable (default `None`); the user who performed the service. Must belong to the facility's organization |
+| `performer_actor` | `FK → users.User` (`CASCADE`) | Nullable (default `None`); the user who performed the service. Must be a member of an organization of the facility. Create and `apply_charge_item_defs` check this; update does not |
 
 ### Invoicing & tags
 
@@ -75,6 +76,7 @@ These fields trace the charge back to the resource that produced it.
 | `paid_invoice` | `FK → emr.Invoice` (`CASCADE`) | Nullable (default `None`); denormalized link to the settling invoice. Platform-maintained; cleared on cancel |
 | `paid_on` | `DateTimeField` | Nullable (default `None`); when the charge was paid. Platform-maintained; cleared on cancel |
 | `tags` | `ArrayField[int]` | Tag IDs, default `[]`. Managed through the tag mixin (`SingleFacilityTagManager`), serialized as objects on read |
+| `tags_data` | `JSONField` | Default `{}`. Per-tag metadata keyed by tag ID string: `{ "<tag_id>": { "expiry": "<datetime>" } }`. Written when a tag with an expiry is set; removed when the tag is unset or expires. On read, each rendered tag gets `expiry`, plus `expired: true` after that time. Not on any spec |
 
 ## Enums
 
@@ -93,7 +95,20 @@ These fields trace the charge back to the resource that produced it.
 
 (`planned` exists in the source as a commented-out option and is **not** currently selectable.)
 
-`not_billable`, `aborted`, and `entered_in_error` form the cancelled set (`CHARGE_ITEM_CANCELLED_STATUS`). Moving into this set on update triggers the cancel side effect (see [Methods & save behaviour](#methods--save-behaviour)). `billed` and `paid` cannot be set by hand — the viewset rejects manual transitions into them.
+`not_billable`, `aborted`, and `entered_in_error` form the cancelled set (`CHARGE_ITEM_CANCELLED_STATUS`). Moving into this set on update triggers the cancel side effect (see [Methods & save behaviour](#methods--save-behaviour)). `billed` and `paid` cannot be set by hand — only an invoice sets them.
+
+### Write status values
+
+`ChargeItemWriteSpec.status` (create) uses `ChargeItemWriteStatusOptions`, a subset of `ChargeItemStatusOptions` without `billed` and `paid`:
+
+| Value |
+| --- |
+| `billable` |
+| `not_billable` |
+| `aborted` |
+| `entered_in_error` |
+
+`ChargeItemUpdateSpec.status` accepts any `ChargeItemStatusOptions` value or `null`. The viewset then rejects a change into `billed` or `paid` (`"Billed and paid statuses can only be set by an invoice"`).
 
 ### Service resource types
 
@@ -106,7 +121,7 @@ These fields trace the charge back to the resource that produced it.
 | `appointment` |
 | `bed_association` |
 
-On create, the viewset validates the referenced resource: `service_request` must exist (and not be completed) for the patient/encounter, and `bed_association` must reference a `FacilityLocationEncounter` on a non-completed encounter in the facility.
+On create, the viewset validates the referenced resource: `service_request` must exist (and not be completed) for the patient/encounter, and `bed_association` must reference a `FacilityLocationEncounter` on a non-completed encounter in the facility. Any other value (`medication_dispense`, `appointment`) fails this check with `"Invalid service resource"`. Only server flows, such as medication dispense and appointment booking, set those two types.
 
 ### MonetaryComponentType values
 
@@ -114,11 +129,11 @@ Used by every entry in `unit_price_components` / `total_price_components` (`care
 
 | Value | Role in cost sync |
 | --- | --- |
-| `base` | Per-unit base price. Exactly one allowed; must carry `amount` (not `factor`); no `conditions`. `base.amount × quantity` seeds the running total |
+| `base` | Per-unit base price. At most one allowed; must carry `amount` (not `factor`); no `conditions`. `base.amount × quantity` seeds the running total |
 | `surcharge` | Added on top of base; `amount` or `factor` (% of base) |
 | `discount` | Subtracted from the net price; `amount` or `factor` (% of net). Filtered/limited by `discount_configuration` |
 | `tax` | Added on the post-discount taxable price; `amount` or `factor` (% of taxable) |
-| `informational` | Carried through without affecting the computed total |
+| `informational` | Ignored by cost sync. Stays in `unit_price_components`; not copied to `total_price_components` and does not affect `total_price` |
 
 ### DiscountApplicability values
 
@@ -129,7 +144,7 @@ Used by every entry in `unit_price_components` / `total_price_components` (`care
 | `total_asc` | Sort candidate discounts by amount ascending before applying `max_applicable` |
 | `total_desc` | Sort by amount descending before applying `max_applicable` |
 
-`max_applicable = 0` drops all discounts.
+`max_applicable = 0` drops all discounts. With no `discount_configuration`, every discount applies.
 
 ## JSON field shapes
 
@@ -162,7 +177,9 @@ MonetaryComponent {
 }
 ```
 
-Validation: exactly one of `amount`/`factor` (unless `global_component` with a `code`); `base` must have `amount`, no `factor`, no `conditions`; `tax_included_amount` only on `base`; duplicate component `code`s are rejected.
+Validation: exactly one of `amount`/`factor` (unless `global_component` with a `code`); `base` must have `amount`, no `factor`, no `conditions`; `tax_included_amount` only on `base`; duplicate component `code`s are rejected. A zero `amount` or `factor` counts as present.
+
+Cost sync re-reads the list as `MonetaryComponents`. When the `base` component has `tax_included_amount`, the tax components plus `tax_included_amount` must equal the base `amount`.
 
 `EvaluatorConditionSpec { metric: str, operation: str, value: dict | str }` — conditions are evaluated against patient/facility/encounter context when a definition is applied; a component whose conditions fail is dropped.
 
@@ -195,8 +212,8 @@ Charge items are exposed through `ChargeItemViewSet` (create / retrieve / update
 | Spec | Role | Notes |
 | --- | --- | --- |
 | `ChargeItemSpec` | shared base | `__model__ = ChargeItem`, `__exclude__ = ["encounter", "account"]`. Fields: `id`, `title`, `description`, `status`, `code`, `quantity`, `unit_price_components`, `note`, `override_reason`. Validators: no duplicate component codes, ≤1 `base` component |
-| `ChargeItemWriteSpec` | write · create | Extends base with `encounter`, `patient`, `account`, `service_resource`, `service_resource_id`, `performer_actor` (all `UUID4`/enum, optional). Requires `encounter` **or** `patient`; requires `service_resource_id` when `service_resource` set |
-| `ChargeItemUpdateSpec` | write · update | Base fields + `performer_actor`. Does not re-bind patient/encounter/account |
+| `ChargeItemWriteSpec` | write · create | Extends base with `encounter`, `patient`, `account`, `service_resource`, `service_resource_id`, `performer_actor` (all `UUID4`/enum, optional). Narrows `status` to `ChargeItemWriteStatusOptions`. Requires `encounter` **or** `patient`; requires `service_resource_id` when `service_resource` set |
+| `ChargeItemUpdateSpec` | write · update | Base fields + `performer_actor`; `status` becomes optional (`ChargeItemStatusOptions \| None`). Does not re-bind patient/encounter/account |
 | `ChargeItemReadSpec` | read · list & detail | Base fields + server-side: `total_price_components`, `total_price`, `charge_item_definition` (nested), `paid_invoice` (nested), `tags` (objects), `service_resource(_id)`, `created_date`, `modified_date`, `paid_on`, `performer_actor`, `created_by`, `updated_by`, `discount_configuration` |
 
 Notable validation and binding:
@@ -235,19 +252,23 @@ performer_actor        → FK users.User (CASCADE, nullable)
 
 Cost resolution and status side effects live in the spec helpers and the viewset, not in the model's `save()`.
 
-- **Cost sync (`sync_charge_item_costs`)** — runs on every create and on update (unless suppressed). It walks `unit_price_components`: multiplies the `base` amount by `quantity` to seed `total_price`/`base`, adds `surcharge`s, applies `discount`s (filtered by `discount_configuration` via `apply_discount_configuration`), then adds `tax`es on the taxable price. It writes the resolved breakdown to `total_price_components` and the sum to `total_price`, and raises `ValidationError` if `total_price < 0` on a non-reversal charge.
-- **Apply from definition (`apply_charge_item_definition` / `POST apply_charge_item_defs`)** — builds a `ChargeItem` from a `ChargeItemDefinition`: copies `title`/`description`, merges category + global components, evaluates each component's `conditions` against patient/facility/encounter context (dropping unmet ones), sets `status = billable`, resolves `discount_configuration`, defaults the account to the patient's default account, and runs cost sync. `reverse` negates component amounts to produce a credit.
-- **Cancel (`handle_charge_item_cancel`)** — fires on update when `status` moves into `CHARGE_ITEM_CANCELLED_STATUS` (`not_billable` / `aborted` / `entered_in_error`). If the charge sits on a **draft** invoice, it is removed from the invoice, the invoice is rebalanced and saved, and `paid_invoice` / `paid_on` are cleared. Cancelling a charge on a non-draft invoice raises `ValidationError`. Cost sync is skipped for cancellations.
-- **Update guards (`validate_data` / `perform_update`)** — a charge in a cancelled status can't be updated; updates are blocked when the linked invoice is `balanced`/`issued`; `status` can't be moved by hand into `billed`/`paid`; and if the source definition has `can_edit_charge_item = False`, the pricing fields (`unit_price_components`, `total_price_components`, `total_price`, `quantity`) are reset from the previous object and cost sync is skipped. After update, a draft `paid_invoice` is re-synced.
-- **Cancel authorization (`authorize_cancel`)** — cancellation is free within `CHARGE_ITEM_FREE_CANCEL_PERIOD_MINUTES` of creation; after that it needs the `can_cancel_charge_item_in_facility` permission.
-- **Change account (`POST change_account`)** — bulk-moves up to 100 `billable` charge items to a target account, then queues `rebalance_account_task` for every affected account.
+- **Cost sync (`sync_charge_item_costs`)** — runs on every create and on update (unless suppressed). It walks `unit_price_components`: multiplies the `base` amount by `quantity` to seed `total_price`/`base`, adds `surcharge`s, applies `discount`s (filtered by `discount_configuration` via `apply_discount_configuration`), then adds `tax`es on the taxable price. It skips `informational` components. It writes the resolved breakdown to `total_price_components` and the sum to `total_price`, and raises `ValidationError` if `total_price < 0` on a non-reversal charge.
+- **Apply from definition (`apply_charge_item_definition` / `POST apply_charge_item_defs`)** — builds a `ChargeItem` from a `ChargeItemDefinition`: copies `title`/`description`, merges the category's `calculated_monetary_components` with the definition's components, replaces each `global_component` with the facility override when one exists, evaluates each component's `conditions` against patient/facility/encounter context (dropping unmet ones), sets `status = billable`, resolves `discount_configuration` (definition first, then facility config), defaults the account to the patient's default account, and runs cost sync. `reverse` negates component amounts to produce a credit; only the return-invoice flow passes it.
+- **`apply_charge_item_defs` request** — a `requests` list of `ApplyChargeItemDefinitionRequest` items: `charge_item_definition` (the definition slug in this facility), `quantity` (`int`), `encounter` or `patient`, and optional `account`, `performer_actor`, `service_resource`, `service_resource_id`. A supplied `account` must be `active` and belong to the facility and patient. All items save in one transaction.
+- **Cancel (`handle_charge_item_cancel`)** — detaches a charge item from its invoice when the item is cancelled. If the invoice is a **draft**, it removes the item from the invoice, rebalances and saves the invoice, and clears `paid_invoice` / `paid_on`. A non-draft invoice raises `"Cannot cancel charge item in a non-draft invoice"`; an item missing from the invoice's `charge_items` raises `"Charge item not found in invoice"`. Service request, booking, medication dispense, and dispense order cancellations call it without `account_locked`. `handle_charge_item_cancel` then takes `AccountLock` itself, re-reads the item, and raises `ObjectLocked` if the item changed account. Those callers then set the item to `aborted`. The charge item update endpoint calls it when `status` moves into `CHARGE_ITEM_CANCELLED_STATUS`. That endpoint first rejects a status change on an item that is on an invoice, so through it only items without an invoice cancel. Cost sync is skipped for cancellations.
+- **Update guards (`validate_data` / `perform_update`)** — a charge in a cancelled status can't be updated; updates are blocked when the linked invoice is `balanced`/`issued`; `status` can't be moved by hand into `billed`/`paid`; `status` can't change while the item has a `paid_invoice` (`"Remove charge item from its invoice before changing its status"`); and if the source definition has `can_edit_charge_item = False`, the pricing fields (`unit_price_components`, `total_price_components`, `total_price`, `quantity`) are reset from the previous object and cost sync is skipped. After update, a draft `paid_invoice` is re-synced.
+- **Update locking (`handle_update`)** — every update runs inside `AccountLock` on the item's account and re-reads the item. If the item moved to another account meanwhile, the update fails with `ObjectLocked` (HTTP 423).
+- **Cancel authorization (`authorize_cancel`)** — cancellation is free within `CHARGE_ITEM_FREE_CANCEL_PERIOD_MINUTES` of creation (default `0`); after that it needs the `can_cancel_charge_item_in_facility` permission.
+- **Change account (`POST change_account`)** — moves 1 to 100 charge items to a target account in the facility. It needs `can_create_charge_item_in_facility`. Each item must belong to the target account's patient, be `billable`, and have no `paid_invoice`. It locks every affected account, saves the items, then runs `rebalance_account_task` inline for each affected account. It returns HTTP 201.
 
 ## API integration notes
 
 - The viewset sets `facility` from the URL and ignores any body value; `patient` is derived from `encounter` when one is supplied.
 - A charge item must resolve to an `account` — with none supplied, the patient's default account is used. `encounter` and `charge_item_definition` are optional.
 - `total_price`, `total_price_components`, `paid_invoice`, and `paid_on` are server-maintained; don't set them from clients.
-- Create and update enforce that `performer_actor` (and, when applying definitions, the actor) belongs to the facility's organization.
+- Create and `apply_charge_item_defs` enforce that `performer_actor` is a member of an organization of the facility. Update does not re-check it.
+- On create, a supplied `encounter` and `account` must belong to the URL facility.
+- List and retrieve load items through `charge_items_for_serialization` (`queryset.py`). It prefetches the definition, its category, and `paid_invoice`, and defers the invoice's large JSON fields.
 - `discount_configuration` and `tags` are structured but deployment-tunable: `discount_configuration` follows `DiscountConfiguration`, and tags resolve through the single-facility tag manager.
 
 ## Related

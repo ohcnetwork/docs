@@ -17,7 +17,8 @@ Two layers back the tag. The Django model (`care/emr/models/tag_config.py`) is s
 
 | Model | Purpose |
 | --- | --- |
-| `TagConfig` | Definition of a single tag — its display, category, scope, status, metadata, and position in the tag tree |
+| `TagConfig` | Definition of a single tag — its display, category, scope, status, metadata, expiry settings, and position in the tag tree |
+| `TagDeleteRequest` | Scheduled removal of one expiring tag from one tagged resource. Fields: `resource_type` (`CharField(255)`), `resource_id` (`IntegerField`), `tag_config` (`FK → TagConfig`, `CASCADE`), `trigger_at` (`DateTimeField`, indexed). Unique on (`resource_type`, `resource_id`, `tag_config`) |
 
 `TagConfig` extends [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care EMR base providing `external_id`, the audit fields `created_by`/`updated_by` and `created_date`/`modified_date`, soft-delete via `deleted`, and `history`/`meta` JSON. Applied tag IDs live on the tagged resource itself — for example `Patient.instance_tags` / `Patient.facility_tags` and `Encounter.tags`.
 
@@ -44,6 +45,7 @@ A tag is scoped to at most one owner — an instance-wide organization, a facili
 | `category` | `CharField(255)` | Grouping category. Constrained by `TagCategoryChoices` in the spec (see [enum](#tagcategorychoices-values)) |
 | `priority` | `IntegerField` | `default=100`. Ordering weight |
 | `metadata` | `JSONField` | `default=None`, nullable. Shape defined by `TagConfigMetadata`: `{ color: str?, icon: str? }` (see [nested spec](#tagconfigmetadata-shape-of-metadata)) |
+| `expiry_metadata` | `JSONField` | `default=dict`. Expiry settings used when the tag is set on a resource. Shape defined by `TagConfigExpiryMetadata` (see [nested spec](#tagconfigexpirymetadata-shape-of-expiry_metadata)). An empty object means the tag never expires |
 
 ### Tree structure & caches
 
@@ -115,13 +117,40 @@ Gives the opaque `metadata` `JSONField` a real structure. A plain Pydantic `Base
 | `color` | `str \| None` | no | `None` | Display color hint |
 | `icon` | `str \| None` | no | `None` | Display icon hint |
 
+### `TagConfigExpiryMetadata` (shape of `expiry_metadata`)
+
+A plain Pydantic `BaseModel`. Every field defaults to Pydantic's `MISSING` sentinel, so a field that the client leaves out is left out of the stored JSON (an empty spec dumps to `{}`).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `autoset_expiry` | `bool` | no | `MISSING` | When `true`, setting the tag on a resource gives it an expiry of now + `expiry_offset` |
+| `expiry_offset` | `ExpiryOffset` | no | `MISSING` | Default offset. Required when `autoset_expiry` is `true` |
+| `modification_allowed` | `bool` | no | `MISSING` | When `true`, the `expiry_offset` of a tag set request replaces the default |
+
+Validation: a `model_validator(mode="after")` rejects `autoset_expiry=true` without `expiry_offset` — `ValueError("Expiry offset is required when autoset expiry is set")`.
+
+### `ExpiryOffset`
+
+A duration, passed to Python's `timedelta`. Each unit is an `int` that defaults to `MISSING`, so only the units sent are stored (for example `{ "hours": 2 }`).
+
+| Field | Type | Required | Default |
+| --- | --- | --- | --- |
+| `days` | `int` | no | `MISSING` |
+| `hours` | `int` | no | `MISSING` |
+| `minutes` | `int` | no | `MISSING` |
+| `seconds` | `int` | no | `MISSING` |
+
+The tag config form in care_fe offers days, hours and minutes only, requires a total above zero when `autoset_expiry` is on, caps the total at 3650 days, and sends `expiry_offset` only when `autoset_expiry` is on. The backend spec itself sets no bounds.
+
+`TagSetRequest` (the body item for setting a tag on a resource) carries `tag` (`UUID4`) and an optional `expiry_offset` (`ExpiryOffset \| None`).
+
 ## Resource specs (API schema)
 
 Every spec extends `EMRResource` (`care/emr/resources/base.py`), which supplies `serialize` (DB object → spec) and `de_serialize` (spec → DB object) plus the `perform_extra_serialization` / `perform_extra_deserialization` hooks. `__exclude__` on the base spec keeps the FK fields (`facility`, `facility_organization`, `organization`, `parent`) out of the generic field copy so each spec can resolve them explicitly.
 
 | Spec class | Role | Notes |
 | --- | --- | --- |
-| `TagConfigBaseSpec` | shared | `__model__ = TagConfig`; `__exclude__ = [facility, facility_organization, organization, parent]`. Fields: `id` (`UUID4?`), `display`, `category` (`TagCategoryChoices`), `description` (`str \| None`), `priority` (`int = 100`), `status` (`TagStatus`), `metadata` (`TagConfigMetadata?`) |
+| `TagConfigBaseSpec` | shared | `__model__ = TagConfig`; `__exclude__ = [facility, facility_organization, organization, parent]`. Fields: `id` (`UUID4?`), `display`, `category` (`TagCategoryChoices`), `description` (`str \| None`), `priority` (`int = 100`), `status` (`TagStatus`), `metadata` (`TagConfigMetadata?`), `expiry_metadata` (`TagConfigExpiryMetadata`, defaults to `MISSING`; when omitted on update, the stored value is kept) |
 | `TagConfigWriteSpec` | write · create | Base + `facility?`, `facility_organization?`, `organization?`, `parent?` (all `UUID4`), `resource` (`TagResource`, required). Runs two `model_validator(after)` checks and resolves FKs in `perform_extra_deserialization` |
 | `TagConfigUpdateSpec` | write · update | Base + `facility_organization?`, `organization?` (`UUID4`). Cannot change `facility`, `parent`, or `resource`. Resolves `organization`/`facility_organization` in `perform_extra_deserialization` (facility organization scoped to `obj.facility`) |
 | `TagConfigReadSpec` | read · list | `@cacheable`. Base + `level_cache` (`int = 0`), `system_generated` (`bool`), `has_children` (`bool`), `parent` (`dict \| None`), `resource` (`str`), `facility` (`dict \| None`). Inlines parent via `get_parent_json()` and a `FacilityBareMinimumSpec` for `facility` |
@@ -143,6 +172,14 @@ Two `@model_validator(mode="after")` checks run before deserialization:
 - `TagConfigReadSpec.perform_extra_serialization` sets `id = external_id`, inlines the parent record via `obj.get_parent_json()` (only when non-empty), and serializes `facility` with `FacilityBareMinimumSpec` (`{ id, name }`).
 - `TagConfigRetrieveSpec.perform_extra_serialization` calls the read-spec hook, then `serialize_audit_users` (populates `created_by`/`updated_by` from cache) and serializes `facility_organization` / `organization` with their full read specs.
 - Tree caches (`level_cache`, `parent_cache`, `root_tag_config`, `has_children`) are populated by the model's `set_tag_config_cache()` on insert — never accepted from clients.
+- Tag expiry, when a tag is set on a resource (`SingleFacilityTagManager.set_tag` in `care/emr/tagging/base.py`):
+  - If `expiry_metadata.autoset_expiry` is true and `expiry_offset` is set, the expiry is `care_now() + timedelta(**expiry_offset)`.
+  - If `expiry_metadata.modification_allowed` is true and the `TagSetRequest` carries an `expiry_offset`, that offset is used instead. Otherwise a requested `expiry_offset` is ignored.
+  - With an expiry, the manager writes `tags_data[str(tag_config.id)] = { "expiry": str(expiry) }` on the resource and upserts a `TagDeleteRequest` with `trigger_at = expiry`.
+  - Unsetting the tag deletes its `tags_data` entry.
+  - The Celery task `autohandle_expired_tasks` runs every hour (`crontab(minute="0")`). It queues `handle_expired_tag` for each due `TagDeleteRequest` and deletes the request. `handle_expired_tag` removes every expired tag id and its `tags_data` entry from the resource.
+  - `render_tags` adds `expiry` to each tag that has one, and adds `expired: true` and queues `handle_expired_tag` when the expiry has passed.
+  - Editing a `TagConfig` does not change expiries already stored on resources.
 - `system_generated` is declared on `TagConfigReadSpec` but is not a field on the current `TagConfig` model (nor on `EMRBaseModel`). The generic `serialize` only copies model fields, so it is not populated from storage unless something else provides it. Treat it as a read-only flag and verify against the live model before relying on it.
 
 ### Cache invalidation
@@ -169,12 +206,12 @@ On insert (no `id` yet), the base `save()` runs first, then `set_tag_config_cach
 
 ## API integration notes
 
-The REST API exposes only the definitions. Applied tags are stored as integer ID arrays on each tagged resource (e.g. `Patient.instance_tags`/`facility_tags`, `Encounter.tags`), not as join rows.
+The REST API exposes only the definitions. Applied tags are stored as integer ID arrays on each tagged resource (e.g. `Patient.instance_tags`/`facility_tags`, `Encounter.tags`), not as join rows. Expiry times of applied tags live in the resource's `tags_data` JSON, keyed by tag id.
 
 Each operation maps to one spec:
 
 - Create — `TagConfigWriteSpec`. Sets `resource`, the scope FKs, and `parent`. `resource` must match a [`TagResource`](#tagresource-values) value.
-- Update — `TagConfigUpdateSpec`. Reassigns org/facility-org only, plus the shared display/category/status/metadata fields; `facility`, `parent`, and `resource` are fixed.
+- Update — `TagConfigUpdateSpec`. Reassigns org/facility-org only, plus the shared display/category/status/metadata/expiry_metadata fields; `facility`, `parent`, and `resource` are fixed.
 - List — `TagConfigReadSpec`. Detail — `TagConfigRetrieveSpec`.
 
 `metadata` carries display hints (`color`, `icon`) without a schema migration, shaped by `TagConfigMetadata`.

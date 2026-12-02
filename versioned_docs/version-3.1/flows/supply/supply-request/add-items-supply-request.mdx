@@ -2,60 +2,140 @@
 sidebar_position: 2
 ---
 
-# Add items to a supply request
+# Add items to a stock request
 
 ## Overview
 
-This flow describes how to add the products that you need to a [supply request](../../../concepts/supply/supply-request.mdx) in Care.
+{/* video: /media/supply/supply-request/add-items-supply-request.mp4 (YouTube embed follows in a later PR) */}
+
+This flow describes how to add the items that you need to a [stock request](../../../concepts/supply/supply-request.mdx) in Care.
+
+Each requested item names one Product Knowledge and the quantity that you need. It does not name a batch. The sending location chooses the batch later, when it adds the items to its internal delivery.
+
+You add items while the status of the stock request is **Draft**.
+
+Saving the items does not change the stock of either location.
 
 ## Pre-requisites
 
-- You raised the supply request at your facility. See [Raise a supply request](./raise-supply-request.mdx).
-- The supply request is not Completed, Abandoned, or Entered in Error.
-- You have the permission listed below.
+- You belong to a department of the facility.
+- A service of the facility lists your location under **Available Locations**.
+- Your location raised the stock request, and its status is **Draft**. If your location has no stock request, see [Raise a stock request](./raise-supply-request.mdx).
+- The Product Knowledge of each item exists, and its status is **Active**. If it does not exist, see [Add a product to the catalog](../product/add-product-to-catalog.mdx).
+- You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Request on Facility | Lets you add items to a supply request at the facility. Facility Admin, Admin, Staff, Doctor, and Nurse have this permission. |
+| Can Create Supply Request on Facility | Lets you save the items. You must hold this permission in one of the departments of the receiving location or of the sending location. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists your location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open your location. You must hold this permission in one of the departments of your location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Lets you see the stock requests of your location under **Requests Raised**, open one, and see its saved items. You must hold this permission in one of the departments of your location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you select a Product Knowledge in **Add from Item List** or **Add Item**. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: By default, the Administrator, Pharmacist, and Volunteer roles do not hold Can Create Supply Request on Facility. With only these roles, you cannot save items in a stock request.
+
+Note: On a **Draft** stock request, Care shows the add-items panel without checking your permissions. Care checks Can Create Supply Request on Facility when you select **Save List**. Without it, Care shows **Error creating supply requests** and does not save the items.
+
+Note: The sending location does not list **Draft** stock requests under **To Dispatch**. This flow starts at the receiving location.
 
 ## Steps
 
-### 1. Open the supply request
+### 1. Open the stock request
 
-Open the supply request that you want to add items to.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists your location.
+4. Under **Available Locations**, select the button on the card of your location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **Internal Transfers**, select **To Receive**.
+7. On the **Requests Raised** tab, select the **Requested** tab.
+8. Find the stock request with the status **Draft**.
+9. In its row, select **See Details**.
 
-### 2. Start a new item
+![The Requested tab of Requests Raised on To Receive, with the row of a Draft stock request outlined](/media/supply/supply-request/add-items-supply-request-1.png)
 
-Click **Add Item**.
+Care opens the stock request. The heading is the name of the stock request.
 
-### 3. Enter the item details
+Note: The **Requested** tab lists the stock requests with the status **Draft** or **Pending**.
 
-Complete the fields for the item.
+Note: The button on the location card depends on the type of the service. For a Store service, it reads **View Inventory**. For a Pharmacy service, it reads **View Prescriptions**. Both buttons open a page of the location, with the location sidebar.
+
+Note: You can add items only while the status is **Draft**. If the status is **Pending**, return the stock request to **Draft** first. Open the ⋮ menu in the page header. Then select **Mark as Draft**.
+
+### 2. Select an item
+
+If the stock request has no items, select **Add from Item List**. Otherwise, select **Add Item**.
+
+![A stock request with no items, showing No supply requests found and Add from Item List outlined](/media/supply/supply-request/add-items-supply-request-2.png)
+
+Select the Product Knowledge of the item in the list. To find it, type its name.
+
+Care adds a row for the item, with the quantity 1.
+
+To add another item, select **Add Item** again. Then select the next Product Knowledge.
+
+The list shows the active Product Knowledge entries of the facility.
+
+Note: By default, you can add up to 100 items. Your deployment can change this limit. The limit counts the saved items and the unsaved rows together.
+
+At the limit, Care replaces the picker with this message: **You cannot add more than 100 items in a single request.**
+
+### 3. Enter the quantity
+
+In the **Quantity** column of each row, enter the quantity that you need.
+
+![The table of unsaved rows outlined, with two items and their quantities](/media/supply/supply-request/add-items-supply-request-3.png)
 
 | Components | What it captures |
 | --- | --- |
-| Product | The catalog entry that you request. |
-| Quantity | The amount of the product that you request. |
+| Item | The Product Knowledge that you selected. |
+| Quantity | The quantity that you request. Enter a whole number of at least 1. The default is 1. |
 
-### 4. Repeat for each item
+To remove a row, select **Remove** in its **Actions** column.
 
-Repeat steps 2 and 3 for each item that you need on the request.
+### 4. Save the items
+
+Select **Save List**.
+
+![The unsaved rows with the Save List button outlined](/media/supply/supply-request/add-items-supply-request-4.png)
+
+Care saves each row as a requested item, and shows **Supply requests created successfully**.
+
+The items show under **Requested Items**, with the status **Active**.
+
+![The saved items under Requested Items outlined, each with the status Active, and the message Supply requests created successfully](/media/supply/supply-request/add-items-supply-request-5.png)
+
+Care saves each row with its own request. If Care shows **Error creating supply requests**, some rows can still be saved. Check the saved items under **Requested Items**, so that you do not save an item twice. If you do not hold the permissions listed above, ask your facility administrator for them.
+
+Note: To remove all unsaved rows, select **Cancel**.
+
+Note: After you save an item, the page has no control to change or remove it.
 
 ## Expected Outcome
 
-- The supply request holds the items that you added.
-- The detail page of the request shows, for each item, the quantity requested, the quantity dispatched, and the quantity that remains.
+- Each saved item shows under **Requested Items**, with its **Quantity** and the status **Active**.
+- The panel shows **Review and finalise this request order**, with **Mark as Approved**. To approve the stock request, see [Approve or change the status of a stock request](./update-supply-request-status.mdx).
+- The status of the stock request stays **Draft**. The sending location does not see it under **To Dispatch** until you approve it.
+- The stock of both locations does not change.
 
 ## Related
 
 Concepts:
 
-- [Supply Order](../../../concepts/supply/supply-request.mdx)
-- [Product](../../../concepts/supply/product.mdx)
+- [Stock Request](../../../concepts/supply/supply-request.mdx)
+- [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
 
 Flows:
 
-- [Raise a supply request](./raise-supply-request.mdx)
-- [View a supply request](./view-supply-request.mdx)
+- [Raise a stock request](./raise-supply-request.mdx)
+- [Approve or change the status of a stock request](./update-supply-request-status.mdx)
+- [Edit a stock request](./edit-supply-request.mdx)
+- [View a stock request](./view-supply-request.mdx)
+- [Add a product to the catalog](../product/add-product-to-catalog.mdx)

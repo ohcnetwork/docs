@@ -6,63 +6,146 @@ sidebar_position: 5
 
 ## Overview
 
-This flow describes how to retract a symptom or a diagnosis that you recorded by mistake. Care stores each of them as a [condition](../../../concepts/clinical/condition.mdx). Care never deletes a saved clinical record. Care keeps the record and sets its Verification to Entered in Error, so the clinical history stays complete.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/6Leekdpat_8"
+  title="Mark a symptom or diagnosis as entered in error"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to mark a symptom or a diagnosis as entered in error. Care stores each symptom and each diagnosis as a [condition](../../../concepts/clinical/condition.mdx).
+
+Use this flow when a symptom or a diagnosis was recorded by mistake.
+
+Care does not delete the record. It sets the **Verification** of the record to **Entered in Error**. Care leaves the record out of the **Symptoms** and **Diagnoses** panels and the **Past Symptoms** and **Past Diagnoses** tabs.
 
 ## Pre-requisites
 
-- You or a colleague recorded the symptom or the diagnosis on the encounter.
-- The encounter is the patient's active encounter.
-- The encounter status is not Completed, Cancelled, Discontinued, or Entered in Error.
+- The symptom or the diagnosis is saved in this encounter, and it is not marked as entered in error yet. The form loads only the records of the encounter where you open it.
+- The patient has an open encounter at your facility, and you open that encounter from your facility. An encounter is open when its status is not **Completed**, **Cancelled**, **Discontinued** or **Entered in error**.
+- If the encounter is closed, Care does not show the controls that open the form. Care also refuses the save.
+- If your facility customized the encounter workspace, your **Overview** can differ from the standard one that these steps use.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can view clinical data about patients | View the symptoms and the diagnoses of the patient. |
-| Can Read encounter related clinical data | View the symptoms and the diagnoses of the encounter. |
-| Update Encounter related clinical data | Set the Verification of a symptom or a diagnosis to Entered in Error. |
+| Update Encounter related clinical data | Lets you save the Symptom form or the Diagnosis form. You need it in the encounter, and the encounter must be open. By default, the Doctor, Nurse and Facility Admin roles hold it. By default, the Staff role does not hold it. |
+| Can view clinical data about patients | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter related clinical data | Shows you the content of the **Overview** tab and the **Symptoms** or **Diagnosis** quick action, and lets the form load the symptoms or diagnoses of the encounter. It applies to this encounter only. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+
+For this flow, you need all of these:
+
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the **Overview** content and fill in the form: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To save: "Update Encounter related clinical data" in the encounter, while the encounter is open.
+
+You hold a permission in the encounter when a role in one of these departments gives it to you:
+
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+By default, if you hold the Doctor, Nurse or Facility Admin role in a department of this open encounter, you have all these permissions.
+
+By default, the Staff role holds "Can view clinical data about patients" and does not hold "Update Encounter related clinical data". With only the Staff role, you see the **Symptoms** or **Diagnosis** quick action and you can fill in the form. Care then refuses the save and shows "Failed to submit questionnaire".
+
+Note: Your deployment can let every user open every patient. This setting is off by default.
 
 ## Steps
 
-### 1. Open the symptom screen or the diagnosis screen
+### 1. Open the encounter
 
-Start from the **Overview** tab of the encounter.
+Open the patient's encounter from your facility. To find the patient, see [View a patient's profile](../patient/view-patient-profile.mdx).
 
-- For a symptom, select the edit (pencil) icon in the **Symptoms** section. You can also press the keyboard shortcut **s**.
-- For a diagnosis, select the edit (pencil) icon in the **Diagnoses** section. You can also press the keyboard shortcut **d**.
+If another tab of the encounter is open, select the **Overview** tab.
 
-### 2. Find the row to retract
+![The Symptoms panel outlined on the Overview tab of the encounter, listing Nausea and Cough](/media/clinical/condition/condition-entered-in-error-1.png)
 
-Find the row of the symptom or the diagnosis that you want to retract.
+### 2. Open the Symptom form or the Diagnosis form
 
-### 3. Open the more-options menu
+For symptoms, select the **Symptoms** quick action.
 
-Select the more-options (**⋮**) menu of the row.
+For diagnoses, select the **Diagnosis** quick action.
 
-### 4. Select the remove action
+Care opens the Symptom form or the Diagnosis form. Its title is "Symptom" or "Diagnosis".
 
-Select the remove action. For a symptom, the action reads **Remove Symptom**.
+The form is a built-in questionnaire, so its messages say "questionnaire".
 
-What happens next depends on the record:
+The form shows the symptoms or the diagnoses of this encounter as rows, up to 100.
 
-- If you did not submit the record yet, Care removes the row from the list. Care keeps no record of it.
-- If the record is already saved, Care sets its Verification to Entered in Error. The row stays in the list with that label.
+You can also open the same form in these ways:
 
-Note: After Care sets the Verification of a saved record to Entered in Error, the remove action is unavailable. The tooltip of the action reads "Already marked as error".
+- If the **Symptoms** panel or the **Diagnoses** panel is on the **Overview** tab, select its **Edit** pencil.
+- If the **Symptoms** quick action is on the screen, press S to open the Symptom form.
+- If the **Diagnosis** quick action is on the screen, press D to open the Diagnosis form.
+- Select **Encounter Actions**, or press Shift+E. This opens the command dialog. Under **Encounter Actions**, select **Add Symptom** or **Add Diagnosis**.
 
-### 5. Submit the change
+Note: Each panel shows only when it has a record to list. The **Diagnoses** panel lists only diagnoses with the status **Active**, **Recurrence** or **Relapse**. The quick actions show on an open encounter also when the panels do not.
 
-Select **Submit**.
+In this flow, the form is shown in a wide browser window. Each record is then a row in a table.
+
+![The Symptoms quick action outlined on the Overview tab of the encounter](/media/clinical/condition/condition-entered-in-error-2.png)
+
+### 3. Find the record
+
+Find the row of the symptom or the diagnosis. The **Symptom** or **Diagnosis** column shows its term.
+
+For symptoms, a grayed-out row is already marked as entered in error.
+
+![The Symptom form with the saved Nausea row outlined above the Cough row](/media/clinical/condition/condition-entered-in-error-3.png)
+
+### 4. Mark the record as entered in error
+
+Select the button with three vertical dots in the **Action** column of the row. This button opens the row menu.
+
+In the row menu, select **Remove Symptom** or **Remove Diagnosis**.
+
+If the row is saved, Care sets its **Verification** to **Entered in Error**. The row stays in the form.
+
+If the row is not saved yet, Care takes the row out of the form.
+
+For a saved symptom, the row menu now shows **Already marked as error** in place of **Remove Symptom**. You cannot select it.
+
+To use **Verification** in place of the row menu, set **Verification** to **Entered in Error**. Care offers this value only on a saved row.
+
+![The row menu of the Nausea row open, with Remove Symptom outlined](/media/clinical/condition/condition-entered-in-error-4.png)
+
+![The Nausea row with Verification set to Entered in Error, outlined](/media/clinical/condition/condition-entered-in-error-5.png)
+
+### 5. Save the changes
+
+Select **Save Changes**, next to **Cancel**. You can also press Shift+Enter.
+
+![The Save Changes button outlined at the top of the Symptom form](/media/clinical/condition/condition-entered-in-error-6.png)
+
+![The encounter Overview with the message Questionnaire submitted successfully and the Symptoms panel listing only Cough, outlined](/media/clinical/condition/condition-entered-in-error-7.png)
 
 ## Expected Outcome
 
-- Care shows the confirmation "Questionnaire submitted successfully".
-- The record keeps the Verification value Entered in Error.
-- Care leaves the records with the Verification value Entered in Error out of the **Past Symptoms** list and the **Past Diagnoses** list. You do not carry them into a later encounter.
-- To record the correct information, add a new symptom or a new diagnosis.
+- Care shows the message "Questionnaire submitted successfully".
+- Care keeps the record, with the **Verification** value **Entered in Error**.
+- The **Symptoms** panel and the **Diagnoses** panel of the **Overview** tab do not show the record.
+- If the panel has no other record to list, Care does not show the panel.
+- The **Past Symptoms** and **Past Diagnoses** tabs of the patient's clinical history do not show the record. See [View a patient's symptoms and diagnoses](./view-clinical-history.mdx).
+- The history sheet that **Symptom History** and **Diagnosis History** open does not show the record. You cannot copy the record into another encounter from there.
+- For symptoms, the Symptom form still shows the record as a grayed-out row that you cannot change.
+- To record the right symptom or diagnosis, add it as a new record. See [Record a symptom](./record-symptom.mdx) or [Record a diagnosis](./record-diagnosis.mdx).
 
-Note: The Entered in Error value does not show in the Verification list of a normal record. You set this value only with the remove action.
+If Care refuses the save, it shows the message "Failed to submit questionnaire". Care saves none of the rows.
 
 ## Related
 
@@ -76,4 +159,4 @@ Flows:
 - [Record a diagnosis](./record-diagnosis.mdx)
 - [Add a symptom or diagnosis from past records](./add-condition-from-past-records.mdx)
 - [Update a symptom or diagnosis](./update-condition.mdx)
-- [View the clinical history](./view-clinical-history.mdx)
+- [View a patient's symptoms and diagnoses](./view-clinical-history.mdx)

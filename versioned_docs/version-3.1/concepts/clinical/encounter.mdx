@@ -6,60 +6,34 @@ sidebar_position: 2
 
 ## Definition
 
-An **[encounter](https://build.fhir.org/encounter.html)** in Care records one interaction between a patient and your facility. The interaction is an outpatient visit, an admission, an observation stay, an emergency visit, a virtual consultation, or a home visit. The encounter groups everything the care team records for that interaction. A patient can have more than one open encounter at the same facility at the same time.
+An **[encounter](https://build.fhir.org/encounter.html)** in Care is one visit or stay of a patient at a facility, such as an inpatient admission, an outpatient visit or a home visit.
 
-Note: Your deployment sets the maximum number of open encounters for one patient at a facility. The default maximum is 5.
+The clinical data that staff record during that visit, such as symptoms, diagnoses, prescriptions and notes, belongs to the encounter.
 
-Care follows the FHIR R5 Encounter resource. An encounter links to these records:
+A patient can have many encounters, at one facility or at several, and, by default, up to 5 open encounters at one facility at the same time. Your deployment can change this number.
 
-- The patient who receives the care.
-- The facility and the departments that answer for the care.
-- The location that the patient occupies.
-- The appointment that starts the encounter.
+The departments of the encounter and of its current location decide which staff can see and change it.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
-| Status | The current state of the encounter, for example In Progress. |
-| Type of Encounter | The type of care, for example Inpatient or Ambulatory. The update form calls this field Encounter Class. |
-| Priority | The urgency of the care, for example Emergency or Routine. |
-| Date and Time | The date and time when the encounter starts. |
-| Discharge Date and Time | The date and time when the facility discharges the patient. |
-| Hospital Identifier | A free-text reference number that your facility uses, such as an IP, OP, OBS or EMR number. |
-| Departments | The facility departments that answer for the encounter. |
-| Care team | The staff who look after the patient, each with a clinical role. |
-| Current location | The bed, room or ward that the patient occupies. |
-| Tags | Labels that your facility configures. |
-| Hospitalization details | The admission and discharge information for a patient who stays at the facility. |
-| Discharge Summary Advice | Free text that the team writes for the patient at discharge. |
+| Status | Where the encounter is in its life cycle, for example Planned, In Progress or Completed. |
+| Encounter type | The kind of care: Inpatient, Ambulatory, Observation, Emergency, Virtual or Home Health. The create form calls this field **Type of Encounter**. |
+| Priority | How urgent the care is, for example Routine or Emergency. |
+| Start and end | When the encounter starts and ends. Until it has an end, the encounter page shows **Ongoing** in place of the end. |
+| Hospital Identifier | A reference number that your facility uses for the encounter, such as an IP, OP, OBS or EMR number. |
+| Departments | The departments of the facility that the encounter belongs to. |
+| Care team | The staff members on the care team of the encounter. |
+| Current location | The bed of the encounter's active bed stay. Closing the encounter does not clear it. |
+| Tags | Labels from the tags that your facility sets up for encounters. |
+| Hospitalization details | Admission and discharge details for Inpatient, Observation and Emergency encounters. |
+| Discharge Summary Advice | Advice that staff write when the patient is discharged. |
+| Appointment | The appointment that the encounter was created from, if there is one. |
 
-### Departments
+### Encounter type
 
-Each encounter needs at least one department. The departments control who can see the encounter. To change them, see [Manage Encounter departments](../../flows/clinical/encounter/manage-encounter-departments.mdx).
-
-### Care team
-
-The care team lists the staff who look after the patient. Each member holds a clinical role. One member carries the primary marker. To change the team, see [Manage the Encounter care team](../../flows/clinical/encounter/manage-encounter-care-team.mdx).
-
-### Tags
-
-Your facility configures the tags. Care groups them in these categories:
-
-- Diet
-- Drug
-- Lab
-- Admin
-- Contact
-- Clinical
-- Behavioral
-- Research
-- Advance Directive
-- Safety
-
-### Type of Encounter
-
-| Type of Encounter | Description |
+| Encounter type | Description |
 | --- | --- |
 | Inpatient | Patient is admitted to the hospital. |
 | Ambulatory | Patient visits for outpatient care. |
@@ -68,149 +42,220 @@ Your facility configures the tags. Care groups them in these categories:
 | Virtual | Virtual/telehealth consultation. |
 | Home Health | Care provided at patient's home. |
 
-Note: Your deployment decides which types staff can choose. Your deployment also decides which type Care preselects.
+Your deployment decides which encounter types staff can choose, and which type the create form selects first.
+
+The encounter type is fixed when the encounter is created. The encounter form has no field to change it.
+
+If you chose the wrong encounter type, set the status of the encounter to Entered in error. Then create a new encounter with the correct type. See [Update encounter details](../../flows/clinical/encounter/update-encounter-details.mdx) and [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx).
 
 ### Priority
 
-The priority states how urgent the care is. Care offers these priorities:
+Care offers these priorities, in this order: Stat, ASAP, Emergency, Urgent, Routine, Elective, Rush reporting, Timing critical, Callback results, Callback for scheduling, Pre-op, As needed and Use as directed. The create form selects Routine first.
 
-- Stat
-- ASAP
-- Emergency
-- Urgent
-- Routine
-- Elective
-- Rush reporting
-- Timing critical
-- Callback results
-- Callback for scheduling
-- Pre-op
-- As needed
-- Use as directed
+### Departments
 
-Note: Routine is the default priority on the create form.
+You choose the departments when you create the encounter, and the create form needs at least one. Later, staff can add and remove departments, including the last one.
+
+For access, Care also counts every department above the encounter's departments, at any level, and the facility's Administration department. So an encounter with no department still belongs to the Administration department.
+
+To change the departments, see [Manage encounter departments](../../flows/clinical/encounter/manage-encounter-departments.mdx). For departments in general, see [Department](../facility/department.mdx).
+
+### Care team
+
+The care team is a list of staff members on the encounter.
+
+To view or change the care team, see [View the care team](../../flows/clinical/care-team/view-the-care-team.mdx), [Add care team members](../../flows/clinical/care-team/add-care-team-members.mdx) and [Modify the care team](../../flows/clinical/care-team/modify-the-care-team.mdx). For the care team in general, see [Care team](./care-team.mdx).
+
+### Current location
+
+The current location is the bed of the encounter's active bed stay. Care sets it when the encounter gets an active bed stay, for example with **Assign Bed Now**. Closing the encounter does not clear it.
+
+The departments of the current location also give access to the encounter. See [Permissions](#permissions).
+
+To assign or move a bed, see [Assign an encounter location](../../flows/clinical/encounter/assign-encounter-location.mdx). For locations in general, see [Locations](../facility/location.mdx).
+
+### Tags
+
+Your facility sets up the tags that staff can put on encounters. An encounter can carry only one tag from each tag group.
+
+A tag can have an expiry. Care schedules the removal of the tag for its expiry time.
+
+To add or remove tags, see [Manage encounter tags](../../flows/clinical/encounter/manage-encounter-tags.mdx). For how tags are set up, see [Tag](../platform/tagging.mdx).
 
 ### Hospitalization details
 
-Hospitalization details appear only for the Inpatient, Observation and Emergency types.
+Inpatient, Observation and Emergency encounters have hospitalization details. For the other encounter types, the encounter form clears them when it saves.
 
-| Components | What it captures |
+| Field | What it captures |
 | --- | --- |
-| Re-Admission | Whether the patient comes back for the same problem. |
-| Admit Source | Where the patient came from. |
-| Discharge Disposition | Where the patient goes after discharge. |
-| Diet Preference | The dietary requirement of the patient. |
+| Re-admission | Whether the patient is re-admitted. |
+| Admit Source | Where the patient comes from: Transferred from other hospital, From accident/emergency department, From outpatient department, Born in hospital, General Practitioner referral, Medical Practitioner/physician referral, From nursing home, From psychiatric hospital, From rehabilitation facility, or Other. |
+| Discharge Disposition | Where the patient goes after discharge: Home, Other health care facility, Left against advice, Expired, Alternate home, Hospice, Long term care, Psychiatric hospital, Rehabilitation, Skilled nursing facility, or Other. |
+| Discharge Date and Time | When the patient is discharged. The encounter form shows this field when the status is Discharged. |
+| Diet Preference | The diet of the patient: Vegetarian, Dairy free, Nut free, Gluten free, Vegan, Halal, Kosher, or None. |
 
-Admit Source offers these values:
+When the status is Discharged, the encounter form does not save without a Discharge Disposition. Your deployment can preselect a disposition.
 
-- Transferred from other hospital
-- From accident/emergency department
-- From outpatient department
-- Born in hospital
-- General Practitioner referral
-- Medical Practitioner/physician referral
-- From nursing home
-- From psychiatric hospital
-- From rehabilitation facility
-- Other
+### Appointment
 
-Discharge Disposition offers these values:
+Staff can create an encounter from an appointment. The create form then fills in the encounter type (when your deployment allows that type) and the departments from the appointment's schedule.
 
-- Home
-- Alternate home
-- Other health care facility
-- Hospice
-- Long term care
-- Left against advice
-- Expired
-- Psychiatric hospital
-- Rehabilitation
-- Skilled nursing facility
-- Other
+If the appointment's schedule has a care team, Care adds it to the new encounter after it creates the encounter. If this step fails, Care shows a message and the encounter stays created.
 
-Diet Preference offers these values:
+One appointment can have only one encounter.
 
-- Vegetarian
-- Dairy free
-- Nut free
-- Gluten free
-- Vegan
-- Halal
-- Kosher
-- None
-
-Note: Your deployment can set a default discharge disposition. Care pre-fills that value.
+For appointments in general, see [Appointment Booking](../scheduling/booking.mdx).
 
 ### Status
 
-The status shows where the encounter is in its life cycle.
-
 | Status | Description |
 | --- | --- |
-| Planned | The team plans the encounter for a future date. |
-| In Progress | The team gives care to the patient now. |
-| On Hold | The team pauses the encounter. |
-| Discharged | The facility discharges the patient. |
-| Completed | The care in this encounter ends. |
-| Cancelled | The team cancels the encounter before the care starts. |
-| Discontinued | The team stops the encounter before the care ends. |
-| Entered in error | A user creates the encounter by mistake. |
-| Unknown | The status of the encounter is not known. |
+| Planned | The encounter is planned. The create form accepts a future start date only for a Planned encounter. |
+| In Progress | The encounter is in progress. **Start Encounter** and **Restart Encounter** set this status, and **Start Consultation** creates an encounter with it. |
+| On Hold | The encounter is on hold. You can set it to In Progress in the encounter form, or with **Start Encounter** on the appointment bar. |
+| Discharged | The patient is discharged. The encounter is still open. To close it, staff complete it. |
+| Completed | The encounter is complete. It is closed. |
+| Cancelled | The encounter is cancelled. It is closed. The encounter form clears its end date and time. |
+| Discontinued | The encounter is discontinued. It is closed. The encounter form records its end date and time. |
+| Entered in error | The encounter was recorded by mistake, for example with the wrong encounter type. It is closed. |
+| Unknown | The status is not known. The encounter form cannot set this status. |
 
-Care applies no rules about the order of the statuses. While the encounter stays open, you can move it from any status to any other status.
+Four statuses close an encounter: Completed, Cancelled, Discontinued and Entered in error. When an encounter closes, Care frees its beds, completes its bed stays and ends its links to [devices](../facility/device.mdx).
 
-Four statuses lock the encounter: Completed, Cancelled, Discontinued and Entered in error. After the encounter reaches one of these statuses, nobody can edit it. Nobody can record new clinical data on it.
+Care refuses changes to a closed encounter. It also refuses clinical data such as symptoms, diagnoses and prescriptions on a closed encounter, and new questionnaire responses for it. On a closed encounter, the encounter page shows no action that changes it, except **Restart Encounter** on a Completed encounter.
 
-Discharged does not lock the encounter. A discharged encounter stays open for edits. The care team can still change the location, the care team, the departments and the tags. To close a discharged encounter, someone must mark it as complete. See [Complete an Encounter](../../flows/clinical/encounter/complete-encounter.mdx).
+Discharged does not close the encounter. Staff can still change it, for example its bed, its departments, its tags and its care team. A discharged encounter also still counts toward the maximum of open encounters, which your deployment sets. To close it, see [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx).
 
-Note: Your deployment sets how long after its last change someone can restart a completed encounter. The default is zero hours, which stops all restarts.
+The encounter form offers Planned, In Progress, On Hold, Cancelled, Discontinued and Entered in error. When the encounter is Discharged, the form offers only Discharged and In Progress.
 
-## Where to find Encounters
+An encounter becomes Discharged with **Mark for discharge**. It becomes Completed with **Mark as Completed**, or with **Complete** on the appointment bar. See [Discharge a patient](../../flows/clinical/encounter/discharge-patient.mdx).
 
-The facility sidebar holds a Patients group. The group contains Search Patients, one list for each allowed encounter type, and Locations. The group also contains All Encounters when your deployment allows more than one encounter type.
+On the encounter page, an Inpatient encounter that is not discharged shows **Mark for discharge** in place of **Mark as Completed**. **Mark for discharge** opens the encounter form to discharge the patient.
 
-Note: Your deployment sets the default date filter on the encounter lists.
+Staff can restart a Completed encounter with **Restart Encounter**, which sets the status back to In Progress. The encounter page offers it only for Completed encounters.
 
-The encounter page holds these tabs: Overview, Plots, Observations, Medicines, Responses, Service Requests, Diagnostic Reports, Files, Notes, Devices and Consents. Every tab except Overview, Devices and Consents needs permission to read clinical data.
-
-The encounter page also holds an **Encounter Actions** command palette. Press `Shift+E` to open it.
-
-The Overview tab carries a side panel with these actions:
-
-- Manage Consents
-- Manage Care Team
-- Update Location
-- Update Department
-- Dispense
-
-The Overview tab also carries a button. The button reads **Mark for discharge** or **Mark as Completed**.
-
-A left rail lets you move between the encounters of the patient. The rail filters the encounters by status, department, care team, date and tags.
+Your deployment sets how many hours after its last change an encounter can be restarted. The default is 0 hours, which stops every restart. See [Restart an encounter](../../flows/clinical/encounter/restart-encounter.mdx).
 
 ## Permissions
 
-Your role controls what you can do with an encounter. Administrators, Doctors, Nurses and Facility Administrators hold these permissions.
+You reach an encounter through departments. A role gives you access to an encounter when you hold the role in one of these departments:
 
-| Permission | What it allows |
+- One of the encounter's departments.
+- A department above one of the encounter's departments, at any level.
+- The facility's Administration department. Every encounter of the facility counts as belonging to it.
+- A department of the encounter's current location. These include the departments above them, at any level, the departments of the locations above the bed, and the Administration department.
+
+Being on the care team of an encounter gives no access to it. Your roles on an encounter come only from your roles in these departments.
+
+Some permissions work through your roles on the patient instead. These roles come from the departments of the patient's open encounters and of their current locations, from the patient's organizations, and from being linked to the patient.
+
+| Permission | Access |
 | --- | --- |
-| Can Create encounter | Create an encounter. |
-| Can Read encounter | Open an encounter. |
-| Can list encounters | See the encounter lists. |
-| Update Encounter non clinical | Change the details of the encounter. Manage its departments, care team, location, tags, completion and restart. |
-| Can Read encounter related clinical data | Open the clinical tabs. |
-| Update Encounter related clinical data | Record clinical data. |
-| Can submit questionnaire about patient encounters | Answer questionnaires about the encounter. Staff also hold this permission. |
+| Can Create encounter | Create an encounter. You can hold it in any department of the facility. It shows **Create Encounter** on the Patients Home page, and on the **Encounters** tab of the patient when the tab is empty. The appointment page shows **Start Consultation** and **Create Planned Encounter** without it, but Care refuses to create the encounter. The create form also needs the permissions to list departments and tags; see [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx). By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list encounters | See encounters in the facility encounter lists. A list shows only the encounters that you reach through a department where you hold this permission. When the encounter in view is Completed, **Encounter History** uses this permission to list the patient's encounters at this facility. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open an encounter. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list patients | List the encounters of a patient on the **Encounters** tab, and in **Encounter History** unless the encounter in view is Completed. Together with "Can view clinical data about patients" or "Can Read encounter related clinical data", it is another way to open an encounter. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
+| Can view clinical data about patients | Open the clinical tabs of the encounter. With "Can list patients", it also lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | Open the clinical tabs of the encounter. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Update Encounter non clinical | Change an open encounter: its details and status, discharge and completion, its departments, tags, bed and care team. On a closed encounter, it lets you only restart the encounter. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Update Encounter related clinical data | Record clinical data on the encounter, for example symptoms, diagnoses, prescriptions and notes, and change allergies. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can submit questionnaire about patient encounters | Fill in questionnaires for the encounter. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. See [Questionnaire Response](./questionnaire-response.mdx). |
+| Can update bookings on Object | Close the appointment when you use `m` then `c`, **Complete** or **Mark as Complete**. It also shows the encounter entries in the facility sidebar, but on its own it does not fill the encounter lists. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Create on Token | Close the token of the appointment when you use `m` then `c`, **Complete** or **Mark as Complete**. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse, Administrator and Facility Admin roles hold this permission. |
 
-You can also reach an encounter through the department that owns the current bed of the patient. The departments of the encounter are not the only route.
+When you use `m` then `c`, **Complete** or **Mark as Complete**, Care sends the encounter, appointment and token changes together. If Care refuses one of them, Care saves none of them, and the encounter stays open.
+
+Other tasks need more permissions, for example to list departments and tags, to apply a tag, or to assign a bed. By default, only the Facility Admin role holds every permission that assigning a bed needs. Each flow lists the permissions that it needs.
+
+The encounter page shows the actions that change an encounter without checking your permissions. Care checks them when you save.
+
+## Where to find encounters
+
+### Facility sidebar
+
+Two sections of the facility sidebar lead to encounters. **Patient Management** holds **Search patients**. **Encounters & Locations** holds the encounter lists and **Search by Location**.
+
+Care shows these entries when you hold "Can update bookings on Object", "Can list encounters" or "Can Create encounter" in a department of the facility.
+
+The encounter list entry opens **All Encounters** or the list of one encounter type. Care offers **All Encounters** only when your deployment allows more than one encounter type.
+
+By default, a list shows the encounters created today. Your deployment can change the number of days. To search a list, filter it or set your default list, see [Find an encounter](../../flows/clinical/encounter/find-an-encounter.mdx).
+
+**Search by Location** opens the bed board.
+
+### The patient's Encounters tab
+
+On the patient's profile, the **Encounters** tab lists the encounters of the patient, 5 at a time, from every facility. See [View a patient's profile](../../flows/clinical/patient/view-patient-profile.mdx).
+
+If the tab has no encounter to show and you can create encounters, the tab shows **Create Encounter**.
+
+### The encounter page
+
+The encounter page shows the actions that change an encounter only when you open the encounter from a facility, it is the encounter in view, and it is not closed.
+
+| Part | What it holds |
+| --- | --- |
+| Tabs | **Overview**, **Responses**, **Observations**, **Medications**, **Immunizations**, **Referrals**, **Service Requests**, **Diagnostic Reports**, **Plots**, **Files**, **Notes**, **Devices** and **Consents**, in this order. On a wide screen, the tabs are a list on the left. |
+| Encounter details bar | The encounter type, the current location, the start and end, the status and the priority. Under the conditions above, **Edit** opens the encounter form. |
+| **Encounter Actions** | A button in the header that opens a list of actions. Press `Shift+E` to open it. Under the conditions above, the list has **Update Encounter Details**, **Mark for discharge** or **Mark as Completed**, **Assign Location**, **Manage Care Team**, **Update Department**, **Dispense** and actions that add clinical data. For a Completed encounter, it has **Restart Encounter**. It always has **See Clinical History** and **Location History**. |
+| **Encounter History** | A button above the tabs. It lists the encounter in view under **Chosen Encounter** and the other encounters of the patient under **Other Encounters**. See [View the patient's other encounters](../../flows/clinical/encounter/view-other-encounters.mdx). |
+| Side panel | A panel on the **Overview** tab with three tabs: **Details**, **Actions** and **Reports**. |
+| Appointment bar | A bar under the patient header, on an encounter that was created from an appointment. See below. |
+
+**Overview**, **Devices** and **Consents** always show. **Referrals** shows when you have access to referrals. The other tabs need permission to read clinical data.
+
+If you pick another encounter in **Encounter History**, Care shows it read-only, with **Viewing another encounter** and **Back to current encounter**.
+
+On a wide screen, the **Details** tab of the side panel shows these panels:
+
+- **Encounter Tags**.
+- **Location**.
+- The care team.
+- **Account**. See [Account](../billing/account.mdx).
+- **Departments and Teams**.
+- **Hospitalization Details**, when the admit source, the diet preference or re-admission is set.
+- **Discharge Details**.
+- **Audit Information**.
+
+The **Actions** tab shows only under the conditions above. It has **Manage Consents**, **Manage Care Team**, **Update Location**, **Update Department** and **Dispense**. At the bottom, it has **Mark for discharge** or **Mark as Completed**.
+
+The **Reports** tab makes reports from report templates. See [Generate and view a report](../../flows/platform/report-template/generate-and-view-a-report.mdx).
+
+On its left, the appointment bar has **Scan QR**, **Appointments board** and, when the appointment has a token, **Queue board**. It also links back to the appointment: on a wide screen the link is **View Appointment**, or **Token** with the token number when the appointment has a token. On a small screen, these links are in the **More Actions** menu of the bar, and **Scan QR** stays on the bar. The links and **Scan QR** show without a permission check; only the encounter actions of the bar need permission.
+
+**Scan QR** reads a patient's QR code, such as the one on an appointment's token card. Care then opens that patient's appointment for today with the same practitioner, location or healthcare service. If the patient has no such appointment, Care shows "No matching appointment found for today. Redirecting to Patient Home..." and opens the patient's page.
+
+The appointment bar offers **Start Encounter** for a Planned or On Hold encounter. For other open encounters, it offers **Complete**, or **Mark for discharge** for an Inpatient encounter that is not discharged. Under **More Actions**, it offers **Close Appointment** and **Mark as Complete**.
+
+**Complete** also closes the appointment when the appointment is not in a final status, and its token when the token is active. See [Start a planned encounter](../../flows/clinical/encounter/start-a-planned-encounter.mdx) and [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx).
+
+Note: If your facility has set up an encounter workspace, the workspace can reorder, hide or add pages on the encounter page. This page describes the standard encounter page.
 
 ## Related
 
-- Flow: [Create an Encounter](../../flows/clinical/encounter/create-encounter.mdx)
-- Flow: [Update Encounter details](../../flows/clinical/encounter/update-encounter-details.mdx)
-- Flow: [Assign an Encounter location](../../flows/clinical/encounter/assign-encounter-location.mdx)
-- Flow: [Manage the Encounter care team](../../flows/clinical/encounter/manage-encounter-care-team.mdx)
-- Flow: [Manage Encounter departments](../../flows/clinical/encounter/manage-encounter-departments.mdx)
-- Flow: [Manage Encounter tags](../../flows/clinical/encounter/manage-encounter-tags.mdx)
+- Flow: [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx)
+- Flow: [Find an encounter](../../flows/clinical/encounter/find-an-encounter.mdx)
+- Flow: [View the patient's other encounters](../../flows/clinical/encounter/view-other-encounters.mdx)
+- Flow: [Start a planned encounter](../../flows/clinical/encounter/start-a-planned-encounter.mdx)
+- Flow: [Update encounter details](../../flows/clinical/encounter/update-encounter-details.mdx)
+- Flow: [Assign an encounter location](../../flows/clinical/encounter/assign-encounter-location.mdx)
+- Flow: [Manage encounter departments](../../flows/clinical/encounter/manage-encounter-departments.mdx)
+- Flow: [Manage encounter tags](../../flows/clinical/encounter/manage-encounter-tags.mdx)
 - Flow: [Discharge a patient](../../flows/clinical/encounter/discharge-patient.mdx)
-- Flow: [Complete an Encounter](../../flows/clinical/encounter/complete-encounter.mdx)
-- Flow: [Restart an Encounter](../../flows/clinical/encounter/restart-encounter.mdx)
+- Flow: [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx)
+- Flow: [Restart an encounter](../../flows/clinical/encounter/restart-encounter.mdx)
+- Flow: [View the care team](../../flows/clinical/care-team/view-the-care-team.mdx)
+- Flow: [Add care team members](../../flows/clinical/care-team/add-care-team-members.mdx)
+- Flow: [Modify the care team](../../flows/clinical/care-team/modify-the-care-team.mdx)
+- Flow: [View a patient's profile](../../flows/clinical/patient/view-patient-profile.mdx)
+- Flow: [Generate and view a report](../../flows/platform/report-template/generate-and-view-a-report.mdx)
+- Concept: [Patient](../clinical/patient)
+- Concept: [Care team](./care-team.mdx)
+- Concept: [Department](../facility/department.mdx)
+- Concept: [Locations](../facility/location.mdx)
+- Concept: [Device](../facility/device.mdx)
+- Concept: [Tag](../platform/tagging.mdx)
+- Concept: [Appointment Booking](../scheduling/booking.mdx)
+- Concept: [Account](../billing/account.mdx)
+- Concept: [Questionnaire Response](./questionnaire-response.mdx)
+- Reference: [Encounter](../../references/clinical/encounter.mdx)

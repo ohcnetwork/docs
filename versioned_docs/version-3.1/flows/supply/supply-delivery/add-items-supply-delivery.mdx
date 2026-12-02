@@ -2,59 +2,201 @@
 sidebar_position: 2
 ---
 
-# Add delivered items to a supply delivery
+# Add items to an internal delivery
 
 ## Overview
 
-This flow describes how to add the items that you move in a [supply delivery](../../../concepts/supply/supply-delivery.mdx). Each item names a batch in stock and the quantity to move.
+{/* video: /media/supply/supply-delivery/add-items-supply-delivery.mp4 (YouTube embed follows in a later PR) */}
+
+This flow describes how to add delivered items to an [internal delivery](../../../concepts/supply/supply-delivery.mdx) in Care. Each delivered item names one batch in stock at the sending location, and the quantity of it that you send.
+
+You add delivered items while the status of the internal delivery is **Draft**. As soon as you save a delivered item, Care takes its quantity out of the stock of the sending location, and the item has the status **In Progress**. The receiving location gets the stock later, when it receives the item.
+
+You cannot change a saved delivered item. While the internal delivery is **Draft**, you can cancel a saved delivered item, and Care gives its quantity back to the sending location.
 
 ## Pre-requisites
 
-- You created the supply delivery at your facility. See [Create a supply delivery](./create-supply-delivery.mdx).
-- The supply delivery is not Completed, Abandoned, or Entered in Error.
-- The batch that you move is in stock at the source location.
+- You belong to a department of the facility.
+- A service of the facility lists the sending location under **Available Locations**.
+- The sending location has an internal delivery with the status **Draft**. If it has none, see [Create an internal delivery](./create-supply-delivery.mdx).
+- The sending location holds stock of each item that you send.
+- The [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx) of each item is **Active**.
+- If you load items from a stock request, the stock request has requested items.
+- **Select order** lists a stock request only if it asks the sending location for stock and its status is **Pending**.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Supply Delivery on Facility | Lets you add delivered items to a supply delivery at the facility. Facility Admin and Admin have this permission. |
+| Can Create Supply Delivery on Facility | Lets you save delivered items in the internal delivery, and cancel saved delivered items. You must hold this permission in one of the departments of the sending location or of the receiving location. By default, only the Facility Admin role holds this permission. |
+| Can Read Healthcare Service | Lets you open **Services** and the service that lists the sending location. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Lets you open the sending location. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, and Pharmacist roles hold this permission. |
+| Can Read Supply Delivery | Lets you see the outgoing deliveries of the sending location, open one, and see its saved delivered items. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Inventory Item | Lets you see the batches in stock at the sending location in **Inventory Item**. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you select a Product Knowledge in **Product**. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Supply Request | Needed only if you load items from a stock request. Lets you see the Pending stock requests of the sending location in **Select order**, and their requested items. You must hold this permission in one of the departments of the sending location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
+
+Care counts only the roles that you hold in the departments of the facility.
+
+Note: Care does not check your permissions before it shows **Add Item** and **Save Changes**. Care checks Can Create Supply Delivery on Facility when you save each delivered item. If you do not hold it, Care does not save the item.
 
 ## Steps
 
-### 1. Open the supply delivery
+### 1. Open the internal delivery
 
-Open the supply delivery that you want to add items to.
+1. Open your facility.
+2. In the sidebar, select **Services**.
+3. Select the service that lists the sending location.
+4. Under **Available Locations**, select the button on the card of the sending location.
+5. In the location sidebar, select **Inventory**. The Inventory group opens.
+6. Under **Internal Transfers**, select **To Dispatch**.
+7. Select the **Outgoing Deliveries** tab.
+8. Select the **Created** tab.
+9. Find the internal delivery with the status **Draft**.
+10. In its row, select **View Details**.
 
-### 2. Start a new item
+![The Created tab of Outgoing Deliveries with the row of a Draft internal delivery outlined](/media/supply/supply-delivery/add-items-supply-delivery-1.png)
 
-Click **Add Item**.
+Care opens the page of the internal delivery. Its heading is the name of the delivery. The saved delivered items show under **Supply Deliveries**.
 
-Note: If you start the delivery from a supply order, Care can load the requested items for you.
+Note: The button on the location card depends on the service type. For a Store service, it is **View Inventory**. For a Pharmacy service, it is **View Prescriptions**. Both open a page of the location that has the location sidebar.
 
-### 3. Select the inventory item
+Note: You can add delivered items only while the status of the internal delivery is **Draft**.
 
-Select an existing inventory item. An inventory item is one batch that is already in stock at the source location.
+### 2. Add an item
 
-### 4. Enter the quantity
+Under **Add delivery items**, select **Add Item**.
 
-Enter the quantity to move for that batch.
+![An internal delivery with no items, with the Add delivery items box outlined, including Select order and Add Item](/media/supply/supply-delivery/add-items-supply-delivery-2.png)
 
-Note: Care does not allow a quantity that is more than the stock at the source location.
+Care adds a row under **Pending changes**. The **Quantity** of the new row is 1.
+
+Note: With **Add Item**, you add one item at a time. To add the next item, save this item first.
+
+Note: Under **Pending changes**, **Item Type** offers **Product** and **Device**. The default is **Product**. Care does not save this choice.
+
+To add the items of a stock request, use these steps instead of **Add Item**:
+
+1. If Care shows **Select order**, select the stock request in it. The list shows the Pending stock requests that ask the sending location for stock.
+2. Select **Load from order**. The button shows the number of requested items.
+3. In **Select Items to Add**, untick the items that you do not send. Care ticks all items first.
+4. Select **Done**.
+
+Care adds one row for each ticked item. Each row has the Product Knowledge and the quantity of the requested item. Select the batch of each row as in step 4.
+
+Note: For an internal delivery created from a stock request, Care shows **Load from order** at once, without **Select order**.
+
+Note: **Load from order** shows the keyboard shortcut L. To select **Load from order** with the keyboard, press L.
+
+### 3. Select the product
+
+In **Product**, select the Product Knowledge of the item. Until you select one, the field shows **Select Product**.
+
+![A new row under Pending changes with the selected product outlined in Product](/media/supply/supply-delivery/add-items-supply-delivery-3.png)
+
+Care offers only Active Product Knowledge.
+
+Note: If you change the Product Knowledge, Care clears the batch that you selected.
+
+### 4. Select the batch
+
+In **Inventory Item**, select **Select stock**. Then select the batch that you send.
+
+![The open batch list of Inventory Item with one batch outlined, showing its lot number, price, stock, and expiry](/media/supply/supply-delivery/add-items-supply-delivery-4.png)
+
+The list shows the batches of the Product Knowledge that have stock at the sending location. Each batch shows its lot number, its base price, its stock with the unit, and its expiry month.
+
+To find a batch, type its lot number in the search box.
+
+The stock in the list already leaves out the quantities of saved delivered items, in this and other internal deliveries.
+
+Note: If the sending location has no stock of the Product Knowledge, the list shows **No lots found**.
+
+Note: If a batch has no lot number, the list shows **Unknown**.
+
+Note: Care also lists expired batches and batches that expire soon. Check the expiry month before you select a batch.
+
+### 5. Enter the quantity
+
+In **Quantity**, enter the quantity that you send, as a whole number of at least 1.
+
+![The row under Pending changes outlined, with the product, the batch, and the quantity filled in](/media/supply/supply-delivery/add-items-supply-delivery-5.png)
+
+If you loaded the item from a stock request, Care fills in the requested quantity.
+
+Make sure that the quantity is not more than the stock of the batch. Care does not check it while you type. When you save, Care does not save an item whose quantity is more than the stock.
+
+### 6. Save the item
+
+Select **Save Changes**.
+
+![The Pending changes card with the Save Changes button outlined](/media/supply/supply-delivery/add-items-supply-delivery-6.png)
+
+Care saves the rows one after the other, and shows a message such as "1 item created successfully".
+
+Each saved delivered item shows under **Supply Deliveries**, with the status **In Progress**.
+
+![The saved item under Supply Deliveries with its row outlined, and the message 1 item created successfully](/media/supply/supply-delivery/add-items-supply-delivery-7.png)
+
+Care at once takes the quantity of each saved item out of the batch stock at the sending location. The stock of the receiving location does not change yet.
+
+Care checks each row before it saves. If a value is missing, Care shows a message and does not save the item. The number at the end of the message is the row number.
+
+| If Care shows | What to do |
+| --- | --- |
+| "Please select a product at row N" | Select a Product Knowledge in **Product**. |
+| "Please select a stock item at row N" | Select a batch in **Inventory Item**. |
+| **This item could not be saved. Your changes are still here; try saving again.** | Make sure that the quantity is not more than the stock of the batch. If you do not hold the permissions listed above, ask your facility administrator for them. Then select **Save Changes** again. |
+
+Note: To remove all unsaved rows, select **Discard Changes**.
+
+Note: While unsaved rows exist, the page shows **Save or discard your item changes before updating this order.** Care also disables **Edit Order**, **Mark as Approved**, and the ⋮ menu.
+
+Note: By default, an internal delivery can hold up to 100 delivered items with the status **In Progress**. Your deployment can change this limit. At the limit, Care shows a message that you cannot add more items in a single delivery.
+
+### 7. Cancel a saved item
+
+This step is optional.
+
+You cannot change a saved delivered item. To correct it, cancel it, and then add the item again.
+
+1. In the **Actions** column of the item, open the ⋮ menu.
+2. Select **Mark as entered in error** or **Mark as Abandoned**.
+
+Care changes the status at once, without a confirmation, and shows **Status updated successfully**.
+
+Care gives the quantity of the item back to the stock of the sending location.
+
+After that, you cannot change the status of the item again.
+
+Care hides cancelled items. To see them, select "Show cancelled items (N)". N is the number of hidden items.
+
+Note: The ⋮ menu of an item shows only while the internal delivery is **Draft**. It shows only for an item with the status **In Progress**.
 
 ## Expected Outcome
 
-- The supply delivery lists the item, the batch, and the quantity to move.
+- Each saved delivered item shows under **Supply Deliveries**, with the status **In Progress**.
+- The stock of each batch at the sending location is lower by the quantity of the delivered item.
+- The stock of the receiving location does not change yet. It increases when the receiving location receives the delivered item. See [Send, receive and complete an internal delivery](./receive-supply-delivery.mdx).
+- If you loaded items from a stock request, the page header shows **View Dispatch Request**. It opens the stock request.
+- The item name links to the product in the settings of the facility.
+- Each cancelled delivered item has the status **Abandoned** or **Entered in Error**. Its quantity is back in the stock of the sending location.
 
 ## Related
 
 Concepts:
 
-- [Supply Delivery](../../../concepts/supply/supply-delivery.mdx)
+- [Internal Delivery](../../../concepts/supply/supply-delivery.mdx)
 - [Inventory Item](../../../concepts/supply/inventory-item.mdx)
+- [Product Knowledge](../../../concepts/definitions/product-knowledge.mdx)
+- [Stock Request](../../../concepts/supply/supply-request.mdx)
 
 Flows:
 
-- [Create a supply delivery](./create-supply-delivery.mdx)
-- [Receive and complete a supply delivery](./receive-supply-delivery.mdx)
+- [Create an internal delivery](./create-supply-delivery.mdx)
+- [Edit an internal delivery](./edit-supply-delivery.mdx)
+- [Send, receive and complete an internal delivery](./receive-supply-delivery.mdx)
+- [View an internal delivery](./view-supply-delivery.mdx)
