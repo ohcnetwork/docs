@@ -1,0 +1,45 @@
+name: Media guard
+
+# Every file ever committed stays in every clone of this repository. Screenshots are committed
+# as WebP, at most 1440 pixels wide (python3 -I scripts/webp.py converts them), and videos live
+# on YouTube. A draft pull request may carry its videos for review; this check stays red until
+# they are swapped for their YouTube embeds, so such a pull request is not merged by mistake.
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    name: Small media only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its first parent (the base) are enough to see what the PR changes.
+          fetch-depth: 2
+
+      - name: Check added and changed files
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=AM -z HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+          fail=0
+          while IFS= read -r -d '' f; do
+            case "$f" in
+              *.mp4|*.mov|*.webm|*.mkv|*.m4v|*.avi)
+                echo "::error file=$f::Videos go on YouTube. Swap the <video> for its YouTube embed and remove the file before merging."; fail=1 ;;
+              static/media/*.png|static/media/*.jpg|static/media/*.jpeg|static/media/*.gif|static/media/*.PNG|static/media/*.JPG)
+                echo "::error file=$f::Screenshots are committed as WebP. Run: python3 -I scripts/webp.py $(dirname "$f")"; fail=1 ;;
+              static/img/*|src/*|static/media/*) ;;
+              *.png|*.jpg|*.jpeg|*.gif|*.webp)
+                echo "::error file=$f::Images for pages go in static/media/<domain>/<module>/ as WebP."; fail=1 ;;
+            esac
+            if [ -f "$f" ] && [ "$f" != package-lock.json ] && [ "$(stat -c %s "$f")" -gt 1048576 ]; then
+              echo "::error file=$f::Larger than 1 MB. Large files do not belong in git."; fail=1
+            fi
+          done < "$RUNNER_TEMP/changed"
+          exit $fail
