@@ -12,6 +12,7 @@ Storage and schema split across two layers. The Django model stays loose: `objec
 
 - Model: [`care/emr/models/meta_artifact.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/meta_artifact.py)
 - Resource specs: [`care/emr/resources/meta_artifact/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/meta_artifact/spec.py)
+- Viewset: [`care/emr/api/viewsets/meta_artifact.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/meta_artifact.py)
 
 ## Models
 
@@ -93,7 +94,7 @@ Field-level details and validation:
 Server-maintained behaviour:
 
 - **Create** (`MetaArtifactCreateSpec.perform_extra_deserialization`): sets `obj.associating_external_id = self.associating_id`. Clients send the parent's `external_id` as `associating_id`; the model stores it under `associating_external_id`.
-- **Read** (`MetaArtifactReadSpec.perform_extra_serialization`): sets `mapping["id"] = obj.external_id` and calls `serialize_audit_users` to attach `created_by` / `updated_by`.
+- **Read** (`MetaArtifactReadSpec.perform_extra_serialization`): sets `mapping["id"] = obj.external_id` and calls `serialize_audit_users` to attach `created_by` / `updated_by`. It does not set `associating_id`, and the model has no field with that name, so no serialization step fills `associating_id` from `associating_external_id`.
 - **Update**: `MetaArtifactUpdateSpec` exposes only `object_value` and `note` (plus the inherited optional `id`). It never re-accepts `associating_type`, `associating_id`, `object_type`, or `name`, so association and classification are immutable once the record exists.
 
 No field on this resource binds to a value set (there is no `valueset.py`); the only constrained vocabularies are the two `str` enums above.
@@ -111,10 +112,19 @@ Index(fields=["associating_type", "associating_external_id"])
 ## API integration notes
 
 - Reference the target by its `external_id` (UUID), never its internal primary key, and pass it as `associating_id` on create. The `associating_type` + `associating_external_id` pair lets one table hold metadata for many Care object types without per-type foreign keys.
-- Add a new association or artifact kind by extending the `str` enums in `spec.py` — no schema migration, since the underlying `CharField`s are already open.
+- Add a new association or artifact kind by extending the `str` enums in `spec.py` — no schema migration, since the underlying `CharField`s are already open. A new `associating_type` also needs a branch in `meta_artifact_authorizer`; without one, every request for that type gets `PermissionDenied`.
+- `MetaArtifactViewSet` is registered at `meta_artifacts` on the top-level router. It exposes create, retrieve, update, list, and `upsert`. It has no delete endpoint.
+- List requires both `associating_type` and `associating_id` query params; without them the request gets `PermissionDenied`. Results are scoped to that parent and ordered by `-modified_date`. Filters: `name` (`icontains`) and `object_type` (comma-separated list).
 - `object_value` accepts any `dict | list`, so payloads carry feature-specific structure without migrations; `object_type` records which shape to expect (e.g. `drawing`).
 - After creation, `associating_type`, `associating_id`, `object_type`, and `name` are fixed. Only `object_value` and `note` can change, via `MetaArtifactUpdateSpec`.
 - `EMRBaseModel` maintains the audit fields (`created_by`, `updated_by`, `created_date`, `modified_date`), the public `external_id` (exposed as `id`), and soft-delete (`deleted`). Don't set them from clients.
+
+`meta_artifact_authorizer` checks access on the parent, not on the artifact:
+
+| `associating_type` | Read (list, retrieve, update lookup) | Write (create, update) |
+| --- | --- | --- |
+| `patient` | `can_view_clinical_data` on the patient | `can_write_patient_obj` on the patient |
+| `encounter` | `can_view_clinical_data` on the encounter's patient, or `can_view_encounter_clinical_data` on the encounter | `can_update_encounter_clinical_data` on the encounter |
 
 ## Related
 

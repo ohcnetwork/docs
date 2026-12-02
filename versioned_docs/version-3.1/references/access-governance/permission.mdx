@@ -4,7 +4,7 @@ sidebar_position: 4
 
 # Permission
 
-A permission is the ability to perform one action in one context — read it as "Action on Resource", like "Can Create Patient" in the `PATIENT` context. Permissions are the atoms of Care's access control: code declares them, the sync command writes them to the database, [roles](../access-governance/role.mdx) group them, and [permission associations](../access-governance/permission-association.mdx) bind them to resources. You rarely touch this table directly; you reference its rows by `slug` when building roles.
+A permission is the ability to perform one action in one context — read it as "Action on Resource", like "Can Create Patient" in the `PATIENT` context. Permissions are the atoms of Care's access control: code declares them, the sync command writes them to the database, [roles](../access-governance/role.mdx) group them, and membership rows (`OrganizationUser`, `FacilityOrganizationUser`, `PatientUser`) grant those roles to users. You rarely touch this table directly; you reference its rows by `slug` when building roles.
 
 The Django `PermissionModel` is only storage; two other places do the real work. The permission registry (`care/security/permissions/`) declares every permission as a Python `enum` member carrying a `name`, `description`, `context`, and the default `roles` that hold it. The Pydantic resource specs (`care/emr/resources/role/spec.py`) define the read API schema. This doc covers all three.
 
@@ -90,11 +90,11 @@ The management command [`sync_permissions_roles`](https://github.com/ohcnetwork/
 1. Mark every `PermissionModel` `temp_deleted=True`.
 2. For each declared permission, upsert by `slug` — setting `name`, `description`, `context` (from `Permission.context.value`) and clearing `temp_deleted`.
 3. Hard-delete any row still `temp_deleted=True` (no longer declared).
-4. Upsert system roles, then rebuild `RolePermission` rows from each `Permission.roles` list, using the same mark-then-prune pattern.
+4. Upsert system roles (matched by `name`), then rebuild `RolePermission` rows from each `Permission.roles` list, using the same mark-then-prune pattern. Two declared roles share the name `Admin`, so they share one row. See [Role](../access-governance/role.mdx).
 
 ### `RolePermission`
 
-Permissions reach users only through roles. `RolePermission` is the join table (`role` FK, `permission` FK, `temp_deleted`) connecting a [`RoleModel`](../access-governance/role.mdx) to a `PermissionModel`. A user's effective access is the union of permissions across their role bindings, filtered to active grants (`rolepermission__temp_deleted=False`).
+Permissions reach users only through roles. `RolePermission` is the join table (`role` FK, `permission` FK, `temp_deleted`) connecting a [`RoleModel`](../access-governance/role.mdx) to a `PermissionModel`. A user's effective access is the union of permissions across their role bindings. `RoleModel.get_permission_sk_for_role()` filters on `rolepermission__temp_deleted=False`; `AuthorizationHandler.get_role_from_permissions()` and the mixins below do not. The sync deletes staged rows in the same transaction, so the flag does not persist after a sync.
 
 ## Resource specs (API schema)
 
@@ -109,7 +109,7 @@ No `PermissionCreateSpec` or `PermissionUpdateSpec` exists: permissions are refe
 
 ### `PermissionSpec`
 
-`__model__ = PermissionModel`. A flat read schema with no extra serialization hooks; it inherits the base mapping that sets `id = external_id`:
+`__model__ = PermissionModel`. A flat read schema with no extra serialization hooks. The base hook sets `id = external_id` in the mapping, but the spec declares no `id` field, so `model_construct` drops it and the response has no `id`:
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -117,9 +117,8 @@ No `PermissionCreateSpec` or `PermissionUpdateSpec` exists: permissions are refe
 | `description` | `str` | From `PermissionModel.description` |
 | `slug` | `SlugType` | `str`, `min_length=5`, `max_length=50`, must match `^[a-zA-Z0-9][a-zA-Z0-9_-]*[a-zA-Z0-9]$` (URL-safe; starts and ends alphanumeric). See [`slug_type.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/utils/slug_type.py) |
 | `context` | `str` | One of the `PermissionContext` values above |
-| `id` | `UUID4` | Added by `serialize` as `external_id` (inherited base behaviour) |
 
-Served by [`PermissionViewSet`](https://github.com/ohcnetwork/care/blob/develop/care/security/api/viewsets/permissions.py), an `EMRModelReadOnlyViewSet` (list + retrieve only) with `lookup_field="slug"`, filterable by `name` (`icontains`). No create, update, or delete endpoint exists.
+Served at `permission/` by [`PermissionViewSet`](https://github.com/ohcnetwork/care/blob/develop/care/security/api/viewsets/permissions.py), an `EMRModelReadOnlyViewSet` (list + retrieve only) with `lookup_field="slug"`, filterable by `name` (`icontains`). It defines no `permissions_controller`, so any authenticated user can read it. No create, update, or delete endpoint exists.
 
 ### Computed `permissions` on other resources (`PermissionsMixin`)
 
@@ -137,13 +136,13 @@ The frontend reads these lists to gate UI by capability, skipping a separate aut
 
 `PermissionModel` adds no custom `save()`, `delete()` override, validators, or signals — everything comes from `BaseModel`, including soft-delete (`delete()` setting `deleted=True`) and the default manager that filters out soft-deleted rows. The lifecycle runs externally through `sync_permissions_roles` (above), which stages with `temp_deleted` and hard-deletes undeclared rows.
 
-`PermissionSpec` runs no extra serialization or deserialization: just the base `serialize` flow plus the inherited `id = external_id` mapping.
+`PermissionSpec` runs no extra serialization or deserialization: just the base `serialize` flow. The inherited hook sets `id`, and `model_construct` drops it because the spec has no `id` field.
 
 ## API integration notes
 
 - Permissions are platform-maintained reference data: declared in the registry, synced into this table by `sync_permissions_roles`, read-only over the API. `PermissionViewSet` exposes list + retrieve only.
-- Reference a permission by `slug` — it is stable, `unique`, and the API `lookup_field`. Treat `external_id` as the opaque public ID; never expose the integer `pk`.
-- You can't grant a permission directly to a user. A [role](../access-governance/role.mdx) collects permissions (via `RolePermission`), and a [permission association](../access-governance/permission-association.mdx) binds that role to a resource — organization, patient, encounter, and so on. Effective access is the union of active permissions across a user's role bindings.
+- Reference a permission by `slug` — it is stable, `unique`, and the API `lookup_field`. The API returns neither `external_id` nor the integer `pk`.
+- You can't grant a permission directly to a user. A [role](../access-governance/role.mdx) collects permissions (via `RolePermission`), and a membership row binds that role to a user in a scope: `OrganizationUser` (organization), `FacilityOrganizationUser` (facility organization), or `PatientUser` (patient). Encounter access comes from the encounter's facility organizations. Effective access is the union of permissions across a user's role bindings. `RoleAssociation` is not part of this path (see [Permission association](../access-governance/permission-association.mdx)).
 - `context` has no DB `choices` but is always a `PermissionContext` enum string. The mixins filter resource permissions by context, so the value matters.
 - When you write a role, `PermissionController.get_enum()` constrains the `permissions` field to known slugs; an unknown slug fails validation. See [Role](../access-governance/role.mdx).
 

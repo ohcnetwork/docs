@@ -14,6 +14,8 @@ Two layers back the concept. The Django model (`care/security/models/role.py`) i
 - Permissions mixins: [`care/emr/resources/permissions.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/permissions.py)
 - Role definitions: [`care/security/roles/role.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/roles/role.py)
 - Permission registry: [`care/security/permissions/base.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/permissions/base.py)
+- Viewset: [`care/security/api/viewsets/roles.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/api/viewsets/roles.py)
+- Sync command: [`care/security/management/commands/sync_permissions_roles.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/management/commands/sync_permissions_roles.py)
 
 ## Models
 
@@ -26,23 +28,23 @@ Both extend `BaseModel` (see [Base model](../foundation/base-model.mdx)), so the
 
 ## `RoleModel` fields
 
-User-created roles can be deleted by anyone holding the right permission. System roles (`is_system=True`) are exempt: the API blocks creating, updating, or deleting them.
+Only a superuser can create, update, or delete a role through `RoleViewSet`; any authenticated user can list and retrieve roles. System roles (`is_system=True`) are exempt from change: the API blocks creating, updating, or deleting them.
 
 ### Identity & description
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `name` | `CharField(1024)` | yes | — | Unique across non-deleted rows (see Meta). The spec rejects empty/blank values and any name that already exists case-insensitively |
+| `name` | `CharField(1024)` | yes | — | Unique across non-deleted rows (see Meta). The spec rejects empty/blank values on create and any name that already exists case-insensitively |
 | `description` | `TextField` | no | `""` | Free text |
-| `contexts` | `ArrayField[CharField(24)]` | yes | `[]` | Boundary types the role applies to. The column stores opaque strings; the spec constrains each element to the `RoleContext` enum (see [RoleContext values](#rolecontext-values)) |
+| `contexts` | `ArrayField[CharField(24)]` | yes | `[]` | Boundary types the role applies to. The column stores opaque strings; the spec requires the field and constrains each element to the `RoleContext` enum (see [RoleContext values](#rolecontext-values)) |
 
 ### Status flags
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `is_system` | `BooleanField` | no | `False` | Set by the platform. These roles can't be deleted, and the create/update spec rejects any payload carrying `is_system=True` as well as any update to an existing system role |
-| `temp_deleted` | `BooleanField` | no | `False` | Stages a role for removal independently of `deleted`. Not exposed in the API specs |
-| `is_archived` | `BooleanField` | no | `False` | Hides the role without deleting it. Read/write through the specs |
+| `temp_deleted` | `BooleanField` | no | `False` | Stages a system role for removal during `sync_permissions_roles`, independently of `deleted`. Not exposed in the API specs |
+| `is_archived` | `BooleanField` | no | `False` | Read/write through the specs. No backend query or frontend screen filters roles on it. An update cannot set it back to `false`: `de_serialize` drops values equal to the spec default |
 
 ### Meta / constraints
 
@@ -66,7 +68,7 @@ permission   → FK PermissionModel (CASCADE, required)
 temp_deleted → BooleanField (default False)
 ```
 
-`temp_deleted` excludes a grant from the role without deleting the row — permission lookups filter on `rolepermission__temp_deleted=False`.
+`temp_deleted` stages a grant for removal during `sync_permissions_roles`, which hard-deletes still-staged rows in the same transaction. The role cache helpers filter on `rolepermission__temp_deleted=False`. The authorization checks (`get_role_from_permissions`) and the permission mixins do not filter on it.
 
 ### `PermissionModel`
 
@@ -94,6 +96,14 @@ Each element of `contexts` is validated against this enum (`care/security/roles/
 | `GOVT_ORG` | Role applies within a government organization |
 | `ROLE_ORG` | Role applies within a role (user-group) organization |
 
+`RoleViewSet` filters roles with `?context=<value>` (`contexts__overlap`). The frontend uses this filter so that each role picker offers only matching roles:
+
+- `FACILITY` — facility organizations, patient users, and instance `team` organizations
+- `ROLE_ORG` — `role` organizations
+- `GOVT_ORG` — all other instance organizations
+
+The server does not check a role's `contexts` when it binds the role to a user.
+
 ### `PermissionContext` values
 
 `PermissionModel.context` / `Permission.context` is one of these (`care/security/permissions/constants.py`). The `permissions` mixins below filter grants by context to resolve a user's effective permissions.
@@ -110,11 +120,11 @@ Each element of `contexts` is validated against this enum (`care/security/roles/
 
 ### `PermissionEnum` (write field for `permissions`)
 
-`RoleCreateSpec.permissions` is typed against `PermissionController.get_enum()`, a `str` enum built at runtime from every registered permission `name` across all handlers. Values are permission identifiers (slugs) like `can_create_patient`, `can_write_patient`, `can_list_patients`, `can_view_clinical_data`. The set is the union of `PermissionController.internal_permission_handlers` plus anything plugins register, so it varies by deployment.
+`RoleCreateSpec.permissions` is typed against `PermissionController.get_enum()`, a `str` enum built at runtime from the member name (the slug) of every registered permission across all handlers. Values are permission identifiers (slugs) like `can_create_patient`, `can_write_patient`, `can_list_patients`, `can_view_clinical_data`. The set is the union of `PermissionController.internal_permission_handlers` plus anything plugins register, so it varies by deployment.
 
 ### Built-in (`is_system`) roles
 
-`RoleController` (`care/security/roles/role.py`) seeds these with `is_system=True`. None can be created, updated, or deleted through the API.
+`RoleController.internal_roles` (`care/security/roles/role.py`) declares these, and `sync_permissions_roles` writes them with `is_system=True`. None can be created, updated, or deleted through the API. The contexts below are the values stored on each seeded row.
 
 | Role | Contexts |
 | --- | --- |
@@ -125,10 +135,13 @@ Each element of `contexts` is validated against this enum (`care/security/roles/
 | `Pharmacist` | `FACILITY` |
 | `Administrator` | `FACILITY`, `GOVT_ORG` |
 | `Facility Admin` | `FACILITY` |
-| `Admin` | `FACILITY`, `GOVT_ORG` |
-| `Admin` (role org) | `ROLE_ORG` |
-| `Manager` (role org) | `ROLE_ORG` |
-| `Member` (role org) | `ROLE_ORG` |
+| `Admin` | `ROLE_ORG` |
+| `Manager` | `ROLE_ORG` |
+| `Member` | `ROLE_ORG` |
+
+:::note
+`role.py` declares two roles named `Admin`: `ADMIN_ROLE` (`FACILITY`, `GOVT_ORG`) and `ROLE_ORGANIZATION_ADMIN_ROLE` (`ROLE_ORG`). The sync command finds roles by `name`, and `RoleModel.name` is unique, so both write to one row. `ROLE_ORGANIZATION_ADMIN_ROLE` comes later in `internal_roles`, so the row keeps `contexts = ["ROLE_ORG"]`. The row holds the permissions that the code grants to either declaration. `Admin` is therefore not a facility role.
+:::
 
 ## Resource specs (API schema)
 
@@ -151,8 +164,8 @@ Every spec extends `EMRResource` (`care/emr/resources/base.py`), which supplies 
 | `description` | `str \| None` | Optional |
 | `is_system` | `bool \| None` (default `False`) | Must be falsy on write — `True` is rejected |
 | `is_archived` | `bool \| None` (default `False`) | — |
-| `contexts` | `list[RoleContext]` | Bound to the `RoleContext` enum |
-| `permissions` (write) | `list[PermissionEnum]` (default `[]`) | Dynamic `str` enum of every registered permission name; must contain ≥ 1 entry |
+| `contexts` | `list[RoleContext]` | Required (no default). Bound to the `RoleContext` enum |
+| `permissions` (write) | `list[PermissionEnum]` (default `[]`) | Dynamic `str` enum of every registered permission slug; must contain ≥ 1 entry |
 | `permissions` (read) | `list[PermissionSpec]` | Resolved server-side from the role's active grants |
 | `PermissionSpec.slug` | `SlugType` | `str`, length 5–50, pattern `^[a-zA-Z0-9][a-zA-Z0-9_-]*[a-zA-Z0-9]$` |
 
@@ -169,7 +182,7 @@ The validator runs on both create and update; it reads the `is_update` flag and 
 
 ### Server-side serialization behaviour
 
-- **Write** (`RoleCreateSpec.perform_extra_deserialization`): the validated `permissions` list is attached to the instance as `obj.permissions`, a transient attribute — `permissions` is in `__exclude__` and isn't a model column. The view/service layer materializes it into `RolePermission` rows.
+- **Write** (`RoleCreateSpec.perform_extra_deserialization`): the validated `permissions` list is attached to the instance as `obj.permissions`, a transient attribute — `permissions` is in `__exclude__` and isn't a model column. `RoleViewSet.perform_create` / `perform_update` then delete the role's existing `RolePermission` rows (queryset `delete()`) and `bulk_create` one row per slug, in one transaction. `perform_destroy` soft-deletes the role and deletes its `RolePermission` rows.
 - **Read detail** (`RoleReadSpec.perform_extra_serialization`): sets `id = obj.external_id` and fills `permissions` from `obj.get_permissions_for_role()`, the cached `{name, slug, context, description}` list for every active (non-`temp_deleted`) grant.
 - **Read minimal** (`RoleReadMinimalSpec.perform_extra_serialization`): sets `id = obj.external_id` and nothing else; `permissions` is omitted.
 
@@ -189,20 +202,21 @@ The validator runs on both create and update; it reads the `is_update` flag and 
 `RoleModel` resolves its effective permissions through two cached helpers backed by the Django cache (Redis) with a 7-day TTL:
 
 - `get_permission_sk_for_role() → list[str]` — the `slug` of every active permission on the role. Cache key `role_permissions_cache:{id}`.
-- `get_permissions_for_role() → list[dict]` — full detail (`name`, `slug`, `context`, `description`) for every active permission. Cache key `role_permissions:{id}`. Used by `RoleReadSpec`.
+- `get_permissions_for_role() → list[dict]` — full detail (`name`, `slug`, `context`, `description`) for every active permission. Cache key `role_permissions:{id}`. Used by `RoleReadSpec`. A cached empty list counts as a miss, so the helper queries again.
 
 Both queries join through `RolePermission` and exclude `temp_deleted=True` grants.
 
 ### Cache invalidation signal
 
-`invalidate_role_permissions_cache`, a `@receiver([post_save, post_delete], sender=RolePermission)` handler, clears both cache keys for the affected `role_id` on every create, update, or delete of a `RolePermission`. ORM writes invalidate the cache automatically; raw SQL writes skip the signal and leave stale caches behind.
+`invalidate_role_permissions_cache`, a `@receiver([post_save, post_delete], sender=RolePermission)` handler, clears both cache keys for the affected `role_id` on every create, update, or delete of a `RolePermission`. ORM writes invalidate the cache automatically; raw SQL writes skip the signal and leave stale caches behind. `bulk_create` sends no `post_save`, so when `RoleViewSet` replaces a role's grants, the cache clears through the `post_delete` signals of the delete step.
 
 ## API integration notes
 
+- `role/` (`RoleViewSet`): any authenticated user can list and retrieve; only a superuser can create, update, or delete. Filters: `?name=` (`icontains`) and `?context=` (`contexts` overlap).
 - Both create and update go through `RoleCreateSpec`. `permissions` is required (≥ 1) and de-duplicated; you never set `is_system`, and `True` is rejected.
 - Reads use `RoleReadSpec` (full, with nested `PermissionSpec[]`) or `RoleReadMinimalSpec` (no permissions), depending on the endpoint.
-- To change a role's membership, write `RolePermission` rows rather than editing `RoleModel` directly. Use the ORM so the cache-invalidation signal fires; raw SQL leaves the Redis cache stale.
-- Other access-control models (organization memberships, patient/encounter associations) reference roles to resolve a user's effective permissions in a given context.
+- To change a role's permissions through the API, send the full `permissions` list on update. `RoleViewSet` replaces every `RolePermission` row of the role. Outside the API, use the ORM so the cache-invalidation signal fires; raw SQL leaves the Redis cache stale.
+- Three membership models hold a `role` FK and bind a role to a user: `OrganizationUser`, `FacilityOrganizationUser`, and `PatientUser`. Encounter access comes from the encounter's facility organizations. `RoleAssociation` also holds a `role` FK, but no code uses it (see [Permission association](../access-governance/permission-association.mdx)).
 
 ## Related
 

@@ -6,58 +6,158 @@ sidebar_position: 3
 
 ## Overview
 
-This flow describes how to discard a [specimen](../../../concepts/clinical/specimen.mdx) in Care and record the reason for the discard.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/mySVMmSq6AQ"
+  title="Discard a specimen"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to discard a collected [specimen](../../../concepts/clinical/specimen.mdx) in Care and record the reason for the discard. You discard a specimen when it is lost, destroyed or consumed, when its quality makes it unusable, or when it was recorded by mistake.
+
+The flow ends with where to find discarded specimens later: the **Specimen History** panel of the service request page.
 
 ## Pre-requisites
 
-- You collected the specimen, and the specimen card shows on the service request page.
+- A user collected the specimen, and its card on the service request page shows **Collected**. To collect a specimen, see [Collect a specimen](./collect-a-specimen.mdx).
+- The service request is Draft or Active. For any other status, Care disables **Discard**.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create Specimen on Facility | Lets you discard a specimen at the facility. Facility Admin, Admin, Doctor, and Nurse have this permission. |
+| Can Create Specimen on Facility | Lets you discard a collected specimen. You need it in the encounter's departments, or in a department of one of the request's locations. You do not need it to view the **Specimen History** panel. By default, the Facility Admin, Doctor and Nurse roles hold it. |
+| Can Read Service Request | Lets you see the list on a location's **Service Requests** page, and open the service request page. For the list, you need it in a department of the location. For the service request page, you need it in the encounter's departments, or in a department of one of the request's locations. You need it for the discard and to view the **Specimen History** panel. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Read Activity Definition | Lets the service request page load the specimen requirements of the request. Without it, the page shows only "Error loading service request or activity definition details." You need it in any department of the facility. You need it for the discard and to view the **Specimen History** panel. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold it. |
+| Can List Facility Locations | Lets you pick a location in the location switcher. Needed only if you use the switcher instead of **Services**. You need it in a department of that location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Pharmacist roles hold it. |
+| Can Read Healthcare Service | Lets you open the location from **Services**. You need it in any department of the facility. Every default role holds it. |
+
+The encounter's departments are the departments added to the encounter and their parent departments, the departments of the encounter's current location, and the facility's Administration department.
+
+By default, the Facility Admin, Doctor and Nurse roles hold all five permissions. With one of these roles in the facility's Administration department, you hold each permission where this flow needs it.
+
+These are the default roles. Your installation can also have other roles with their own permissions.
+
+The **Specimen History** panel needs only "Can Read Service Request", "Can Read Activity Definition" and "Can List Facility Locations". By default, the Facility Admin, Administrator, Staff, Doctor and Nurse roles hold all three.
+
+Care shows **Discard** to every user who can open the service request page. If you do not hold "Can Create Specimen on Facility" where this flow needs it, Care refuses the discard. Care then shows the server's message "You do not have permission to write this specimen". By default, this applies to the Staff and Administrator roles.
 
 ## Steps
 
-### 1. Open the specimen card menu
+### 1. Open the service request page
 
-Go to the service request page. Find the card of the specimen that you discard. Open the menu on the specimen card.
+In the facility sidebar, select **Services**.
 
-### 2. Select Discard
+Open the laboratory service. On the card of your location, select **View Requests**.
 
-Select **Discard** in the menu. Care opens a confirmation dialog. The dialog asks for the reason for the discard.
+If you are already in a location, you can also pick your location in the location switcher. Then, in the sidebar of the location, under **Patient Care**, select **Service Requests**.
 
-### 3. Select the reason and confirm
+The list shows the Active service requests by default. To find a request in the list, see [View service requests](../service-request/view-service-requests.mdx).
 
-Select one of these reasons:
+In the row of the service request, select **See Details**. Care opens the service request page.
 
-| Reason | What it records |
+On a narrow screen, each service request shows as a card with **See Details**.
+
+![The Service Requests page of the location, with See Details in the row of a service request](/media/clinical/specimen/discard-a-specimen-1.png)
+
+### 2. Find the collected specimen
+
+Go to the specimen section of the page.
+
+The section shows one card for each specimen requirement.
+
+Find the card of the specimen that you want to discard. Its header shows "Collected specimen:", the title of the specimen definition and the **Collected** badge.
+
+![The card of the collected specimen with the Collected badge](/media/clinical/specimen/discard-a-specimen-2.png)
+
+### 3. Open the discard dialog
+
+In the header of that card, select the ⋮ menu.
+
+Select **Discard**.
+
+Care opens a dialog with the title "Are you sure?". The dialog says "Please select the reason for discarding this specimen:"
+
+![The discard dialog with the three reasons](/media/clinical/specimen/discard-a-specimen-3.png)
+
+### 4. Select the reason
+
+Select one of the three reasons. The dialog shows each reason with its description.
+
+| Reason | Description on the screen |
 | --- | --- |
-| Unavailable | The specimen is not available. |
-| Unsatisfactory | The specimen does not meet the quality requirements. |
-| Entered in Error | A user created the specimen by mistake. |
+| Unavailable | "The specimen is lost, destroyed, or consumed" |
+| Unsatisfactory | "The specimen is unusable due to quality issues" |
+| Entered in Error | "The specimen record was created by mistake" |
 
-Confirm the dialog. Care sets the status of the specimen to the reason that you select.
+The reason that you select becomes the status of the specimen.
 
-Note: The three reason labels in this dialog show in English only. The current build does not translate them to other languages.
+Note: The three reasons and their descriptions in this dialog show in English only. Care does not translate them to other languages.
 
-Note: A discard is final. A discarded specimen does not return to the Available status.
+![The discard dialog with Unsatisfactory selected](/media/clinical/specimen/discard-a-specimen-4.png)
+
+### 5. Discard the specimen
+
+The **Discard** button of the dialog stays disabled until you select a reason.
+
+Select **Discard**. While Care saves, the button shows **Discarding...**.
+
+The dialog also has **Cancel**.
+
+![The card of the specimen requirement showing Collect Specimen again after the discard](/media/clinical/specimen/discard-a-specimen-5.png)
+
+### 6. Find the discarded specimen in Specimen History
+
+If a collection form is open, Care does not show the menu of the specimen section. To close the form, select the header of its card.
+
+Go to the heading of the specimen section. The heading reads "Pending Specimen Collection" or "Collected specimen", with a count.
+
+Beside **Print All QR Codes**, select the ⋮ menu.
+
+Select **View Specimen History**.
+
+Care opens the **Specimen History** panel. The panel lists the specimens of this service request with the status Unavailable, Unsatisfactory or Entered in Error.
+
+Each card in the panel shows this information.
+
+| Part of the card | What it shows |
+| --- | --- |
+| Title | The title of the specimen definition. |
+| Status badge | The reason that a user selected at the discard. |
+| **Specimen Type** | The type of the specimen. |
+| **Collected At** | The collection date and time. |
+| **Quantity** | The quantity recorded at collection. |
+| **Collection Method** | The collection method recorded at collection. |
+| Processing steps | The processing steps of the specimen, with their times. |
+| **Notes** | The notes entered at collection. |
+
+If the service request has no discarded specimen, the panel shows "No specimen history available".
+
+![The Specimen History panel with the discarded specimen](/media/clinical/specimen/discard-a-specimen-6.png)
 
 ## Expected Outcome
 
-- Care shows the specimen with the status that matches the reason that you select.
-- The specimen stays discarded, and you cannot return it to the Available status.
+- The status of the specimen is the reason that you selected.
+- The specimen leaves its card. The card shows **Collect Specimen** again, so you can collect a replacement for the same specimen requirement. See [Collect a specimen](./collect-a-specimen.mdx).
+- The **Specimen History** panel lists the discarded specimen, with the reason as its status.
+- The **Specimen History** panel has no buttons or menus, so no screen returns a discarded specimen to Available.
 
 ## Related
 
 Concepts:
 
 - [Specimen](../../../concepts/clinical/specimen.mdx)
+- [Service Request](../../../concepts/clinical/service-request.mdx)
+- [Specimen Definition](../../../concepts/definitions/specimen-definition.mdx)
 
 Flows:
 
 - [Collect a specimen](./collect-a-specimen.mdx)
 - [Process a specimen](./process-a-specimen.mdx)
-- [View specimen history](./view-specimen-history.mdx)
+- [Find a specimen by its QR code](./find-a-specimen-by-qr-code.mdx)
+- [View service requests](../service-request/view-service-requests.mdx)

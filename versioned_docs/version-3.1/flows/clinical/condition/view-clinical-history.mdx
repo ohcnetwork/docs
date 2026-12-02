@@ -2,66 +2,225 @@
 sidebar_position: 6
 ---
 
-# View the clinical history
+# View a patient's symptoms and diagnoses
 
 ## Overview
 
-This flow describes how to review the symptoms and the diagnoses of a patient. Care stores each of them as a [condition](../../../concepts/clinical/condition.mdx). You can review the records of the current encounter, or the records of all past encounters.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/434-fzRPm1M"
+  title="View a patient's symptoms and diagnoses"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to view the symptoms and the diagnoses of a patient, which Care records as [conditions](../../../concepts/clinical/condition.mdx). You use the **Symptoms** and **Diagnoses** panels on the **Overview** tab for one encounter, and the **Past Symptoms** and **Past Diagnoses** tabs of the clinical history for every encounter.
 
 ## Pre-requisites
 
-- You have the permissions listed below. Without one of them, the encounter shows "You do not have permission to view clinical data for this encounter".
-- You do not need write access. This flow is read-only, and it works for an encounter of any status.
+- The patient has symptoms or diagnoses recorded in Care. To record one, see [Record a symptom](./record-symptom.mdx) or [Record a diagnosis](./record-diagnosis.mdx).
+- The encounter can have any status. If the encounter is **Completed**, **Cancelled**, **Discontinued** or **Entered in error**, you need the permissions in the encounter that are described under Permissions.
+- If your facility customized the encounter workspace, your **Overview** can differ from the standard one that these steps use.
+- You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can view clinical data about patients | Lets you view the symptoms and the diagnoses of a patient. |
-| Can Read encounter related clinical data | Lets you view the symptoms and the diagnoses of an encounter. |
+| Can view clinical data about patients | Shows you the **Symptoms** and **Diagnoses** panels on the **Overview** tab, and the **Past Symptoms** and **Past Diagnoses** tabs of the clinical history page. You need it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter related clinical data | Shows you the **Symptoms** and **Diagnoses** panels of this encounter only. It does not load the **Past Symptoms** and **Past Diagnoses** tabs. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Lets Care open the encounter. You need it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+| Can Read encounter | Lets Care open the encounter. You need it in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 
-By default, doctors, nurses, administrators, and facility administrators can read encounter clinical data. Staff can view patient clinical data.
+For this flow, you need all of these:
+
+- To open the encounter: "Can list patients" through a role on the patient, or "Can Read encounter" in the encounter.
+- To see the panels: "Can view clinical data about patients" through a role on the patient, or "Can Read encounter related clinical data" in the encounter.
+- To see **Past Symptoms** and **Past Diagnoses**: "Can view clinical data about patients" through a role on the patient.
+
+You hold a permission in the encounter when a role in one of these departments gives it to you:
+
+- A department that the encounter is assigned to, or a parent department of it.
+- The root department of the facility, "Administration".
+- A department of the encounter's current location.
+
+You have a role on the patient when you hold a role in one of these places:
+
+- A department of an open encounter of the patient, or of the current location of that encounter.
+- An organization that the patient belongs to.
+- The patient itself, when you were given a role directly on the patient.
+
+When an encounter is **Completed**, **Cancelled**, **Discontinued** or **Entered in error**, a role that you hold only through that encounter no longer counts as a role on the patient.
+
+You can still open that encounter and see its **Symptoms** and **Diagnoses** panels if you hold "Can Read encounter" and "Can Read encounter related clinical data" in the encounter. By default, the Doctor, Nurse and Facility Admin roles hold both.
+
+To see **Past Symptoms** and **Past Diagnoses** after that, you need a role on the patient in another way. It can come through another open encounter of the patient, an organization that the patient belongs to, or a direct role on the patient.
+
+This flow does not change anything, so it does not need "Update Encounter related clinical data".
+
+Note: Your deployment can let every user open every patient. This setting is off by default.
 
 ## Steps
 
-### 1. Review the records of the current encounter
+### 1. Open the encounter Overview
 
-1. Open the encounter.
-2. Go to the **Overview** tab.
-3. Read the **Symptoms** section and the **Diagnoses** section. Both sections show the records of that encounter.
+Open the patient's encounter. To find the patient, see [View a patient's profile](../patient/view-patient-profile.mdx).
 
-Note: When nothing is recorded, the sections show "No Symptoms" with "No symptoms have been recorded", or "No Diagnoses" with "No Diagnoses have been recorded".
+If another tab of the encounter is open, select the **Overview** tab.
 
-### 2. Open the full patient history
+![The Overview heading outlined on the encounter page, with the Symptoms and Diagnoses panels below the quick actions](/media/clinical/condition/view-clinical-history-1.png)
 
-1. Select **See Clinical History** on the encounter. You can also press the keyboard shortcut **h**.
-2. The clinical history page of the patient opens. The title of the page shows the name of the patient.
+### 2. Read the Symptoms panel
 
-### 3. Review the past records
+Find the **Symptoms** panel on the **Overview** tab.
 
-1. Select the **Past Symptoms** tab or the **Past Diagnoses** tab.
-2. The records show grouped by year and then by date, newest first.
-3. Read each record. A record shows the clinical term, badges for Status, Verification, and Severity, the onset date, and who reported it.
-4. Select **Show notes** to open the note text. Select **Hide notes** to close the note text.
-5. If the record comes from another encounter, select **Go to Encounter** to open that encounter.
+If the encounter has no symptom to list, the **Overview** tab does not show the panel.
 
-### 4. Read the badges
+The panel lists the symptoms of this encounter. It does not list symptoms marked as **Entered in Error**.
 
-- Status values: Active, Recurrence, Relapse, Inactive, Remission, Resolved.
-- Verification values: Unconfirmed, Provisional, Differential, Confirmed, Refuted, Entered in Error.
-- Severity values: Mild, Moderate, Severe.
+The panel header shows the number of symptoms, followed by "recorded".
 
-Note: A user retracted a record with the Verification value Entered in Error. Do not use that record for clinical decisions.
+The panel shows 14 symptoms at a time. If more symptoms exist, select **Load More**.
 
-### 5. Leave the history page
+![The Symptoms panel outlined on the Overview tab, listing Cough and Fever](/media/clinical/condition/view-clinical-history-2.png)
 
-Select **Back to Encounter** or **Back to Patient**.
+### 3. Read the Diagnoses panel
+
+Find the **Diagnoses** panel on the **Overview** tab.
+
+The panel lists only the diagnoses of this encounter with the status **Active**, **Recurrence** or **Relapse**.
+
+The panel does not list diagnoses marked as **Entered in Error**.
+
+If the encounter has no diagnosis to list, the **Overview** tab does not show the panel.
+
+The panel header shows the number of the listed diagnoses, followed by "active".
+
+If some diagnoses are **Inactive**, **Remission** or **Resolved**, the header also shows their number, followed by "resolved".
+
+The panel shows 14 diagnoses at a time. If more diagnoses exist, select **Load More**.
+
+A panel header can also show the **Edit** pencil. It shows only on an open encounter that you open from your facility. The pencil opens the Symptom form or the Diagnosis form. To change a record, see [Update a symptom or diagnosis](./update-condition.mdx).
+
+![The Diagnoses panel outlined on the Overview tab, listing Pneumonia as Provisional](/media/clinical/condition/view-clinical-history-3.png)
+
+### 4. Read the details of a record
+
+On a wide screen, the panels show the records in a table with these columns:
+
+| Column | What it shows |
+| --- | --- |
+| **Symptom** or **Diagnosis** | The symptom or the diagnosis. |
+| **Status** | The status of the record. The Symptom form and the Diagnosis form offer **Active**, **Recurrence**, **Relapse**, **Inactive**, **Remission** and **Resolved**. |
+| **Severity** | **Mild**, **Moderate** or **Severe**. A dash shows for a diagnosis with no severity. |
+| **Verification** | **Unconfirmed**, **Provisional**, **Differential**, **Confirmed** or **Refuted**. |
+| **Onset** | When the symptom or the diagnosis started. |
+
+Each row has a menu button. Screen readers name it **More Actions**.
+
+If the record has a note, open the menu of its row. Then select **See Note**.
+
+To hide the note again, select **Hide note**.
+
+The menu also shows who recorded the record, under **Reported by**.
+
+On the **Overview** tab, the menu does not show **Go to Encounter**.
+
+![The row menu of Fever open and outlined, with See Note and Reported by Dr. Meera Iyer](/media/clinical/condition/view-clinical-history-4.png)
+
+![The note of Fever, Evening fever, worse after the second day, outlined under the Fever row, with Hide note above it](/media/clinical/condition/view-clinical-history-5.png)
+
+### 5. Open the clinical history
+
+Use one of these ways:
+
+- On the **Symptoms** panel or the **Diagnoses** panel, select the **History** link. The clinical history opens on the **Past Symptoms** tab or the **Past Diagnoses** tab.
+- On the **Overview** tab, select **Clinical History**, or press H. The clinical history opens on its **Responses** tab. Select the **Past Symptoms** tab or the **Past Diagnoses** tab.
+- Select **Encounter Actions**, or press Shift+E. Then select **See Clinical History**. The clinical history opens on its **Responses** tab. Select the **Past Symptoms** tab or the **Past Diagnoses** tab.
+- On the patient page, select the **Clinical History** tab. The clinical history opens on its **Responses** tab. Select the **Past Symptoms** tab or the **Past Diagnoses** tab.
+- While you fill in a form for the encounter, select the **Patient Clinical History** tab. Then select the **Past Symptoms** tab or the **Past Diagnoses** tab. You cannot change records there.
+
+The **History** link has a clock icon. When the panel has room, the link also shows the text **History**. Screen readers name it **View History**.
+
+You see the **Clinical History** tab only with "Can view clinical data about patients" through a role on the patient.
+
+![The Clinical History link outlined at the top right of the Overview tab](/media/clinical/condition/view-clinical-history-6.png)
+
+### 6. Read Past Symptoms
+
+The title of the clinical history page shows the name of the patient.
+
+The **Past Symptoms** tab lists the symptoms of the patient from every encounter.
+
+The tab does not list symptoms marked as **Entered in Error**.
+
+The tab groups the symptoms by year. Inside each year, it groups them by the day when each symptom was recorded in Care. This is not the onset date.
+
+Each symptom shows the same columns as in the **Symptoms** panel.
+
+The tab loads 30 symptoms at a time. If more symptoms exist, select **Load More**.
+
+If the patient has no symptoms to list, the tab shows "No Symptoms" and "No symptoms have been recorded".
+
+On this page, the menu of each row also has **Go to Encounter**.
+
+If you opened the clinical history from your facility, select **Go to Encounter** to open the encounter of that symptom.
+
+![The Past Symptoms tab outlined on Sara Thomas's clinical history page, with the symptoms grouped under 28 November, 2026](/media/clinical/condition/view-clinical-history-7.png)
+
+### 7. Read Past Diagnoses
+
+The **Past Diagnoses** tab lists the diagnoses of the patient from every encounter.
+
+The tab lists only diagnoses with the status **Active**, **Recurrence** or **Relapse**. It does not list diagnoses that are **Inactive**, **Remission** or **Resolved**.
+
+The tab does not list diagnoses marked as **Entered in Error**.
+
+The tab groups the diagnoses by year. Inside each year, it groups them by the day when each diagnosis was recorded in Care. This is not the onset date.
+
+Each diagnosis shows the same columns as in the **Diagnoses** panel.
+
+The tab loads 30 diagnoses at a time. If more diagnoses exist, select **Load More**.
+
+If the patient has no diagnoses to list, the tab shows "No Diagnoses" and "No Diagnoses have been recorded".
+
+The row menu is the same as on the **Past Symptoms** tab.
+
+The Diagnosis form and its **Diagnosis History** sheet still show a diagnosis that is **Inactive**, **Remission** or **Resolved**. The form lists the diagnoses of its encounter. The sheet lists the diagnoses of every encounter of the patient.
+
+The Diagnosis form opens only on an open encounter. To open it, see [Record a diagnosis](./record-diagnosis.mdx).
+
+![The Past Diagnoses tab outlined, listing Pneumonia, Allergic rhinitis and Asthma](/media/clinical/condition/view-clinical-history-8.png)
+
+### 8. Leave the clinical history
+
+If you opened the clinical history from an encounter, select **Back to Encounter**.
+
+Otherwise, select **Back to Patient**.
+
+![The Back to Encounter button outlined at the top left of the clinical history page](/media/clinical/condition/view-clinical-history-9.png)
 
 ## Expected Outcome
 
-- You see the symptoms and the diagnoses of the current encounter in the **Overview** tab.
-- You see the symptoms and the diagnoses of all past encounters in the **Past Symptoms** tab and the **Past Diagnoses** tab.
-- You return to the encounter or to the patient after you finish the review.
+- You see the symptoms and the diagnoses of the encounter on the **Overview** tab.
+- The **Diagnoses** panel lists only diagnoses with the status **Active**, **Recurrence** or **Relapse**.
+- You see the symptoms of the patient from every encounter on the **Past Symptoms** tab.
+- You see the **Active**, **Recurrence** and **Relapse** diagnoses of the patient from every encounter on the **Past Diagnoses** tab.
+- No list in this flow shows records marked as **Entered in Error**.
+
+If you see one of these messages or results, use this table.
+
+| If you see | What it means | What to do |
+| --- | --- | --- |
+| "You do not have permission to view this encounter", and Care takes you back | You can read neither the encounter nor its clinical data. | Ask your administrator for the permissions listed above. |
+| "You do not have permission to view clinical data for this encounter" on the **Overview** tab | You do not hold "Can view clinical data about patients" through a role on the patient. You also do not hold "Can Read encounter related clinical data" in the encounter. | Ask your administrator for the permissions listed above. |
+| No **Symptoms** panel or no **Diagnoses** panel on the **Overview** tab | The encounter has no record for that panel to list. | Open the clinical history to see the records of other encounters. |
+| A diagnosis is not in the **Diagnoses** panel or on the **Past Diagnoses** tab | The diagnosis is **Inactive**, **Remission** or **Resolved**, or it is marked as **Entered in Error**. The panel also does not list diagnoses of other encounters. | If the diagnosis is from another encounter, open the **Past Diagnoses** tab. If it is **Inactive**, **Remission** or **Resolved**, use the Diagnosis form or its **Diagnosis History** sheet. |
+| "You do not have permission to view this patient's clinical history" | You do not hold "Can view clinical data about patients" through a role on the patient, and no other permission gives you access to the clinical history. | Ask your administrator for "Can view clinical data about patients" through a role on the patient. |
+| No **Past Symptoms** tab and no **Past Diagnoses** tab on the clinical history page | You do not hold "Can view clinical data about patients" through a role on the patient. | Ask your administrator for that permission through a role on the patient. |
 
 ## Related
 

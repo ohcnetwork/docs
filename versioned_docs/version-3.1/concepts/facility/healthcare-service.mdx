@@ -2,55 +2,109 @@
 sidebar_position: 5
 ---
 
-# Healthcare Service
+# Healthcare service
 
-A **healthcare service** is a named offering that a facility provides — cardiology, a laboratory, radiology, a pharmacy, an outpatient clinic. It is the "what we offer" catalog entry: the thing patients book into, the thing schedules attach to, and the link between a clinical activity and the part of the facility accountable for it.
+## Definition
 
-## What it represents
+A **[healthcare service](https://build.fhir.org/healthcareservice.html)** in Care is a service that a facility offers at one or more of its locations. Examples are a pharmacy, a lab, a store, or a service that patients book appointments for.
 
-In Care's FHIR-aligned model, a healthcare service maps to the **HealthcareService** resource. It captures:
+A healthcare service is not a place. It names something that the facility offers and links it to the locations where staff provide it.
 
-- **Identity** — a display name and free-text details describing the offering
-- **Classification** — a coded service type and an internal type that tells the platform how the service behaves
-- **Placement** — the locations within the facility where the service is delivered
-- **Ownership** — the managing organization (a department or team) accountable for running it
+## Key Attributes
 
-A healthcare service is a *description of an offering*, not an appointment and not a place. It says "this facility offers cardiology, run by the cardiology department, in these rooms" — but the act of seeing a patient is an [encounter](../clinical/encounter.mdx), and the room itself is a [location](../facility/location.mdx). The service is the stable bridge that ties offering, owner, and place together; patients flow through it, but it outlives any single visit.
+| Components | What it captures |
+| --- | --- |
+| Name | The name of the service, as staff see it on the service cards. This field is required. |
+| Internal Type | The kind of service: Pharmacy, Lab, Scheduling or Store. It decides what each location card of the service on **Services** shows and opens. This field is optional. See Internal Type below. |
+| Extra Details | A free-text description of the service. Care shows it on the service card and on the details page of the service. This field is optional. |
+| Locations | The locations of the facility where the service is available. The form needs at least one location. See Locations below. |
+| Managing Organization | The one department that manages the service. This field is optional. See Managing department below. |
+| Icon | The icon on the service card. If you choose no icon, Care shows a default icon. This field is optional. |
 
-## Classification
+The healthcare service form has no field for a service type, so you cannot set a service type from the Care screens.
 
-A service carries two labels, and they answer different questions.
+### Internal Type
 
-- **Service type** — a coded value drawn from a standard service-type terminology (such as the HL7 `service-type` code system). This is the label a person recognizes: "Cardiology", "General Practice", "Diagnostic Imaging". It answers *what kind of service is this?*
-- **Internal type** — one of `pharmacy`, `lab`, `scheduling`, or `store`. This answers *how should the platform treat this service?* It wires the service into the matching workflow: `pharmacy` into medication dispensing, `lab` into diagnostics, `scheduling` into appointment booking, `store` into supply handling.
+The Internal Type tells Care what kind of service this is. It changes the location cards of the service on **Services**, and whether staff can select the service when they book an appointment or create a token.
 
-Read service type as the public-facing name and internal type as the behavioral switch that connects the service to the rest of Care.
+| Internal Type | What it changes |
+| --- | --- |
+| Pharmacy | On **Services**, each location card of the service shows **View Prescriptions** and opens the **Prescription Queue** of that location. The queue lists the prescriptions of the whole facility. When you select the card, Care also remembers that location in the browser. |
+| Lab | Each location card shows **View Requests** and opens the service requests of that location. |
+| Scheduling | Each location card shows **View appointments** and opens the appointments of that location. When staff book an appointment or create a token for a healthcare service, the service picker lists only Scheduling services. |
+| Store | Each location card shows **View Inventory** and opens the **Items** page of that location. |
+| No Internal Type | Each location card shows **View appointments**, as for a Scheduling service. |
+
+Care remembers this location separately for each facility. **New Dispense** in the **Prescription Queue** starts the dispense steps on the patient's page. There, **Dispense Medicine** shows only when Care remembers a location, and it opens that location. **New Dispense** does not make Care remember the location of the queue.
+
+Some things do not depend on the Internal Type. Every service has the **Schedule**, **Appointments** and **Queues** shortcuts on **Services**, and Care accepts a schedule for any healthcare service of the facility.
+
+You can change the Internal Type later, but you cannot remove it. The **Healthcare Service Details** page does not show the Internal Type.
+
+### Locations
+
+In the form, a healthcare service needs at least one location. The location picker offers the locations of the facility that are not beds, such as wards, rooms and buildings.
+
+If a location of the service is deleted, Care stops showing it among the locations of the service.
+
+### Managing department
+
+The managing department is the one department of the facility that manages the service. In the form it is the **Managing Organization** field, and it is optional.
+
+The managing department decides where staff need the scheduling permissions for the service:
+
+- For the schedules of the service: "Can Create on Schedule" and "Can list schedule on Object".
+- For the appointments of the service: "Can list bookings on Object" and "Can update bookings on Object".
+- For the tokens of the service: "Can Create on Token" and "Can list token on Object".
+
+Staff need these permissions in the managing department or in a department above it. If the service has no managing department, staff need them in the Administration department of the facility.
+
+The managing department does not change who can see, edit or delete the healthcare service itself. See Permissions below.
 
 ## How it connects
 
-A healthcare service is owned and placed, never free-floating:
+A healthcare service belongs to one facility. Care creates it in the facility that you have open, and its locations and its managing department come from the same facility.
 
-- It belongs to exactly one [facility](../facility/facility.mdx) — the place that offers it — set automatically from context, never chosen by hand.
-- It is owned by one [facility organization](../access-governance/facility-organization.mdx), the department or team accountable for it.
-- It is delivered across one or more [locations](../facility/location.mdx), so a single service can span several rooms or wards.
+The pharmacy and inventory pages belong to the [location](./location.mdx), not to the service. The **Pharmacy** pages of a location, and most of its **Inventory** pages, open only when its **Inventory Usage** is not None. **Purchase Orders** and **Purchase Deliveries** open only when its Inventory Usage is Store. For its pharmacy pages to open, a pharmacy service needs a location whose Inventory Usage is not None.
 
-Schedulable services are also what patients reserve time against, through [schedules](../scheduling/schedule.mdx) and [bookings](../scheduling/booking.mdx). The service stays put; the encounters and bookings move through it.
+To change the Inventory Usage of a location, you need "Can Create/Update Facility Locations" in a department of the location. See [Set up a pharmacy](../../flows/facility/healthcare-service/set-up-a-pharmacy.mdx).
+
+The [schedules](../scheduling/schedule.mdx), [appointments](../scheduling/booking.mdx) and [tokens](../scheduling/token.mdx) of a service take their permissions from its managing department, as described above.
+
+You set up healthcare services in the facility settings, under **Settings** and then **Healthcare Services**. Staff use them from **Services** in the facility sidebar.
+
+On **Services**, each service has a page with its **Available Locations** and the **Schedule**, **Appointments** and **Queues** shortcuts. Staff open a location card there to reach a page of that location, such as its **Prescription Queue**, service requests, inventory or appointments. See [Open a service from Services](../../flows/facility/healthcare-service/open-a-service-from-services.mdx).
+
+An [activity definition](../definitions/activity-definition.mdx) can name a healthcare service of the same facility. A service request made from that activity definition carries the service, and Care adds the locations of the service to the request. The request then appears in the service requests of those locations, for example at a lab.
 
 ## Permissions
 
-Access to healthcare services is governed by two facility-scoped permissions.
+Care gives permissions through the roles that a user holds in departments. The roles named below hold each permission by default; an installation can change the permissions of its roles.
 
-| Permission | Description | System Roles |
-| --- | --- | --- |
-| `can_write_healthcare_service` | Create, update, or delete a healthcare service on a facility | Facility Admin, Admin |
-| `can_read_healthcare_service` | View healthcare services offered at a facility | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+For "Can Create Healthcare Service on Facility" and "Can Read Healthcare Service", only roles in the departments of the facility count. A role in the facility's [geo organization](../access-governance/organization.mdx), or in a government organization above it, does not give them.
 
-Roles are granted through a user's membership in an organization or facility, and permissions cascade down the organization tree — a role held at a parent organization applies to the facilities and services beneath it.
+| Permission | What it allows |
+| --- | --- |
+| Can Create Healthcare Service on Facility | Create, edit and delete the healthcare services of the facility. You need it in the Administration department of the facility. A role in another department is not enough. By default, only the Facility Admin role holds this permission. |
+| Can Read Healthcare Service | See the healthcare services of the facility, in **Settings** and on **Services**, and open a service. You also need it to edit or delete a service. You need it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can List Facility Locations | Choose locations in the healthcare service form. The picker shows the locations linked to a department where you hold this permission. If you hold it in the Administration department, the picker shows every location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Pharmacist roles hold this permission. |
+| Can View Facility Organizations | Choose a managing department in the healthcare service form. If you hold it in the Administration department, the picker shows every department. If you hold it in another department, the picker shows every department except Administration. Without it, the picker shows only your own departments. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
+
+The settings screens show **Add Healthcare Service** and **Edit** to every user who can open them. They show **Delete** to users who hold "Can Create Healthcare Service on Facility" in any department of the facility. Care saves or deletes a service only for users who hold it in the Administration department.
 
 ## Related
 
-- Reference: [Healthcare Service (technical)](../../references/facility/healthcare-service.mdx)
-- Concept: [Facility](../facility/facility.mdx)
-- Concept: [Facility Organization](../access-governance/facility-organization.mdx)
-- Concept: [Location](../facility/location.mdx)
+- Flow: [View healthcare services](../../flows/facility/healthcare-service/view-healthcare-services.mdx)
+- Flow: [Create a healthcare service](../../flows/facility/healthcare-service/create-healthcare-service.mdx)
+- Flow: [Edit a healthcare service](../../flows/facility/healthcare-service/edit-healthcare-service.mdx)
+- Flow: [Delete a healthcare service](../../flows/facility/healthcare-service/delete-healthcare-service.mdx)
+- Flow: [Set up a pharmacy](../../flows/facility/healthcare-service/set-up-a-pharmacy.mdx)
+- Flow: [Open a service from Services](../../flows/facility/healthcare-service/open-a-service-from-services.mdx)
+- Concept: [Location](./location.mdx)
+- Concept: [Department](./department.mdx)
+- Concept: [Facility](./facility.mdx)
 - Concept: [Schedule](../scheduling/schedule.mdx)
+- Concept: [Booking](../scheduling/booking.mdx)
+- Concept: [Token](../scheduling/token.mdx)
+- Concept: [Activity definition](../definitions/activity-definition.mdx)
+- Reference: [Healthcare service](../../references/facility/healthcare-service.mdx)

@@ -6,39 +6,69 @@ sidebar_position: 1
 
 ## Overview
 
-This flow describes how to create an [encounter](../../../concepts/clinical/encounter.mdx) for a patient at a facility. You can start the encounter from the patient page or from an appointment.
+<iframe
+  src="https://www.youtube-nocookie.com/embed/D0w4b8rC64U"
+  title="Create an encounter"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+This flow describes how to create an [encounter](../../../concepts/clinical/encounter.mdx) for a patient at a facility. You can start from the patient or from an appointment of the patient.
 
 ## Pre-requisites
 
-- The patient is registered in Care, and you have opened the patient at the facility.
-- If you start the encounter from an appointment, the patient has a booked or checked-in appointment at that facility.
+- The patient is registered in Care, and you can find the patient at the facility. See [Search for a patient](../patient/search-patient.mdx).
+- The patient has fewer encounters that are not closed at this facility than your deployment allows. The default maximum is 5. Discharged encounters count.
+- If you start from an appointment, the appointment has no encounter yet.
+- If you use **Start Consultation**, the appointment is Booked or Checked-In. Its slot starts within one day before or after now.
+- If you use **Create Planned Encounter**, the appointment is not Cancelled, Entered in Error, Rescheduled, No-show or Fulfilled.
 - You have the permissions listed below.
 
 ## Permissions
 
 | Permission | Access |
 | --- | --- |
-| Can Create encounter | Lets you create an encounter for a patient at the facility. Administrator, Doctor, Nurse and Facility Administrator have this permission. |
+| Can Create encounter | Create the encounter. You need it in a department of the facility. It also shows **Search patients** in the facility sidebar. Without it, Care does not show **Create Encounter** on the page that **Search patients** opens. Care also hides it on the **Encounters** tab of the patient's profile. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can View Facility Organizations | List the departments in the **Departments** field. You need it in a department of the facility. Care lists the facility's Administration department only if you hold this permission there. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
+| Can Read Tag Config | List the tags in the **Tags** field. You need it in a department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Apply Tag Config to Resources | Apply each tag that you select. If a department or an organization manages the tag, you need it there or in one above it. Otherwise, you need it in a department of the facility. By default, the Facility Admin, Staff, Doctor, Nurse and Pharmacist roles hold this permission. |
+| Update Encounter non clinical | If the appointment's schedule has a care team, add that care team to the new encounter. You need it in one of the encounter's departments. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open the new encounter after you save it. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list patients | Another way to open the new encounter, together with one of the next two permissions. You hold it through a role on the patient. It also shows the list on the **Encounters** tab of the patient's profile. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
+| Can view clinical data about patients | With "Can list patients", lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | Gives the same access as the permission above. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can update bookings on Object | If you use **Start Consultation**, move the appointment to In-Consultation. Care checks it against the schedule of the appointment. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
 
-Note: If you do not have this permission, Care does not show the action.
+The encounter's departments are the departments that you select, the departments above them, at any level, and the facility's Administration department.
+
+Note: Care shows **Start Consultation** and **Create Planned Encounter** without a check for "Can Create encounter". If you do not hold it, Care refuses the save. Care shows "You do not have permission to create encounter".
+
+Note: If you have no role in the departments of the new encounter, Care may not open it for you.
 
 ## Steps
 
 ### 1. Open the encounter form
 
-You can open the form from four places.
+Open the form from one of these places.
 
-**From the patient page.** Open the patient at the facility. Select the **Create Encounter** quick action. Keyboard shortcut: `e`.
+| Where you start | Select | What Care does |
+| --- | --- | --- |
+| The page that opens when you select the patient in **Search patients** | **Create Encounter**, or press `e` | Care opens the form with the status Planned. |
+| The **Encounters** tab of the patient's profile | **Create Encounter** | Care opens the form with the status Planned. Care shows this button only when the tab lists no encounter. |
+| The appointment page, under **Quick Actions** | **Start Consultation**, or press `1` | Care opens the form with the status In Progress. |
+| The appointment page, under **Quick Actions** | **Create Planned Encounter**, or press `2` | Care opens the form with the status Planned. |
 
-**From the patient's Encounters tab.** Open the patient. Go to the **Encounters** tab. Select **Create Encounter**. This action appears when the patient has no encounter yet.
+Note: If the appointment already has an encounter, **Start Consultation** does not open the form. Care moves the appointment to In-Consultation and opens that encounter.
 
-**From an appointment, with Start Consultation.** Open the appointment page. In **Quick Actions**, select **Start Consultation**. Keyboard shortcut: `1`. Care opens the form with the status set to **In Progress**. Care also links the encounter to the appointment. When you confirm, Care moves the appointment to In Consultation.
+The form is titled **Initiate Patient Encounter**. Under the title, Care shows "Begin a new clinical encounter for" and the name of the patient.
 
-Note: If the appointment already has an encounter, **Start Consultation** does not open the form. Care moves the appointment to In Consultation. Care then opens the existing encounter on its Overview tab.
+![The patient page opened from Search patients, with the Create Encounter button outlined next to Schedule Appointment and View Accounts.](/media/clinical/encounter/create-encounter-1.png)
 
-**From an appointment, with Create Planned Encounter.** In the same **Quick Actions** panel, select **Create Planned Encounter**. Keyboard shortcut: `2`. Care opens the form with the status set to **Planned**.
-
-The form is titled **Initiate Patient Encounter**. Below the title, Care shows "Begin a new clinical encounter for" and the name of the patient.
+![The Initiate Patient Encounter form, with its title outlined above the Date and Time, Type of Encounter, Status, Priority and Tags fields.](/media/clinical/encounter/create-encounter-2.png)
 
 ### 2. Complete the form
 
@@ -46,59 +76,93 @@ Complete the fields in the order they appear.
 
 | Component | What it captures |
 | --- | --- |
-| Date and Time (required) | The date and the time the encounter starts. You can pick a future date only when the status is Planned. |
-| Type of Encounter (required) | The kind of care the patient receives. Select one tile. See the tile list below. |
-| Status (required) | The state of the encounter. Choose In Progress, Planned or On Hold. These are the only statuses you can set at creation. |
-| Priority (required) | How urgent the encounter is. Care preselects Routine. For the full list, see [Encounter](../../../concepts/clinical/encounter.mdx). |
-| Tags (optional) | One or more tags that your facility configured for encounters. |
-| Departments (required) | The departments that look after the patient. Select at least one department. Departments control who can see the encounter. |
+| **Date and Time** | The date and the time when the encounter starts. Care fills in the current date and time. You can choose a future date only when the status is Planned. |
+| **Type of Encounter** (required) | The kind of care that the patient gets. Select one tile. |
+| **Status** | The state of the encounter. Select In Progress, Planned or On Hold. You cannot set a different status when you create the encounter. |
+| **Priority** | How urgent the encounter is. Care selects Routine. For the list of priorities, see [Encounter](../../../concepts/clinical/encounter.mdx). |
+| **Tags** (optional) | Tags for the encounter, from the tags that your facility set up for encounters. |
+| **Departments** (required) | The departments of the encounter. Care fills in the departments that you marked as preferred, or your only department of the facility. To mark a selected department as preferred for next time, select the star beside it. Keep at least one department. The departments decide who can list and open the encounter. |
+| **Care Team** | The care team from the appointment's schedule. Care shows this field only when the schedule has a care team. |
 
-Each **Type of Encounter** tile carries a short description.
+Each **Type of Encounter** tile shows a short description.
 
 | Type of Encounter | Description |
 | --- | --- |
-| Inpatient | Patient is admitted to the hospital. |
-| Ambulatory | Patient visits for outpatient care. |
-| Observation | Patient is under observation. |
+| Inpatient | Patient is admitted to the hospital |
+| Ambulatory | Patient visits for outpatient care |
+| Observation | Patient is under observation |
 | Emergency | Mark as emergency if immediate attention is required. |
-| Virtual | Virtual/telehealth consultation. |
-| Home Health | Care provided at patient's home. |
+| Virtual | Virtual/telehealth consultation |
+| Home Health | Care provided at patient's home |
 
-Note: Which encounter types you can choose, and which type Care preselects, depend on your deployment's configuration.
+Note: Which encounter types you can select, and which type Care selects first, depend on your deployment's configuration. If your deployment allows all types and sets no default type, Care selects no tile.
+
+Note: You cannot change the encounter type later: if the type is wrong, mark the encounter Entered in error in [Update encounter details](./update-encounter-details.mdx) and create a new encounter.
+
+If you started from an appointment, Care fills in some fields from the appointment's schedule:
+
+- **Type of Encounter**: the encounter type of the schedule, if your deployment allows that type.
+- **Departments**: the departments of the schedule.
+- **Care Team**: the members of the schedule's care team. Care adds them to the encounter after it creates the encounter.
+
+Check these values before you save.
+
+To add care team members after you save, see [Add care team members](../care-team/add-care-team-members.mdx). To change the care team, see [Modify the care team](../care-team/modify-the-care-team.mdx).
+
+![The Type of Encounter tiles in the Initiate Patient Encounter form, with the Ambulatory tile outlined and the Status set to In Progress.](/media/clinical/encounter/create-encounter-3.png)
+
+![The Departments field of the Initiate Patient Encounter form, with the selected General Medicine department outlined beside its star and remove buttons.](/media/clinical/encounter/create-encounter-4.png)
 
 ### 3. Save the encounter
 
-Select **Create Encounter**. The button shows "Creating…" while Care saves the encounter. To close the form without saving, select **Cancel**.
+Select **Create Encounter**. The button shows "Creating..." while Care saves the encounter.
 
-If Care shows an error, correct the entry and save again.
+To close the form without saving, select **Cancel**.
+
+Care keeps **Create Encounter** disabled until you select a department.
+
+If Care shows one of these messages, do what the table says.
 
 | Message | What to do |
 | --- | --- |
 | Future date is only allowed for planned encounters | The start date is in the future, but the status is not Planned. Move the date back, or set the status to Planned. |
-| At least one department is required | Select a department. The **Create Encounter** button stays disabled until you select one. |
-| Patient already has maximum number of active encounters (5) in the facility | The patient already has the maximum number of open encounters at this facility. Close one of them, or continue in the existing encounter. |
-| Encounter already has an associated booking | The appointment you started from already has an encounter. Open that encounter instead. |
+| Patient already has maximum number of active encounters (5) in the facility | The patient already has the maximum number of encounters at this facility that are not closed. Discharged encounters count. The number in the message is the maximum of your deployment. Complete one of those encounters, or continue in an existing encounter. |
+| Encounter already has an associated booking | The appointment already has an encounter. Open that encounter. |
+| Encounter creation failed, try again after a while | Wait, and then save again. |
+| You do not have permission to create encounter | You do not have "Can Create encounter" in any department of this facility. |
+| Encounter created, but the care team from the schedule could not be added. Add it from the encounter. | Care created the encounter without the care team. Add the care team from the encounter. See [Add care team members](../care-team/add-care-team-members.mdx). |
 
-Note: The maximum number of open encounters per patient at a facility depends on your deployment's configuration. The default maximum is 5.
+Note: This flow describes the standard encounter page. If your facility set up an encounter workspace, the workspace can change or hide parts of the encounter page.
+
+![The new encounter on its Overview tab after the message Encounter created successfully, with the encounter details bar outlined showing Ambulatory, In Progress and Routine.](/media/clinical/encounter/create-encounter-5.png)
 
 ## Expected Outcome
 
 - Care shows the message "Encounter created successfully".
-- Care opens the new encounter on its Overview tab.
+- Care opens the new encounter on its **Overview** tab. If you used **Create Planned Encounter**, Care stays on the appointment page.
+- If you used **Start Consultation**, the status of the appointment is In-Consultation.
+- If the schedule of the appointment has a care team, Care adds its members to the encounter.
 
 ## Related
 
 Concepts:
 
 - [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Care team](../../../concepts/clinical/care-team.mdx)
+- [Patient](../../../concepts/clinical/patient)
 
 Flows:
 
-- [Update Encounter details](./update-encounter-details.mdx)
-- [Assign an Encounter location](./assign-encounter-location.mdx)
-- [Manage the Encounter care team](./manage-encounter-care-team.mdx)
-- [Manage Encounter departments](./manage-encounter-departments.mdx)
-- [Manage Encounter tags](./manage-encounter-tags.mdx)
+- [Search for a patient](../patient/search-patient.mdx)
+- [View a patient's profile](../patient/view-patient-profile.mdx)
+- [Find an encounter](./find-an-encounter.mdx)
+- [Start a planned encounter](./start-a-planned-encounter.mdx)
+- [Update encounter details](./update-encounter-details.mdx)
+- [Assign an encounter location](./assign-encounter-location.mdx)
+- [Manage encounter departments](./manage-encounter-departments.mdx)
+- [Manage encounter tags](./manage-encounter-tags.mdx)
+- [Add care team members](../care-team/add-care-team-members.mdx)
+- [Modify the care team](../care-team/modify-the-care-team.mdx)
 - [Discharge a patient](./discharge-patient.mdx)
-- [Complete an Encounter](./complete-encounter.mdx)
-- [Restart an Encounter](./restart-encounter.mdx)
+- [Complete an encounter](./complete-encounter.mdx)
+- [Restart an encounter](./restart-encounter.mdx)

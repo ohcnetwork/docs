@@ -12,6 +12,7 @@ The Django model is only storage: `status`, `category`, and `priority` are open 
 
 - Model: [`care/emr/models/resource_request.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/resource_request.py)
 - Spec: [`care/emr/resources/resource_request/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/resource_request/spec.py)
+- Extensions: [`care/emr/extensions/base.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/extensions/base.py), [`validator.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/extensions/validator.py)
 
 ## Models
 
@@ -58,6 +59,12 @@ Both extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care EMR 
 | `assigned_to` | `FK → User` (SET_NULL) | Nullable. The user the request is assigned to. Requires `assigned_facility`, and the user must belong to that facility (see [validation](#validation)). `related_name="resource_request_assigned"`. |
 | `related_patient` | `FK → Patient` (CASCADE) | Nullable, defaults to `None`. Links the request to a patient where one applies. Set only on create. |
 
+### Extensions
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `extensions` | `JSONField` | `default=dict`. Deployment-specific data, keyed by extension name: `core` (its JSON Schema comes from the `CORE_EXTENSIONS_RESOURCE_REQUEST_WRITE` / `_READ` / `_RETRIEVE` environment variables) plus any extension a plug registers for `ExtensionResource.resource_request`. Spec type `dict = {}`. Accepted on create and update (`ResourceRequestCreateSpec`); returned on list and detail as stored (see [Read serialization](#read-serialization-perform_extra_serialization)). |
+
 ## Enum values
 
 The spec layer pins `status` and `category` to string enums defined in `spec.py`. The Django columns are plain `CharField`s, so these values hold only through the API — anything written directly to the database bypasses them.
@@ -93,16 +100,17 @@ Every spec builds on `EMRResource` ([`base.py`](https://github.com/ohcnetwork/ca
 
 | Spec | Role | Fields beyond base |
 | --- | --- | --- |
-| `ResourceRequestBaseSpec` | shared | `id`, `emergency`, `title`, `reason`, `referring_facility_contact_name`, `referring_facility_contact_number`, `status`, `category`, `priority`. `__exclude__`s the five FK fields (`origin_facility`, `approving_facility`, `assigned_facility`, `related_patient`, `assigned_to`). |
-| `ResourceRequestCreateSpec` | write · create & update | Adds the FKs as `UUID4` external ids: `origin_facility` (required), `approving_facility`, `assigned_facility`, `related_patient`, `assigned_to` (all optional). Resolves each external id to a DB object in `perform_extra_deserialization`. |
-| `ResourceRequestListSpec` | read · list | `origin_facility: dict`, `assigned_facility: dict \| None`, `created_date`, `modified_date`. Inlines `origin_facility`/`assigned_facility` via `FacilityReadSpec`. |
-| `ResourceRequestRetrieveSpec` | read · detail | Everything in List plus `approving_facility`, `related_patient` (via `PatientListSpec`), `assigned_to` (via `UserSpec`, cache-backed), `created_by`, `updated_by`. |
+| `ResourceRequestBaseSpec` | shared | `id`, `emergency`, `title`, `reason`, `referring_facility_contact_name`, `referring_facility_contact_number`, `status`, `category`, `priority`. `__exclude__`s the five FK fields (`origin_facility`, `approving_facility`, `assigned_facility`, `related_patient`, `assigned_to`). Sets `___extension_resource_type__ = ExtensionResource.resource_request` for the extension mixins below. |
+| `ResourceRequestCreateSpec` | write · create & update | Mixes in `ExtensionValidator`, which adds `extensions: dict = {}`. Adds the FKs as `UUID4` external ids: `origin_facility` (required), `approving_facility`, `assigned_facility`, `related_patient`, `assigned_to` (all optional). Resolves each external id to a DB object in `perform_extra_deserialization`. |
+| `ResourceRequestListSpec` | read · list | Mixes in `ExtensionListRenderer` (`extensions`). `origin_facility: dict`, `assigned_facility: dict \| None`, `created_date`, `modified_date`. Inlines `origin_facility`/`assigned_facility` via `FacilityReadSpec`. |
+| `ResourceRequestRetrieveSpec` | read · detail | Mixes in `ExtensionRetrieveRenderer` (`extensions`). Everything in List plus `approving_facility`, `related_patient` (via `PatientListSpec`), `assigned_to` (via `UserSpec`, cache-backed), `created_by`, `updated_by`. |
 
 There is no separate `UpdateSpec`. `ResourceRequestCreateSpec` covers both create and update, branching on the `is_update` flag.
 
 #### Validation
 
 - `validate_assigned_to_user` (model validator, `mode="after"`): once `assigned_to` is set, `assigned_facility` becomes **required**, and the assigned user must be a member of that facility (checked via `FacilityOrganizationUser`). Either gap raises `ValueError`.
+- `extensions` (field validator from `ExtensionValidator`): a dict keyed by extension name. Each key is looked up among the extensions registered for `resource_request`: unknown keys are dropped, and known keys are validated by their handler and stored. The `core` handler validates against the JSON Schema in `CORE_EXTENSIONS_RESOURCE_REQUEST_WRITE`; when that variable is unset the schema is empty and accepts any value. A value that is not a dict, or fails validation, is rejected with "Invalid extensions". Because `de_serialize` dumps with `exclude_defaults=True`, an update that omits `extensions` or sends `{}` leaves the stored value unchanged.
 
 #### Server-side behaviour (`perform_extra_deserialization`)
 
@@ -117,6 +125,7 @@ There is no separate `UpdateSpec`. `ResourceRequestCreateSpec` covers both creat
 - `origin_facility` (and `assigned_facility`, `approving_facility` where present) are inlined via `FacilityReadSpec`.
 - `related_patient` via `PatientListSpec`; `assigned_to` via `UserSpec`, resolved from cache (`model_from_cache` keyed on `assigned_to_id`).
 - `created_by` / `updated_by` come from `serialize_audit_users`.
+- `extensions` comes back as stored. Both read specs override `perform_extra_serialization` without calling `super()`, so the renderer mixins never run: there is no per-extension rendering, and an extension with nothing stored gets no `{}` entry.
 
 ### `ResourceRequestComment` specs
 
@@ -151,6 +160,7 @@ comment → TextField (default "")
 - Only `StatusChoices`/`CategoryChoices` values clear validation for `status`/`category`, and `priority` must be an integer — even though all three columns are looser in the database.
 - Assigning to a user requires `assigned_facility`, with the user a member of that facility.
 - Send `referring_facility_contact_number` in a format `mobile_or_landline_number_validator` accepts.
+- `extensions` carries deployment-specific resource request data as `{"<extension name>": {...}}`, for example `{"core": {...}}` checked against `CORE_EXTENSIONS_RESOURCE_REQUEST_WRITE`. The 3.1 frontend has no screen that shows or edits it, so it is set and read through the API only.
 - `related_patient` cascades on patient deletion. `origin_facility` is `PROTECT`-ed, so it can't be deleted while requests reference it or changed once the request exists.
 
 ## Related

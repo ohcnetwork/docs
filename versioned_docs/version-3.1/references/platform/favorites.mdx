@@ -32,7 +32,7 @@ Each list is scoped by a `resource_type` and, optionally, a `facility`. There's 
 | `resource_type` | `CharField(255)` | yes | — | The kind of resource favorited. Always one of the `FavoriteResourceChoices` values, set server-side from the viewset's `FAVORITE_RESOURCE` — never accepted from the client |
 | `facility` | `FK → Facility` | optional | — | `CASCADE`, nullable. `null` means an instance-wide (cross-facility) list |
 
-The tuple `(user, resource_type, facility, favorite_list)` addresses a single row: it's what the cache keys and the `get_or_create` in `add_favorite` are built from.
+The tuple `(user, resource_type, facility, favorite_list)` addresses a single row: it's what the cache keys and the `get_or_create` in `add_favorite` are built from. The model declares no `Meta` constraint or index, so no database rule enforces this uniqueness.
 
 ### `resource_type` values — `FavoriteResourceChoices`
 
@@ -116,14 +116,18 @@ class QuestionnaireViewSet(EMRModelViewSet, EMRFavoritesMixin):
     FAVORITE_RESOURCE = FavoriteResourceChoices.questionnaire.value
 ```
 
+:::note
+`ImmunizationPolicyViewSet` also lists `FavoritesFilter` in `filter_backends`. It does not mix in `EMRFavoritesMixin` and does not set `FAVORITE_RESOURCE`, so it has no favorites endpoints and no `FavoriteResourceChoices` value.
+:::
+
 ### Endpoints (relative to the owning resource)
 
 | Action | Method · route | Body | Behaviour |
 | --- | --- | --- | --- |
 | `add_favorite` | `POST {resource}/{id}/add_favorite/` | `FavoriteRequest` | `get_or_create` the `(user, favorite_list, resource_type, facility)` row, `insert(0, obj.id)` (newest-first), dedupe, trim to `MAX_FAVORITES_PER_LIST`, save. Returns `{}` |
-| `remove_favorite` | `POST {resource}/{id}/remove_favorite/` | `FavoriteRequest` | Pops `obj.id` from the list. Emptying the list deletes the row and both cache keys. 404/validation error if the list does not exist. Returns `{}` |
+| `remove_favorite` | `POST {resource}/{id}/remove_favorite/` | `FavoriteRequest` | Pops `obj.id` from the list. Emptying the list deletes both cache keys and then the row, through a queryset `delete()` (a hard delete, not the `EMRBaseModel` soft delete). Raises a validation error (`"Favorite List not found"`) if no row matches. Returns `{}` |
 | `favorite_lists` | `GET {resource}/favorite_lists/` | — | Returns `{"lists": [<name>, ...]}` (cache-first, falls back to DB). Resolves `facility` from the `facility_external_id` kwarg or `?facility=` query param |
-| list (filtered) | `GET {resource}/?favorite_list=<name>` | — | `FavoritesFilter` restricts the resource list to `id__in=favorites` and orders by favorite position (`sort_index`). Empty/unknown list → empty queryset |
+| list (filtered) | `GET {resource}/?favorite_list=<name>` | — | `FavoritesFilter` resolves `facility` the same way as `favorite_lists`, restricts the resource list to `id__in=favorites`, and orders by favorite position (`sort_index`). Empty/unknown list → empty queryset; a cache miss on an unknown list caches `[]` |
 
 What's server-maintained or validated:
 

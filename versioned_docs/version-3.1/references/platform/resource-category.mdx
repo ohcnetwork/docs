@@ -11,6 +11,7 @@ The Django model is just storage. The behaviour you code against lives in the Py
 **Source:**
 - Model: [`care/emr/models/resource_category.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/resource_category.py)
 - Spec: [`care/emr/resources/resource_category/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/resource_category/spec.py)
+- Viewset: [`care/emr/api/viewsets/resource_category.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/resource_category.py)
 - Shared: [`base.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py) · [`common/monetary_component.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/common/monetary_component.py) · [`common/coding.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/common/coding.py)
 
 ## Models
@@ -31,7 +32,7 @@ The Django model is just storage. The behaviour you code against lives in the Py
 | `resource_type` | `CharField(255)` | yes | Top-level classification. The spec constrains it to the `ResourceCategoryResourceTypeOptions` enum — see [values](#resourcecategoryresourcetypeoptions-values) |
 | `resource_sub_type` | `CharField(255)` | yes | Secondary classification; a free string in the spec (`resource_sub_type: str`) |
 | `title` | `CharField(255)` | yes | Display name (`title: str`) |
-| `slug` | `CharField(255)` | yes | Stored encoded as `f-<facility_external_id>-<slug_value>`. Clients send the unencoded `slug_value` (validated `SlugType`); `calculate_slug()` encodes it |
+| `slug` | `CharField(255)` | yes | Stored encoded as `f-<facility_external_id>-<slug_value>`. Clients send the unencoded `slug_value` (validated `SlugType`); the viewset's `perform_create` / `perform_update` encode it with `calculate_slug_from_facility()` |
 | `description` | `TextField` | no | Nullable, blank-able (`description: str \| None = None`) |
 
 `Meta` declares a composite index on `(slug, facility)` for slug lookups within a facility.
@@ -40,9 +41,9 @@ The Django model is just storage. The behaviour you code against lives in the Py
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `parent` | `FK → emr.ResourceCategory (CASCADE)` | Self-reference to the parent node; nullable. `related_name="children"`. `__exclude__`d from spec serialization — written via slug lookup, read via `get_parent_json()` |
-| `is_child` | `BooleanField` | Default `False`. Exposed on write (`ResourceCategoryWriteSpec`) and read |
-| `has_children` | `BooleanField` | Default `False`. Flips to `True` on the parent when a child is created (see [save behaviour](#methods--save-behaviour)). Read-only in specs |
+| `parent` | `FK → emr.ResourceCategory (CASCADE)` | Self-reference to the parent node; nullable. `related_name="children"`. `__exclude__`d from spec serialization — written on create by the parent's stored (encoded) slug, read via `get_parent_json()` |
+| `is_child` | `BooleanField` | Default `False`. Exposed on create (`ResourceCategoryWriteSpec`) and read. A category with `is_child = True` cannot be a parent: create rejects it as `parent` with `"Parent category is a child"` |
+| `has_children` | `BooleanField` | Default `False`. Flips to `True` on the parent when a child is created (see [save behaviour](#methods--save-behaviour)), and back to `False` when the delete endpoint removes the last non-deleted child. Read-only in specs |
 | `root_org` | `FK → emr.ResourceCategory (CASCADE)` | Self-reference to the root of this node's tree; nullable. `related_name="root"`. Not exposed in specs |
 
 ### Tree caches
@@ -72,11 +73,11 @@ Root nodes (no `parent_id`) serialize `parent` as `{}`.
 
 ### Charge item monetary components
 
-Both are `JSONField(default=list)` in the model; the spec types each element as a `MonetaryComponent` (see [shape](#monetarycomponent-nested-shape)). They serialize only when `resource_type == charge_item_definition`.
+Both are `JSONField(default=list)` in the model; the spec types each element as a `MonetaryComponent` (see [shape](#monetarycomponent-nested-shape)). `ResourceCategoryReadSpec` returns both fields for every category, because they are model fields that `serialize()` maps directly. Only a `charge_item_definition` category can hold values other than `[]`, because only that type accepts `set_monetary_components`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `configured_monetary_components` | `JSONField` → `list[MonetaryComponent] \| None` | Components configured directly on this category |
+| `configured_monetary_components` | `JSONField` → `list[MonetaryComponent] \| None` | Components configured directly on this category. Not in the create or update spec; written only through the `set_monetary_components` action |
 | `calculated_monetary_components` | `JSONField` → `list[MonetaryComponent] \| None` | Effective components after merging the parent's calculated components with this node's configured components (see [Methods](#methods--save-behaviour)). Server-maintained, read-only |
 
 ## Enums
@@ -89,7 +90,7 @@ Both are `JSONField(default=list)` in the model; the spec types each element as 
 | --- | --- |
 | `product_knowledge` | Category classifies [Product Knowledge](../definitions/product-knowledge.mdx) entries |
 | `activity_definition` | Category classifies [Activity Definitions](../definitions/activity-definition.mdx) |
-| `charge_item_definition` | Category classifies [Charge Item Definitions](../definitions/charge-item-definition.mdx); enables the monetary-component fields |
+| `charge_item_definition` | Category classifies [Charge Item Definitions](../definitions/charge-item-definition.mdx); the only type that accepts `set_monetary_components` |
 
 ### `MonetaryComponentType` values
 
@@ -110,7 +111,7 @@ All specs extend `EMRResource` (`serialize`/`de_serialize`; reads run `perform_e
 | Spec class | Role | Exposes / behaviour |
 | --- | --- | --- |
 | `ResourceCategoryBaseSpec` | shared base | `id` (UUID, read), `title`, `description`, `resource_type` (enum), `resource_sub_type` |
-| `ResourceCategoryWriteSpec` | write · create | Base + `parent: str \| None` (parent **slug**), `is_child: bool = False`, `slug_value: SlugType`. When `parent` is set, `perform_extra_deserialization` resolves `obj.parent = ResourceCategory.objects.get(slug=self.parent)`, and sets `obj.slug = self.slug_value` |
+| `ResourceCategoryWriteSpec` | write · create | Base + `parent: str \| None` (the parent's stored, encoded **slug**), `is_child: bool = False`, `slug_value: SlugType`. When `parent` is set, `perform_extra_deserialization` resolves `obj.parent = ResourceCategory.objects.get(slug=self.parent)`, and sets `obj.slug = self.slug_value` |
 | `ResourceCategoryUpdateSpec` | write · update | Base + `slug_value: SlugType`. `perform_extra_deserialization` sets `obj.slug = self.slug_value`; update never reassigns `parent` |
 | `ResourceCategoryReadSpec` | read · list & detail | Base + `parent: dict`, `has_children: bool`, `level_cache: int = 0`, `is_child: bool`, `slug: str`, `slug_config: dict`, `calculated_monetary_components`, `configured_monetary_components`. See serialization below |
 
@@ -121,7 +122,7 @@ All specs extend `EMRResource` (`serialize`/`de_serialize`; reads run `perform_e
 - `id = obj.external_id`
 - `parent = obj.get_parent_json()` — the nested ancestor snapshot (shape above)
 - `slug_config = obj.parse_slug(obj.slug)` — a facility-scoped slug returns `{"facility": <uuid str>, "slug_value": <str>}`; an instance slug returns `{"slug_value": <str>}`
-- `calculated_monetary_components` / `configured_monetary_components` — set only when `resource_type == "charge_item_definition"`; otherwise these default-`None` fields are omitted
+- `calculated_monetary_components` / `configured_monetary_components` — `serialize()` already maps both from the model for every category. The extra step re-sets them to the same values when `resource_type == "charge_item_definition"`, so the condition does not hide them for other types (they come back as `[]`)
 
 ### `SlugType` validation
 
@@ -130,7 +131,7 @@ All specs extend `EMRResource` (`serialize`/`de_serialize`; reads run `perform_e
 - length 5–50
 - regex `^[a-zA-Z0-9][a-zA-Z0-9_-]*[a-zA-Z0-9]$` — URL-safe (letters, digits, `-`, `_`), starting and ending alphanumeric
 
-The stored `slug` is the encoded form `f-<facility_external_id>-<slug_value>` (via `SlugBaseModel.calculate_slug()`); `slug_config` round-trips it back to `{facility, slug_value}`.
+The stored `slug` is the encoded form `f-<facility_external_id>-<slug_value>`. The viewset encodes it with `ResourceCategory.calculate_slug_from_facility()` on create and update; `slug_config` round-trips it back to `{facility, slug_value}`.
 
 ### `MonetaryComponent` (nested shape)
 
@@ -154,7 +155,7 @@ Element type of `configured_monetary_components` / `calculated_monetary_componen
 - `amount` and `factor` are mutually exclusive (not both)
 - either `amount` or `factor` must be present (unless `global_component and code`)
 
-> The category stores and validates these per element as `MonetaryComponent`. The stricter collection validators — `MonetaryComponents`/`MonetaryComponentsWithoutBase` (single base, no duplicate codes, tax-sum balance) — live with the charge-item resources, not the category list.
+> The read spec types each element as `MonetaryComponent`. The `set_monetary_components` action validates the request body as `MonetaryComponentsWithoutBase` (no duplicate `code.code`, tax-sum balance when a base has `tax_included_amount`). It then rejects any `base` component with `"Base component is not allowed in configured monetary components"`.
 
 ## Methods & save behaviour
 
@@ -162,17 +163,18 @@ Element type of `configured_monetary_components` / `calculated_monetary_componen
 
 ### `save()`
 
-- On **create** (`self.id` not yet set): runs `super().save()`, then `set_organization_cache()`, then enqueues monetary-component summarisation via `summarise_monetary_components(self)`.
+- On **create** (`self.id` not yet set): runs `super().save()`, then `set_organization_cache()`, then calls `summarise_monetary_components(self)` directly (synchronously, not through `.delay()`).
 - On **update**: a plain `super().save(*args, **kwargs)`, no cache rebuild.
 
 ### `set_organization_cache()`
 
-Runs once on creation when a `parent` is present:
+Runs once on creation. When a `parent` is set, it:
 
 - Sets `parent_cache = [*parent.parent_cache, parent.id]` and `level_cache = parent.level_cache + 1`.
 - Sets `root_org` to the parent's `root_org`, or to the parent itself if the parent is a root.
 - If the parent's `has_children` was `False`, flips it to `True` and persists it with `save(update_fields=["has_children"])`.
-- Persists the node via `super().save()`.
+
+It always persists the node via `super().save()`, with or without a parent.
 
 ### `get_parent_json()`
 
@@ -180,7 +182,7 @@ Returns `cached_parent_json`, rebuilding it lazily. A snapshot still within its 
 
 ### `summarise_monetary_components(category)` — Celery task
 
-A `@shared_task` that recomputes `calculated_monetary_components` down the subtree:
+A `@shared_task` that recomputes `calculated_monetary_components` down the subtree. `save()` (on create) and the `set_monetary_components` action call it directly for the node itself:
 
 - For a root (no `parent`), `calculated_monetary_components = configured_monetary_components`.
 - Otherwise it merges the parent's `calculated_monetary_components` with this node's `configured_monetary_components` via `merge_monetary_components()`, then persists with `save(update_fields=["calculated_monetary_components"])`.
@@ -190,12 +192,37 @@ A `@shared_task` that recomputes `calculated_monetary_components` down the subtr
 
 ## API integration notes
 
-- Categories are facility-scoped. The `(slug, facility)` index and `SlugBaseModel` encoding (`f-<facility>-<slug>`) keep slugs unique per facility. Clients send `slug_value` (5–50, URL-safe); the server encodes it and `slug_config` decodes it.
-- Write `parent` by **slug** (`ResourceCategoryWriteSpec.parent` → `ResourceCategory.objects.get(slug=...)`), not by id. On read it comes back as the nested `get_parent_json()` snapshot.
-- `parent_cache`, `level_cache`, `root_org`, `has_children`, `cached_parent_json`, and `calculated_monetary_components` are platform-maintained — don't set them. Write `parent` and `configured_monetary_components`; `save()` and the Celery task derive the rest.
-- Cache rebuilds (`set_organization_cache`, monetary-component summarisation) run only on **create**. Changing an existing node's `parent` or configured components does not rebuild the caches.
-- Monetary-component propagation runs through Celery, so descendants' `calculated_monetary_components` is eventually consistent after a write.
-- Monetary-component fields serialize only for `resource_type == "charge_item_definition"`; during merges, component identity rests on the nested `code.system` + `code.code` pair.
+- Categories are facility-scoped. The `SlugBaseModel` encoding (`f-<facility>-<slug>`) puts the facility in every slug, and `validate_data` rejects a duplicate encoded slug. The `(slug, facility)` index is not unique, so no database rule enforces this. Clients send `slug_value` (5–50, URL-safe); the server encodes it and `slug_config` decodes it.
+- Write `parent` by the parent's stored, encoded **slug** (`ResourceCategoryWriteSpec.parent` → `ResourceCategory.objects.get(slug=...)`), not by id. On read it comes back as the nested `get_parent_json()` snapshot.
+- `parent_cache`, `level_cache`, `root_org`, `has_children`, `cached_parent_json`, and `calculated_monetary_components` are platform-maintained — don't set them. Write `parent` on create and `configured_monetary_components` through `set_monetary_components`; `save()` and the Celery task derive the rest.
+- `set_organization_cache` runs only on **create**. `ResourceCategoryUpdateSpec` has no `parent` field, so the API cannot move a node after create.
+- Monetary-component summarisation runs on create and after every `set_monetary_components` call. The node itself updates synchronously; descendants update through Celery (`.delay()`), so their `calculated_monetary_components` is eventually consistent.
+- Monetary-component fields come back for every `resource_type` (as `[]` for types other than `charge_item_definition`). During merges, component identity rests on the nested `code.system` + `code.code` pair.
+
+### Endpoints
+
+`ResourceCategoryViewSet` is nested under the facility router at `facility/{facility_external_id}/resource_category/`. `lookup_field = "slug"`, so detail routes take the stored, encoded slug.
+
+| Action | Method · route | Behaviour |
+| --- | --- | --- |
+| list | `GET resource_category/` | Scoped to the URL facility; requires `can_list_facility_resource_category`. Filters: `parent` (parent slug, `iexact`; an empty `?parent=` returns only roots), `title` (`icontains`), `resource_type`, `resource_sub_type`, `level_cache`. Ordering: `created_date`, `modified_date` |
+| create | `POST resource_category/` | `ResourceCategoryWriteSpec`; requires `can_write_facility_resource_category` on the URL facility |
+| retrieve | `GET resource_category/{slug}/` | `ResourceCategoryReadSpec`. `get_queryset` applies the same facility scope and `can_list_facility_resource_category` check as list |
+| update | `PUT resource_category/{slug}/` | `ResourceCategoryUpdateSpec`; requires `can_write_facility_resource_category` on the category's facility |
+| delete | `DELETE resource_category/{slug}/` | Soft delete. Same permission as update |
+| `upsert` | `POST resource_category/upsert/` | Batch create or update (`EMRUpsertMixin`) |
+| `set_monetary_components` | `POST resource_category/{slug}/set_monetary_components/` | Body: a list of `MonetaryComponent`. Only for `charge_item_definition` categories (`"Resource category is not a charge item definition"`). Requires `can_write_facility_resource_category`. Saves `configured_monetary_components`, runs `summarise_monetary_components`, and returns the refreshed `ResourceCategoryReadSpec` |
+
+`validate_data` runs on create and update:
+
+- Rejects a slug that already exists (case-insensitive match on the encoded slug) with `"Resource category with this slug already exists."`. Update excludes the category itself from this check.
+- On create with a `parent`: the parent must exist in the same facility, have the same `resource_type` (`"Parent category does not belong to same resource type"`), and have `is_child = False` (`"Parent category is a child"`).
+
+The delete endpoint (`validate_destroy` and `perform_destroy`):
+
+- Rejects a category that has children (`"Cannot delete a resource category with children"`).
+- Rejects a category that a resource of its `resource_type` still references through `category` (`ActivityDefinition`, `ChargeItemDefinition`, or `ProductKnowledge`), with `"Cannot delete a resource category associated with a resource"`.
+- In one transaction, sets `deleted = True` and `updated_by`. If the parent has no other non-deleted children, it sets the parent's `has_children` to `False`.
 
 ## Related
 

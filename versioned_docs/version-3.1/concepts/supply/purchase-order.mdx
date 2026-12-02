@@ -6,99 +6,103 @@ sidebar_position: 3
 
 ## Definition
 
-A **purchase order** in Care records a request to buy stock from an outside vendor for your facility. It bundles one or more [requested items](https://build.fhir.org/supplyrequest.html) under a single order. Each requested item names a product and a quantity.
+A **purchase order** in Care records an order for stock that a store location places with a supplier. A store location is a location whose inventory usage is Store. One purchase order bundles one or more [requested items](https://build.fhir.org/supplyrequest.html), and each requested item names a catalog entry (product knowledge) and a quantity.
 
-Care uses one order mechanism for two purposes. A purchase order names an external vendor and asks that vendor for stock. A supply order names an internal source location and asks another location in the same facility for stock. Both types use the same fields, the same statuses, and the same screens. A purchase order always names an external supplier.
+Care uses one order mechanism for purchase orders and stock requests. A purchase order asks a supplier for stock, and a [stock request](./supply-request.mdx) asks another location of the same facility. Both use the same form, the same order page, and the same statuses. The page where you start decides the kind of order: **Create Order** on **Purchase Orders** starts a purchase order, and **Raise Stock Request** on **To Receive** starts a stock request.
+
+A purchase order does not change the stock of any location. Care adds the ordered goods to the stock only when someone receives the items of a [purchase delivery](./purchase-delivery.mdx) at the store location.
 
 ## Key Attributes
 
 | Components | What it captures |
 | --- | --- |
 | Name | The name of the order. This field is required. |
+| Vendor/Distributor | The supplier that you order from. This field is required. You set it only when you create the order. |
+| Intent | The intent of the order: Proposal, Plan, Directive, Order, Original Order, Reflex Order, Filler Order, or Instance Order. The default is Order. |
 | Note | Extra information about the order. This field is optional. |
-| Intent | How firm the order is. This field is required. |
-| Category | The kind of stock that you order. This field is required. |
-| Priority | How urgent the order is. This field is required. |
-| Reason | Why you place the order. This field is required. |
-| Vendor/Distributor | The external supplier organization that you order from. This field is required. |
-| Destination | The facility location that the goods are for. This field is required, and it defaults to your current location. |
+| Order Tags | Tags for the order. This field is optional. The form shows it only when you create the order. |
+| Reason | The reason for the order: Patient Care or Ward Stock. The default is Ward Stock. |
+| Category | The category of the order: Central or Non Stock. The default is Non Stock. |
+| Priority | The priority of the order: Routine, Urgent, ASAP, or STAT. The default is Routine. |
 
-### Intent
+### Deliver To
 
-Intent records how firm the order is. Select one of these values:
+The form has no field for the location that receives the goods. Care sets it to the store location where you create the order. The order page shows this location as **Deliver To**, and you cannot change it later.
 
-- Proposal
-- Plan
-- Directive
-- Order
-- Original Order
-- Reflex Order
-- Filler Order
-- Instance Order
+### Vendor/Distributor
 
-### Category
+The **Vendor/Distributor** list shows the supplier organizations of your deployment. Only a superuser can open the admin pages where suppliers are managed, so in practice a superuser adds them. For more information, see the [Supplier](../access-governance/supplier.mdx) concept.
 
-Category records the kind of stock that you order. Select one of these values:
+After you create the order, you cannot change the supplier. The edit form does not show **Vendor/Distributor**, and Care ignores a change of the supplier.
 
-- Central
-- Nonstock
+### Where purchase orders show
 
-### Priority
-
-Priority records how urgent the order is. Select one of these values:
-
-- Routine
-- Urgent
-- ASAP
-- STAT
-
-### Reason
-
-Reason records why you place the order. Select one of these values:
-
-- Patient Care
-- Ward Stock
+The **Purchase Orders** page of the store location has two tabs. **Requested** lists Draft and Pending orders. **Completed** lists Completed, Abandoned, and Entered in Error orders. You can filter each tab by supplier and by priority.
 
 ### Requested items
 
-You add requested items after you create the order. Each requested item records these details:
+You add requested items on the order page while the order is Draft. Each requested item names a catalog entry from the facility's [product knowledge](../definitions/product-knowledge.mdx) and a quantity, which is a whole number of at least 1. A requested item names the catalog entry, not a specific stocked batch.
 
-- The product that you request
-- The quantity
+Care saves each new requested item with the status Active. After you save an item, you cannot change or remove it on the order page. By default, an order holds at most 100 items.
+
+To add items to a Pending order, return the order to Draft with **Mark as Draft** first.
+
+When the order is abandoned, Care sets every requested item to Cancelled. When the order is marked as entered in error, Care sets every requested item to Entered in Error.
 
 ### Status
 
 | Status | Description |
 | --- | --- |
-| Draft | You started the order, but it is not ready to send. |
-| Pending | The order waits for the vendor to supply the goods. |
-| Completed | The order is finished. |
-| Abandoned | The order stopped before the vendor supplied the goods. |
-| Entered in Error | Someone recorded the order by mistake. |
+| Draft | Care creates every new order as Draft. You add requested items in this status. To approve the order, select **Mark as Approved**. This button is disabled until the order has at least one saved item. |
+| Pending | The order is approved. The order page shows **Create Delivery Order**, which starts a purchase delivery for this order. |
+| Completed | Someone selected **Mark as Completed** on the Pending order. Care checks nothing when an order is completed, and it does not change the requested items. |
+| Abandoned | Someone selected **Mark as Abandoned**. Care set every requested item to Cancelled and refuses any further status change. |
+| Entered in Error | Someone selected **Mark as entered in error**. Care set every requested item to Entered in Error and refuses any further status change. |
+
+Only the store location that raised the order can change its status. On a Draft order, the order page shows **Mark as Approved**. The ⋮ menu of the order offers **Mark as Draft**, **Mark as Completed** for a Pending order, **Mark as Abandoned**, and **Mark as entered in error**. Each change takes effect at once, with no confirmation.
+
+Abandoned and Entered in Error are final for the status. The ⋮ menu still shows on an Abandoned order. If you select **Mark as Draft** or **Mark as entered in error** there, Care refuses the change, and the screen shows only **Error updating order**.
+
+Completed is not final in Care: Care accepts a change from Completed back to Draft or Pending. The order page, however, shows no ⋮ menu on a Completed order, so you cannot make this change there.
+
+You can edit an order in any status. **Edit** opens the form with Name, Intent, Note, Reason, Category, and Priority. Care saves these changes also on an Abandoned or Entered in Error order, because an edit does not change the status. You change the tags of an order on the order page, in any status.
 
 ## Relationships
 
-- A purchase order does not create a delivery. To record the stock that arrives, create a purchase delivery as a separate step.
-- A purchase delivery can reference the purchase order that it fulfills. Care then fills in the details of the delivery from that order.
-- A requested item names a catalog entry, not a specific stocked batch. For more information, see the [Product](../../concepts/supply/product.mdx) concept.
+- A purchase order does not create a delivery. Care records the goods from the supplier in a separate [purchase delivery](./purchase-delivery.mdx). While the order is Pending, **Create Delivery Order** opens the purchase delivery form.
+- When you receive or complete the purchase delivery, Care does not change the purchase order or its requested items. When the order is finished, mark it as completed yourself.
+- A requested item names only the catalog entry. The stocked batch, with its lot number and expiration date, is recorded on the purchase delivery. For more information, see the [Product](./product.mdx) concept.
+- **Print** on the order page opens a print preview that uses the facility's print template for request orders. The printout is headed **Request Order**. It shows the **Deliver To** location, the supplier, the date, the status, the note, and the requested items with their quantity and status. If the order has no items, Care shows no document.
 
 ## Permissions
 
-Care controls purchase orders with facility-scoped permissions.
+| Permission | Access |
+| --- | --- |
+| Can Create Supply Request on Facility | Lets you create a purchase order, edit it, add requested items, and change its status, including **Mark as Approved** and **Mark as Completed**. You must hold this permission in one of the departments of the store location that raises the order, the **Deliver To** location. By default, the Facility Admin, Staff, Doctor, and Nurse roles hold this permission. The Administrator, Volunteer, and Pharmacist roles do not. |
+| Can Read Supply Request | Lets you see the purchase orders of the store location, open one, see its requested items, and print it. You must hold this permission in one of the departments of the store location. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
+| Can Read Product Knowledge | Lets you choose the catalog entry of a requested item. You can hold this permission in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist roles hold this permission. |
 
-| Permission | Roles | What it allows |
-| --- | --- | --- |
-| Can Create Supply Request on Facility | Facility Admin, Admin, Staff, Doctor, Nurse | Create or edit a purchase order and its requested items. |
-| Can Read Supply Request | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist | View a purchase order. |
+The departments of a location are the departments linked to it or to a location that contains it, the departments above them, and Administration.
 
-Note: Care has no separate approve action or complete action for a purchase order. To change the status, edit the order.
+Care counts only the roles that you hold in the departments of the facility.
+
+To open the store location, you also need Can List Facility Locations in one of its departments. By default, the Volunteer role does not hold it. The flows of this page list every permission that each task needs.
+
+Note: Care shows **Edit** and the ⋮ menu of a purchase order at the store location without checking your permissions. Care checks Can Create Supply Request on Facility when you save a change. If you do not hold it in a department of the store location, Care does not save the change.
 
 ## Related
 
 - Flow: [Create a purchase order](../../flows/supply/purchase-order/create-purchase-order.mdx)
 - Flow: [Add items to a purchase order](../../flows/supply/purchase-order/add-items-purchase-order.mdx)
+- Flow: [Approve or change the status of a purchase order](../../flows/supply/purchase-order/update-purchase-order-status.mdx)
+- Flow: [Edit a purchase order](../../flows/supply/purchase-order/edit-purchase-order.mdx)
 - Flow: [View a purchase order](../../flows/supply/purchase-order/view-purchase-order.mdx)
-- Flow: [Update the status of a purchase order](../../flows/supply/purchase-order/update-purchase-order-status.mdx)
-- Concept: [Supply Order](../../concepts/supply/supply-request.mdx)
-- Concept: [Purchase Delivery](../../concepts/supply/purchase-delivery.mdx)
-- Concept: [Product](../../concepts/supply/product.mdx)
+- Flow: [Print an order or a delivery](../../flows/supply/print-order-or-delivery.mdx)
+- Flow: [Create a purchase delivery](../../flows/supply/purchase-delivery/create-purchase-delivery.mdx)
+- Concept: [Supply Chain](./supply-chain.mdx)
+- Concept: [Stock Request](./supply-request.mdx)
+- Concept: [Purchase Delivery](./purchase-delivery.mdx)
+- Concept: [Supplier](../access-governance/supplier.mdx)
+- Concept: [Product Knowledge](../definitions/product-knowledge.mdx)
+- Concept: [Product](./product.mdx)
+- Reference: [Request Order](../../references/supply/request-order.mdx)
