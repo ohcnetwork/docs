@@ -104,7 +104,7 @@ Several sessions can run at the same time. Each has its own folder and its own c
 Look, so that your later questions are informed. Do not choose anything yet.
 
 ```bash
-for c in git node npm python3 docker ffmpeg ffprobe gh psql; do
+for c in git node npm python3 docker ffmpeg ffprobe cwebp gh psql; do
   printf "%-8s %s\n" "$c" "$(command -v "$c" || echo missing)"
 done
 docker info --format '{{.ServerVersion}}' 2>/dev/null || echo "docker daemon not running"

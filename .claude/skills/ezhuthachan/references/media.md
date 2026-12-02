@@ -228,7 +228,7 @@ Check that the cursor is visible, the right element is outlined, nothing is half
 Two traps when a live video, such as a camera view, is on screen:
 
 - **Magnified frames.** A `rec.shot()` over the playing video made Playwright's recording show a magnified corner of the page for about a second. Find it as a large change from one frame to the next that changes back, cut those frames (`select='not(between(n,A,B))',setpts=N/30/TB`), and move the later captions back by the same time.
-- **Heavy screenshots.** A photo compresses badly as a PNG: a camera screenshot came to 4.7 MB at 2x. Save it at 1440 by 900 with a 256-colour palette (`palettegen` and `paletteuse`), about 0.7 MB; the site's other images stay under 1 MB.
+- **Heavy screenshots.** A photo compresses badly as a PNG: a camera screenshot came to 4.7 MB at 2x. Leave it as the kit saved it. At publishing, `scripts/webp.py` turns every screenshot into a WebP at most 1440 pixels wide, and that photo comes to about 0.1 MB (`publishing.md`, "Copy the pages").
 
 An empty `api.json` after a flow that clearly loaded data means the app is calling a backend other than `EZ_API_URL`. Stop and find out which. The kit matches API calls by the text of `EZ_API_URL`, so `localhost` and `127.0.0.1` do not match each other: set it to exactly the URL the frontend calls.
 
@@ -303,6 +303,8 @@ A screenshot goes right after the step it shows:
 ```mdx
 ![The Create workspace button in the workspace list](/media/<domain>/<module>/<slug>-1.png)
 ```
+
+The draft links the PNG the kit wrote. The published page links a `.webp`; `scripts/webp.py` changes the link when it converts the file.
 
 Write alt text that says what the image shows, for readers who cannot see it. Leave quote marks (' and ") out of it: the build escapes them twice, and the page shows the escape codes (Questionnaire Response session, 28 November 2026).
 

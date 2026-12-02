@@ -45,7 +45,10 @@ sed -E 's/ ?\[\[(none|[A-Z][0-9]+(, ?[A-Z][0-9]+)*)\]\]//g' "$S/drafts/<slug>.md
 mkdir -p "$S/src/docs/static/media/<domain>/<module>"
 cp "$S/media/out/<slug>".mp4 "$S/media/out/<slug>".poster.png "$S/media/out/<slug>".vtt "$S/media/out/<slug>"-*.png "$S/src/docs/static/media/<domain>/<module>/"
 grep -rn '\[\[' "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/"   # must print nothing
+cd "$S/src/docs" && python3 -I scripts/webp.py static/media/<domain>/<module>
 ```
+
+Screenshots are committed only as WebP, at most 1440 pixels wide. `scripts/webp.py` converts every PNG in the folder (the step screenshots and the poster), deletes the PNGs, and changes the pages' `/media/...png` links to `.webp`. Write the drafts with `.png` links as before; the script fixes them. For a re-shot screenshot, copy the new PNG in and run the script again; it replaces the WebP of the same name. It needs `cwebp` (`brew install webp`). A 2x screenshot comes to about 40% of its PNG size this way, and the text stays sharp. Every image ever committed stays in every clone of the repository, so a PNG must not reach a commit, not even one that a later commit fixes: the Media guard check refuses a pull request that adds one (December 2026).
 
 The `.api.json` files stay in the session. They are evidence, not content.
 
@@ -73,6 +76,7 @@ Add the module category if it is new, and list the flows in the order of `plan.m
 ```bash
 cd "$S/src/docs"
 grep -rlE '</?(content|invoke|parameter)\b|antml:|\{#' versioned_docs --include='*.mdx'    # must print nothing
+find static/media -iname '*.png' -o -iname '*.jp*g'                                      # must print nothing
 npm ci
 npm run build
 ```
