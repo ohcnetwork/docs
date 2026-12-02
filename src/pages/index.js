@@ -147,6 +147,68 @@ const QuickLinks = [
     }),
     to: '/flows/clinical/patient/register-patient',
   },
+  {
+    title: translate({
+      id: 'homepage.quicklinks.reference.title',
+      message: 'Patient (reference)',
+    }),
+    description: translate({
+      id: 'homepage.quicklinks.reference.description',
+      message: 'Fields, relationships, and API behaviour for developers.',
+    }),
+    to: '/references/clinical/patient',
+  },
+  {
+    title: translate({
+      id: 'homepage.quicklinks.apps.title',
+      message: 'Apps',
+    }),
+    description: translate({
+      id: 'homepage.quicklinks.apps.description',
+      message: 'ABDM and ABHA, AI Vision, Filly, and how apps appear in Care.',
+    }),
+    to: '/apps/apps-in-care',
+  },
+  {
+    title: translate({
+      id: 'homepage.quicklinks.whatsnew.title',
+      message: "What's new",
+    }),
+    description: translate({
+      id: 'homepage.quicklinks.whatsnew.description',
+      message: 'The latest updates to the Care documentation.',
+    }),
+    to: '/blog',
+  },
+];
+
+// Flows shown on the home page. Each card shows a screenshot from the flow
+// and links to the flow page, which starts with the video.
+const FlowVideos = [
+  {
+    title: translate({
+      id: 'homepage.videos.register.title',
+      message: 'Register a patient',
+    }),
+    image: '/media/clinical/patient/register-patient-2.png',
+    to: '/flows/clinical/patient/register-patient',
+  },
+  {
+    title: translate({
+      id: 'homepage.videos.appointment.title',
+      message: 'Book an appointment',
+    }),
+    image: '/media/scheduling/appointment/book-appointment-4.png',
+    to: '/flows/scheduling/appointment/book-appointment',
+  },
+  {
+    title: translate({
+      id: 'homepage.videos.invoice.title',
+      message: 'Create an invoice',
+    }),
+    image: '/media/billing/invoice/create-invoice-3.png',
+    to: '/flows/billing/invoice/create-invoice',
+  },
 ];
 
 function Feature({title, description, icon}) {
@@ -291,6 +353,45 @@ function HomepageQuickLinks() {
   );
 }
 
+function FlowImage({src}) {
+  return <img src={useBaseUrl(src)} alt="" loading="lazy" />;
+}
+
+function HomepageVideos() {
+  return (
+    <section className={styles.videos}>
+      <div className="container">
+        <div className={styles.sectionHeader}>
+          <Heading as="h2" className={styles.sectionTitle}>
+            <Translate id="homepage.videos.title">Watch a flow</Translate>
+          </Heading>
+          <p className={styles.sectionSubtitle}>
+            <Translate id="homepage.videos.subtitle">
+              Almost every task in the docs has a short video and a screenshot for
+              each step. Start with these three.
+            </Translate>
+          </p>
+        </div>
+        <div className={styles.linkGrid}>
+          {FlowVideos.map(({title, image, to}) => (
+            <Link key={to} className={styles.videoCard} to={to}>
+              <span className={styles.videoThumb}>
+                <FlowImage src={image} />
+                <span className={styles.videoPlay} aria-hidden="true">
+                  ▶
+                </span>
+              </span>
+              <Heading as="h3" className={styles.videoTitle}>
+                {title}
+              </Heading>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function HomepageCTA() {
   return (
     <section className={styles.cta}>
@@ -340,6 +441,7 @@ export default function Home() {
       <HomepageHeader />
       <main>
         <HomepageFeatures />
+        <HomepageVideos />
         <HomepageQuickLinks />
         <HomepageCTA />
       </main>

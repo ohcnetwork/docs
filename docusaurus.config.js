@@ -230,6 +230,14 @@ const config = {
       colorMode: {
         respectPrefersColorScheme: true,
       },
+      // Site-wide notice of the latest docs update. Change `id` when the
+      // message changes, so readers who closed the old bar see the new one.
+      announcementBar: {
+        id: 'care-3-1-docs-update',
+        content:
+          'New in the Care 3.1 docs: a video and screenshots on almost every flow, and a new Apps section. <a href="/blog/care-3-1-docs-update">See what\'s new</a>',
+        isCloseable: true,
+      },
       // Algolia DocSearch — https://docusaurus.io/docs/search#using-algolia-docsearch
       // The index is filled by the Algolia crawler (Docusaurus v3 template),
       // configured in the Algolia dashboard, not in this repo. The key is a
@@ -273,6 +281,11 @@ const config = {
             label: section.label,
             docsPluginId: section.id,
           })),
+          {
+            to: '/blog',
+            label: "What's new",
+            position: 'left',
+          },
           {
             type: 'localeDropdown',
             position: 'right',
