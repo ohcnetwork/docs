@@ -1,5 +1,6 @@
 ---
 sidebar_position: {N}
+description: "A {resource} in Care is {one plain-language sentence: the same definition the page opens with}."
 ---
 
 {/*

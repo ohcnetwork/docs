@@ -1,5 +1,6 @@
 ---
 sidebar_position: {N}
+description: "How to {do the task}, {in one sentence, with no Markdown}."
 ---
 
 {/*

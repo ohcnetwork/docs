@@ -43,7 +43,7 @@ template wins and the page is wrong**. Study how a great concept:
 
 ## Page structure
 
-- Frontmatter: `sidebar_position: <n>`.
+- Frontmatter: `sidebar_position: <n>` and `description:`. `description:` is required: one sentence of plain text, no Markdown or links, ideally under 160 characters. It is the page's summary in search results and in `/llms.txt`, which is how AI agents choose what to read; CI fails without it. For a concept, use the opening definition: "A patient in Care is a person who is registered to receive care."
 - `# <Title>` then a 1–2 sentence plain-language definition.
 - `## What it represents` — FHIR resource + categorized bullets + the one clarifying insight.
 - One to three conceptual sections drawn from the reference: **Lifecycle** (a ```` ```text ```` fenced `A → B → C` diagram using the **real** status values, then a bullet per state), **Types/Classification**, **How it connects** (relationships to patient/encounter/etc.), **Identifiers**, as fit the primitive.

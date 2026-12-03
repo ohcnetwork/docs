@@ -85,18 +85,21 @@ Run these on each draft before review. Fix what they print, or be able to explai
 grep -o '\[\[E[0-9, E]*\]\]' "$D" | grep -o 'E[0-9]*' | sort -u | while read -r e; do grep -q "^## $e\$" "$S/facts.md" || echo "no fact for $e"; done
 
 # 2. Blocks with no marker (outside "## Related"; table header rows are skipped)
-awk '/^## /{rel = ($0 ~ /^## Related *$/)} NR > 1 && !prel && !/^\| *:?-/ {print NR-1 ": " prev} {prev = $0; prel = rel} END {if (!prel) print NR ": " prev}' "$D" | grep -vE '\[\[(E[0-9]|none)|^[0-9]+: (#|$|---|```|\| *:?-|:::| *<|!\[|import |sidebar_position)'
+awk '/^## /{rel = ($0 ~ /^## Related *$/)} NR > 1 && !prel && !/^\| *:?-/ {print NR-1 ": " prev} {prev = $0; prel = rel} END {if (!prel) print NR ": " prev}' "$D" | grep -vE '\[\[(E[0-9]|none)|^[0-9]+: (#|$|---|```|\| *:?-|:::| *<|!\[|import |sidebar_position|description:)'
 
 # 3. Bold text that is not a label in the pinned locale file
 grep -o '\*\*[^*]*\*\*' "$D" | sed 's/\*\*//g' | sort -u | while IFS= read -r l; do grep -qF "\": \"$l\"" "$S/src/care_fe/public/locale/en.json" || echo "not in en.json: $l"; done
 
 # 4. Codebase literals such as in_progress or can_write_x
-grep -nE '(^|[^a-zA-Z_/.-])[a-z]+_[a-z_]+' "$D" | grep -v 'sidebar_position'
+grep -nE '(^|[^a-zA-Z_/.-])[a-z]+_[a-z_]+' "$D" | grep -vE 'sidebar_position|^[0-9]+:description:'
 
 # 5. Things that break the MDX build, and leftover template comments
 grep -nE '\{#|\{/\*|</?(content|invoke|parameter)|antml:|[{}]' "$D"
 
-# 6. Words to avoid
+# 6. Every page has a description: in its front matter (its summary for search and /llms.txt)
+python3 -I scripts/add_descriptions.py --check
+
+# 7. Words to avoid
 grep -niE '(^|[^a-z])(will|simply|easily|seamless|powerful|utilize|via|e\.g\.|i\.e\.|etc\.)([^a-z]|$)' "$D"
 ```
 
