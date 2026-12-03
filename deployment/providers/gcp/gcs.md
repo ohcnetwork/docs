@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: GCS (static frontend)
+description: "This guide covers hosting the Care static frontend (a built care_fe) on Google Cloud Storage (GCS), fronted by Cloud CDN and a global external load balancer with managed SSL/TLS, Cloud DNS, and Cloud Monitoring."
 ---
 
 # Hosting the Care frontend on GCS

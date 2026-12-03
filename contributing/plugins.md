@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Plugin system
+description: "Care is designed to be extended without forking the core. Functionality you do not want to maintain in the main codebase — a transcription service, a custom integration, a bespoke UI — ships as a plugin."
 ---
 
 # Plugin system

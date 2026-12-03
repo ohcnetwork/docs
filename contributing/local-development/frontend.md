@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Frontend setup
+description: "This guide walks you through running the Care frontend (ohcnetwork/care_fe) on your machine."
 ---
 
 # Frontend setup

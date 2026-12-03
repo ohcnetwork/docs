@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Reference architecture
+description: "This page describes the reference deployment topology for Care: a self-contained, two-node Kubernetes cluster that runs the Care backend and frontend alongside every supporting datastore and platform service."
 ---
 
 # Reference architecture

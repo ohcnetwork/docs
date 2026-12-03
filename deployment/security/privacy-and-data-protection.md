@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Privacy & data protection
+description: "The records Care holds — identities, diagnoses, medications, encounters — are among the most sensitive personal data there is."
 ---
 
 # Privacy and data protection

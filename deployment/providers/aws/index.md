@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: AWS
+description: "Care runs on AWS as containers on ECS Fargate, backed by Amazon RDS for the PostgreSQL database, Amazon S3 for object storage, and an Application Load Balancer (ALB) in front."
 ---
 
 # Deploying Care on AWS

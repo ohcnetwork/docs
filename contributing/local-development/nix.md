@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Nix environment
+description: "Nix is an alternative to Docker Compose for backend development."
 ---
 
 # Nix development environment

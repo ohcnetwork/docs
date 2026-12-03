@@ -1,6 +1,7 @@
 ---
 sidebar_position: 4
 title: Provisioning the cluster
+description: "How the Kubernetes cluster that hosts Care is brought up."
 ---
 
 # Provisioning the cluster

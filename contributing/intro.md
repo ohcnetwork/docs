@@ -2,6 +2,7 @@
 sidebar_position: 1
 slug: /
 title: Contributing to Care
+description: "How to contribute to Care, the open-source EMR: run it locally, understand how it fits together, and submit changes upstream."
 ---
 
 # Contributing to Care
