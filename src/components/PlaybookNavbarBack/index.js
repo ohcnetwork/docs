@@ -11,9 +11,18 @@ export default function PlaybookNavbarBack({deployment, onNavigate}) {
         to="/intro"
         onClick={onNavigate}
         aria-label="Back to documentation">
-        <span className={styles.playbookBackIcon} aria-hidden="true">
-          ←
-        </span>
+        <svg
+          className={styles.playbookBackIcon}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true">
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        </svg>
         <Translate id="playbook.nav.back">Documentation</Translate>
       </Link>
       <span className={styles.playbookBadge}>
