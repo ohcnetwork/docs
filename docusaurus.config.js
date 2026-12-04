@@ -274,6 +274,11 @@ const config = {
             docsPluginId: section.id,
           })),
           {
+            to: '/blog',
+            label: 'Blog',
+            position: 'left',
+          },
+          {
             type: 'localeDropdown',
             position: 'right',
           },
