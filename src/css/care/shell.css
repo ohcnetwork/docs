@@ -1,0 +1,345 @@
+/**
+ * App shell: navbar, the inset content panel, footer and back-to-top.
+ *
+ * On doc pages the layout copies Care's inset sidebar: the navbar and sidebar
+ * share the sidebar colour, and the page sits on a raised, rounded panel
+ * (Care's SidebarInset).
+ */
+
+:root {
+  --care-nav-hover-bg: var(--care-muted-background);
+  --care-shell-gap: 0.5rem;
+}
+
+/* ── Navbar ─────────────────────────────────────────────── */
+
+.navbar {
+  height: var(--ifm-navbar-height);
+  padding: 0 1rem;
+  background-color: var(--care-background);
+  border-bottom: 1px solid var(--care-border);
+  box-shadow: none;
+}
+
+/*
+ * Frosted navbar on desktop only: a backdrop filter makes the navbar the
+ * containing block of the fixed mobile drawer inside it, which would clip
+ * the drawer to the navbar's height.
+ */
+@media (min-width: 997px) {
+  .navbar {
+    background-color: color-mix(in oklab, var(--care-background) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+}
+
+.navbar__inner {
+  gap: 0.75rem;
+}
+
+.navbar__items {
+  gap: 0.125rem;
+}
+
+.navbar__brand {
+  height: 2rem;
+  margin-right: 1rem;
+  color: var(--care-foreground);
+}
+
+.navbar__brand:hover {
+  color: var(--care-foreground);
+}
+
+.navbar__logo {
+  height: 1.75rem;
+  margin-right: 0;
+}
+
+.navbar__title {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--care-strong-border);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--care-soft-foreground);
+}
+
+/* Infima hides navbar items below 997px, so only lay them out above it. */
+@media (min-width: 997px) {
+  .navbar__link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /*
+   * Dropdowns (Playbooks, locale, version): Infima pads the wrapper, not the
+   * link, so the hover pill would hug the text, and the inline link would sit
+   * on the text baseline (the locale icon pushed it up). Move the padding to
+   * the link, centre it in a wrapper that spans the navbar's height (so the
+   * hover area reaches the menu), and open the menu just under the link.
+   */
+  .navbar__item.dropdown {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0;
+  }
+
+  .navbar__item.dropdown > .navbar__link {
+    padding: var(--ifm-navbar-item-padding-vertical)
+      var(--ifm-navbar-item-padding-horizontal);
+  }
+
+  .navbar__item.dropdown > .dropdown__menu {
+    top: calc(50% + 1.25rem);
+  }
+}
+
+.navbar__link {
+  border-radius: var(--care-radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  transition:
+    background-color var(--care-duration) var(--care-ease-out),
+    color var(--care-duration) var(--care-ease-out),
+    box-shadow var(--care-duration) var(--care-ease-out);
+}
+
+.navbar__link:hover {
+  background-color: var(--care-nav-hover-bg);
+}
+
+/* Active item: Care's active sidebar item (raised, ringed). */
+.navbar__link--active,
+.navbar__link--active:hover {
+  background-color: var(--care-background);
+  color: var(--care-foreground);
+  box-shadow:
+    var(--care-shadow-xs),
+    0 0 0 1px var(--care-border);
+}
+
+.navbar__link svg {
+  opacity: 0.7;
+}
+
+/* Lucide chevron in place of Infima's triangle */
+.navbar .dropdown > .navbar__link::after {
+  position: static;
+  top: auto;
+  transform: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: 0.25rem;
+  border: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--care-icon-chevron-down) center / contain no-repeat;
+  mask: var(--care-icon-chevron-down) center / contain no-repeat;
+  opacity: 0.55;
+}
+
+.navbar__toggle {
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: 0.25rem;
+  border-radius: var(--care-radius-md);
+  color: var(--care-muted-foreground);
+}
+
+.navbar__toggle:hover {
+  background-color: var(--care-nav-hover-bg);
+  color: var(--care-foreground);
+}
+
+.navbar__toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Infima shows the menu toggle only below 997px. */
+@media (max-width: 996px) {
+  .navbar__toggle {
+    display: inline-flex;
+  }
+}
+
+/* Colour mode toggle as a Care ghost icon button */
+.navbar [class*='colorModeToggle'] {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.navbar [class*='toggleButton'],
+.navbar-sidebar [class*='toggleButton'] {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--care-radius-md);
+  color: var(--care-muted-foreground);
+  transition:
+    background-color var(--care-duration) var(--care-ease-out),
+    color var(--care-duration) var(--care-ease-out);
+}
+
+.navbar [class*='toggleButton']:hover,
+.navbar-sidebar [class*='toggleButton']:hover {
+  background-color: var(--care-nav-hover-bg);
+  color: var(--care-foreground);
+}
+
+.navbar [class*='toggleButton'] svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* ── Mobile navbar drawer ───────────────────────────────── */
+
+.navbar-sidebar {
+  background-color: var(--care-sidebar);
+  box-shadow: var(--care-shadow-lg);
+}
+
+.navbar-sidebar__brand {
+  height: var(--ifm-navbar-height);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--care-sidebar-border);
+  box-shadow: none;
+}
+
+.navbar-sidebar__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--care-radius-md);
+  color: var(--care-muted-foreground);
+}
+
+.navbar-sidebar__close:hover {
+  background-color: var(--care-sidebar-accent);
+}
+
+.navbar-sidebar__close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.navbar-sidebar__items .menu {
+  padding: 0.75rem;
+}
+
+.navbar-sidebar__back {
+  margin: 0 0 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--care-radius-md);
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--care-soft-foreground);
+}
+
+.navbar-sidebar__back:hover {
+  background-color: var(--care-sidebar-accent);
+  color: var(--care-foreground);
+}
+
+.navbar-sidebar__backdrop {
+  background-color: rgb(0 0 0 / 0.4);
+}
+
+/* ── Doc page shell (desktop) ───────────────────────────── */
+
+@media (min-width: 997px) {
+  html.docs-doc-page {
+    --care-nav-hover-bg: var(--care-sidebar-accent);
+  }
+
+  html.docs-doc-page,
+  html.docs-doc-page body {
+    background-color: var(--care-sidebar);
+  }
+
+  html.docs-doc-page .navbar {
+    background-color: var(--care-sidebar);
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.docs-doc-page .theme-doc-sidebar-container {
+    border-right: 0;
+  }
+
+  html.docs-doc-page main[class*='docMainContainer'] {
+    min-width: 0;
+    margin: 0 var(--care-shell-gap) var(--care-shell-gap);
+    background-color: var(--care-background);
+    border-radius: var(--care-radius-xl);
+    box-shadow:
+      0 0 0 1px var(--care-border),
+      var(--care-shadow-sm);
+  }
+
+  html.docs-doc-page .theme-doc-sidebar-container + main[class*='docMainContainer'] {
+    margin-left: 0;
+  }
+
+  html.docs-doc-page main[class*='docMainContainer'] > .container {
+    padding: 2rem 2.5rem 2.5rem;
+  }
+
+  html.docs-doc-page .footer {
+    border-top: 0;
+  }
+}
+
+/* ── Footer ─────────────────────────────────────────────── */
+
+.footer {
+  padding: 1.25rem 1rem 1.5rem;
+  background: transparent;
+  border-top: 1px solid var(--care-border);
+}
+
+.footer__copyright {
+  font-size: 0.8125rem;
+  color: var(--care-soft-foreground);
+}
+
+.footer--dark {
+  --ifm-footer-background-color: transparent;
+}
+
+/* ── Back to top ────────────────────────────────────────── */
+
+.theme-back-to-top-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--care-radius-md);
+  background-color: var(--care-background);
+  box-shadow:
+    0 0 0 1px var(--care-stronger-border),
+    var(--care-shadow-md);
+}
+
+.theme-back-to-top-button:hover {
+  background-color: var(--care-muted-background);
+}
+
+.theme-back-to-top-button::after {
+  width: 1rem;
+  height: 1rem;
+  margin: auto;
+  background-color: var(--care-foreground);
+  -webkit-mask: var(--care-icon-arrow-up) center / contain no-repeat;
+  mask: var(--care-icon-arrow-up) center / contain no-repeat;
+}

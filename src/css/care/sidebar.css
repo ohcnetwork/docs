@@ -1,0 +1,187 @@
+/**
+ * Doc sidebar, styled after Care's app sidebar (components/ui/sidebar.tsx):
+ * rounded items on the sidebar colour, a raised and ringed active item with
+ * a primary bar on its right edge, sub-menus on a guide line, and top-level
+ * categories as uppercase group labels.
+ *
+ * The same rules style the mobile drawer, which renders the same menu.
+ */
+
+@media (min-width: 997px) {
+  .theme-doc-sidebar-container {
+    background-color: var(--care-sidebar);
+  }
+
+  .theme-doc-sidebar-container .menu {
+    padding: 0.5rem 0.75rem 1.5rem;
+  }
+}
+
+.menu {
+  font-weight: 400;
+}
+
+.menu__list-item:not(:first-child) {
+  margin-top: 0.125rem;
+}
+
+.menu__link {
+  position: relative;
+  border-radius: var(--care-radius-md);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--care-muted-foreground);
+  transition:
+    background-color var(--care-duration) var(--care-ease-out),
+    color var(--care-duration) var(--care-ease-out),
+    box-shadow var(--care-duration) var(--care-ease-out);
+}
+
+.menu__link:hover {
+  background-color: var(--care-sidebar-accent);
+  color: var(--care-sidebar-accent-foreground);
+}
+
+/* A category that holds the current page */
+.menu__link--sublist.menu__link--active:not([aria-current='page']) {
+  color: var(--care-foreground);
+  font-weight: 500;
+}
+
+/* The current page: Care's active sidebar item */
+.menu__link[aria-current='page'],
+.menu__link[aria-current='page']:hover {
+  background-color: var(--care-background);
+  color: var(--care-primary);
+  font-weight: 500;
+  box-shadow:
+    var(--care-shadow-sm),
+    0 0 0 1px var(--care-active-ring);
+}
+
+.menu__link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0.25rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  border-radius: 999px 0 0 999px;
+  background-color: var(--care-primary-600);
+}
+
+/* Sub-menus hang off a guide line (Care's SidebarMenuSub). */
+.menu__list .menu__list {
+  margin: 0.125rem 0 0.25rem 0.875rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--care-sidebar-border);
+}
+
+/* Top-level categories are group labels (Care's SidebarGroupLabel). */
+.theme-doc-sidebar-item-category-level-1:not(:first-child) {
+  margin-top: 1rem;
+}
+
+.theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--care-sidebar-foreground) 60%, transparent);
+}
+
+.theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link:hover {
+  color: var(--care-sidebar-foreground);
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Collapsible rows */
+.menu__list-item-collapsible {
+  border-radius: var(--care-radius-md);
+}
+
+.menu__list-item-collapsible:hover {
+  background-color: var(--care-sidebar-accent);
+}
+
+.menu__list-item-collapsible:hover .menu__link:hover {
+  background-color: transparent;
+}
+
+/*
+ * A category page that is the current page. Infima forces
+ * `background: none !important` on links inside a collapsible row, from a
+ * cascade layer that unlayered CSS cannot beat, so the row is raised instead.
+ */
+.menu__list-item-collapsible--active,
+.menu__list-item-collapsible--active:hover {
+  position: relative;
+  background-color: var(--care-background);
+  box-shadow:
+    var(--care-shadow-sm),
+    0 0 0 1px var(--care-active-ring);
+}
+
+.menu__list-item-collapsible--active .menu__link[aria-current='page'] {
+  box-shadow: none;
+}
+
+.menu__list-item-collapsible--active .menu__link[aria-current='page']::after {
+  content: none;
+}
+
+.menu__list-item-collapsible--active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0.25rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  border-radius: 999px 0 0 999px;
+  background-color: var(--care-primary-600);
+}
+
+.menu__caret {
+  border-radius: var(--care-radius-md);
+  padding: 0 0.5rem;
+}
+
+.menu__caret:hover {
+  background-color: var(--care-sidebar-accent);
+}
+
+/* Lucide chevrons in place of Infima's caret image */
+.menu__link--sublist-caret::after,
+.menu__caret::before {
+  width: 1rem;
+  min-width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  -webkit-mask: var(--care-icon-chevron-down) center / contain no-repeat;
+  mask: var(--care-icon-chevron-down) center / contain no-repeat;
+  filter: none;
+  opacity: 0.5;
+  transform: rotate(0deg);
+  transition: transform 200ms var(--care-ease-out);
+}
+
+.menu__list-item--collapsed .menu__link--sublist::after,
+.menu__list-item--collapsed .menu__caret::before {
+  transform: rotate(-90deg);
+}
+
+[dir='rtl'] .menu__list-item--collapsed .menu__link--sublist::after,
+[dir='rtl'] .menu__list-item--collapsed .menu__caret::before {
+  transform: rotate(90deg);
+}

@@ -6,6 +6,18 @@
 
 import {themes as prismThemes} from 'prism-react-renderer';
 
+/**
+ * Prism themes with the code block background taken from the Care tokens
+ * (see --care-code-background in src/css/care-tokens.css), so code blocks
+ * sit on Care's neutral surfaces in both colour modes.
+ * @param {import('prism-react-renderer').PrismTheme} theme
+ * @returns {import('prism-react-renderer').PrismTheme}
+ */
+const withCareCodeBackground = (theme) => ({
+  ...theme,
+  plain: {...theme.plain, backgroundColor: 'var(--care-code-background)'},
+});
+
 const EDIT_URL = 'https://github.com/ohcnetwork/docs/tree/main/';
 
 const CURRENT_LOCALE = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en';
@@ -242,10 +254,11 @@ const config = {
         indexName: 'Documentation Website',
       },
       navbar: {
-        title: 'Care',
+        title: 'Docs',
         logo: {
           alt: 'Care Documentation Logo',
-          src: 'img/care_gradient.png',
+          src: 'img/care_logo_on_light.svg',
+          srcDark: 'img/care_logo_on_dark.svg',
         },
         items: [
           {
@@ -291,8 +304,8 @@ const config = {
         copyright: `Copyright © ${new Date().getFullYear()} Open Healthcare Network Foundation. Built with Docusaurus.`,
       },
       prism: {
-        theme: prismThemes.oneLight,
-        darkTheme: prismThemes.dracula,
+        theme: withCareCodeBackground(prismThemes.oneLight),
+        darkTheme: withCareCodeBackground(prismThemes.oneDark),
       },
     }),
 };
