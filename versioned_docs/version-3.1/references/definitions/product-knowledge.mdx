@@ -42,6 +42,8 @@ The Django model is only the storage layer: `code`, `names`, `storage_guidelines
 | `status` | `CharField(255)` | Spec-constrained to `ProductKnowledgeStatusOptions` (required) |
 | `product_type` | `CharField(255)` | Spec-constrained to `ProductTypeOptions` (required) |
 | `category` | `FK → emr.ResourceCategory` | `PROTECT`, nullable. Classifies the record into a [resource category](../platform/resource-category.mdx). Written as a category slug string; read returns the serialized category |
+| `tags` | `ArrayField[int]`, default `[]` | Tag IDs applied to the record. Rendered on read by `SingleFacilityTagManager`; set through the tag actions, not the create or update body |
+| `tags_data` | `JSONField`, default `{}` | Platform-maintained payload behind the applied tags. In no spec |
 
 ### Naming
 
@@ -224,7 +226,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`).
 | `BaseProductKnowledgeSpec` | shared base | `__exclude__ = ["facility"]`. Fields: `id`, `alternate_identifier`, `status`, `product_type`, `code`, `base_unit` (required, UCUM-bound), `name`, `names`, `storage_guidelines`, `definitional` |
 | `ProductKnowledgeUpdateSpec` | write · update | Adds `category: str \| None` (resource category slug) and `slug_value: SlugType` (required). On deserialize, resolves `category` with `ResourceCategory.objects.get(slug=...)` and sets `obj.slug = slug_value` |
 | `ProductKnowledgeWriteSpec` | write · create | Extends the update spec; adds `facility: UUID4 \| None`. On deserialize, runs the update-spec logic, then resolves `facility` by external id |
-| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), and `slug` |
+| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), `slug`, and `tags` rendered by `SingleFacilityTagManager` |
 
 ### Validation & bound value sets
 
@@ -273,6 +275,8 @@ The API is registered at `/api/v1/product_knowledge/`, not nested under a facili
 | `GET /api/v1/product_knowledge/favorite_lists/` | favorites | The caller's favorite list names |
 | `POST /api/v1/product_knowledge/<slug>/add_favorite/` | favorites | Body: optional `favorite_list` |
 | `POST /api/v1/product_knowledge/<slug>/remove_favorite/` | favorites | Body: optional `favorite_list` |
+| `POST /api/v1/product_knowledge/<slug>/set_tags/` | tags | Applies tags. The viewset uses `EMRTagMixin` with the `product_knowledge` tag resource type |
+| `POST /api/v1/product_knowledge/<slug>/remove_tags/` | tags | Removes tags |
 
 There is no delete endpoint. The UI's "Delete" action sends a `PUT` that sets `status` to `retired`.
 
@@ -286,6 +290,7 @@ There is no delete endpoint. The UI's "Delete" action sends a `PUT` that sets `s
 | `status`, `product_type`, `alternate_identifier` | Exact match, case-insensitive |
 | `name`, `alternate_names` | Trigram similarity above 0.1 on `name` or `names_cache`, ordered by similarity |
 | `facility_is_null` | Null filter on `facility` |
+| `tags` | Single-facility tag filter. Narrows the list to records carrying the given tags. See [Tag config](../platform/tag-config.mdx) |
 | `ordering` | `created_date` or `modified_date` |
 
 ### Scoping and authorization

@@ -38,7 +38,7 @@ All four extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care 
 | `queue` | `FK → TokenQueue` (CASCADE) | yes (server) | Taken from the URL queue, not the body |
 | `category` | `FK → TokenCategory` (CASCADE) | yes | Resolved from the `category` UUID on create. Must be in the same facility as the queue |
 | `sub_queue` | `FK → TokenSubQueue` (CASCADE) | optional | Nullable. Must match the queue's facility **and** resource |
-| `number` | `IntegerField` | yes (server) | Auto-assigned: `count(tokens in queue with same category) + 1` |
+| `number` | `IntegerField` | yes (server) | Auto-assigned by `Token.get_next_number(queue, category)`: one more than the highest number ever used for that queue and category. Numbers of deleted tokens are not given out again |
 | `status` | `CharField(255)` | yes (server) | `TokenStatusOptions` enum (below). Starts at `CREATED` |
 | `is_next` | `BooleanField` (default `False`) | server | Queue-progression flag; clients never write it |
 | `note` | `TextField` | optional | Nullable free-text note |
@@ -98,6 +98,8 @@ The spec binds `status` to `TokenSubQueueStatusOptions`:
 
 `current_token` is whichever token is being served at that point. The progression actions (`set_next`, `set_next_token_to_subqueue`) keep it current server-side.
 
+A sub-queue cannot be deleted while tokens reference it. `validate_destroy` rejects the delete with "Cannot delete a token sub-queue referenced by tokens" when any token — including a soft-deleted one — points at the sub-queue, or when `current_token` is set.
+
 ### `TokenCategory`
 
 A reusable category scoped to a facility and resource type — "General", "Priority", and so on.
@@ -146,7 +148,7 @@ What happens on write, from `perform_extra_deserialization` and the viewset:
 
 - `TokenGenerateSpec.perform_extra_deserialization` resolves the `patient`, `category`, and `sub_queue` UUIDs to model instances, returning 404 if any is missing.
 - `TokenUpdateSpec.perform_extra_deserialization` resolves the `sub_queue` UUID, or sets `sub_queue = None` when it's omitted — so an update can clear it.
-- On create (`perform_create`), `queue` and `facility` come from the URL queue, category-vs-queue and sub-queue-vs-queue facility/resource matching is enforced, `number` is computed under a per-queue lock, and `status` is forced to `CREATED`.
+- On create (`perform_create`), `queue` and `facility` come from the URL queue, category-vs-queue and sub-queue-vs-queue facility/resource matching is enforced, `number` is computed under a per-queue lock from `Token.get_next_number`, and `status` is forced to `CREATED`.
 - On update, changing the sub-queue clears the old sub-queue's `current_token` if it pointed at this token. A sub-queue that already has a current token can't be reassigned.
 - On delete (`perform_destroy`), the token is soft-deleted: `status = ENTERED_IN_ERROR`, `deleted = True`.
 - `TokenRetrieveSpec` embeds the booking (via `TokenBookingMinimumReadSpec`), the booking's `associated_encounter` ([Encounter](../clinical/encounter.mdx)) when present, and the resolved `resource` (practitioner `UserSpec` / `HealthcareServiceReadSpec` / `FacilityLocationListSpec`) keyed by `resource_type`.
@@ -186,7 +188,7 @@ What happens on write, from `perform_extra_deserialization` and the viewset:
 
 ## Methods & save behaviour
 
-- **Number assignment** — `Token.number` is `count(tokens with same queue + category) + 1`, computed inside a `Lock("booking:token:{queue.id}")` and an atomic transaction so two tokens can't claim the same number.
+- **Number assignment** — `Token.get_next_number(queue, category)` returns `Max(number) + 1` over every token of that queue and category, including soft-deleted ones, so a number is never given out twice. It runs inside a `Lock("booking:token:{queue.id}")` and an atomic transaction, so two tokens cannot claim the same number.
 - **Status lifecycle** — create forces `CREATED`; `set_next` and `set_next_token_to_subqueue` set `IN_PROGRESS`; delete sets `ENTERED_IN_ERROR`. Status is a single field, with no separate history table.
 - **Queue progression** — custom actions maintain `current_token` (on `TokenSubQueue`) and `is_next`; clients never write them directly:
   - `Token` action `set_next` (`POST .../{id}/set_next`, body `{ sub_queue }`) points the sub-queue's `current_token` at this token and marks it `IN_PROGRESS`.

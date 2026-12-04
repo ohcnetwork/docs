@@ -197,6 +197,13 @@ On update, `cached_parent_json` is cleared so it rebuilds lazily. After every `s
 - `get_parent_json()` — returns the cached parent chain, refreshing `cached_parent_json` (via `FacilityLocationListSpec.serialize(parent)`) once it expires (`cache_expiry_days = 15`).
 - `cascade_changes()` / `handle_cascade(base_location)` — a Celery task that walks every descendant and re-saves it to invalidate each node's `cached_parent_json`. It fires when a location's organizations change, so propagation is eventually consistent, not immediate.
 
+### Delete guards
+
+`validate_destroy()` refuses the delete in two cases:
+
+- The location has children (`"Location has active children"`).
+- The location has patients assigned to it (`"Location has patients assigned to it"`). The check looks for a `FacilityLocationEncounter` on the location whose status is `planned`, `active`, or `reserved`. A `completed` association does not block the delete.
+
 ### `validate_uniqueness()`
 
 Classmethod that enforces `name` uniqueness among siblings at the same `level_cache` within the same `root_location` — or among root-level locations when there's no root. For a new instance with a `parent`, `level_cache` and `root_location` are computed from that parent before the check runs.
