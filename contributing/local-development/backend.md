@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Backend setup
+description: "This page walks you through running the Care backend (ohcnetwork/care) on your machine."
 ---
 
 # Backend setup

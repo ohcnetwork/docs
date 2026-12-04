@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: AWS ECS
+description: "This guide walks through deploying Care on AWS using Elastic Container Service (ECS) with the Fargate serverless launch type."
 ---
 
 # Deploying Care on AWS ECS

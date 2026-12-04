@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Data security
+description: "Care holds sensitive patient health data, so a production deployment should be hardened at every layer — the edge, the network, transport, data at rest, and the operational paths your team uses to manage it."
 ---
 
 # Data security

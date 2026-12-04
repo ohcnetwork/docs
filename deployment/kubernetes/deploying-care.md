@@ -1,6 +1,7 @@
 ---
 sidebar_position: 5
 title: Deploying Care
+description: "With a Kubernetes cluster provisioned, Care and its supporting services are rolled out module by module from the deployment-k8 repository."
 ---
 
 # Deploying Care onto the cluster

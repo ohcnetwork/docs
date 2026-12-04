@@ -2,6 +2,7 @@
 sidebar_position: 1
 slug: /
 title: Deploying Care
+description: "Care is self-hostable. You can run your own instance end to end, from the database and object store to the backend workers and the web frontend."
 ---
 
 # Deploying Care

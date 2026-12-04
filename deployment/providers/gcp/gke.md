@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: GKE
+description: "This guide provides a step-by-step process for deploying the Care application on Google Cloud Platform (GCP) using Google Kubernetes Engine (GKE)."
 ---
 
 # Deploying Care on GKE

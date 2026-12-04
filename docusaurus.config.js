@@ -5,6 +5,10 @@
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import rehypeCleanForLlms, {
+  remarkFixMarkdownLinks,
+} from './plugins/llms-txt/clean-markdown.js';
+import {buildRouteRules, SECTION_ORDER} from './plugins/llms-txt/route-rules.js';
 
 /**
  * Prism themes with the code block background taken from the Care tokens
@@ -174,18 +178,39 @@ const config = {
           },
         ])
     ),
-    // Generates /llms.txt (+ per-page .md files) so AI agents can read the
-    // Care docs without scraping HTML. See https://llmstxt.org
+    // Generates /llms.txt, /llms-full.txt and a Markdown copy of every page
+    // (the page's URL + ".md") so AI agents can read the Care docs without
+    // scraping HTML. See https://llmstxt.org
     // Only for the default (en) locale — the plugin has no per-locale cache.
+    // Each link's description is the page's `description:` front matter;
+    // CI fails if a page has none (scripts/add_descriptions.py --check).
     IS_DEFAULT_LOCALE &&
       /** @type {import('@docusaurus/types').PluginConfig} */ ([
         '@signalwire/docusaurus-plugin-llms-txt',
         /** @type {import('@signalwire/docusaurus-plugin-llms-txt').PluginOptions} */
         ({
         siteTitle: 'Care',
-        siteDescription:
-          'Care is an open-source Electronic Medical Record (EMR) platform for managing patients, health workers, and hospitals. It is built and maintained in the open, and contributions of every kind are welcome — code, documentation, bug reports, and translations.',
-        depth: 3,
+        // The first paragraph becomes the llms.txt summary (a blockquote).
+        // The rest is printed after it as plain Markdown: the place llms.txt
+        // keeps for notes on how to use the files.
+        siteDescription: [
+          'Care is an open-source Electronic Medical Record (EMR) platform for managing patients, health workers, and hospitals. This is the documentation for Care 3.1, the current release.',
+          [
+            'How to use these docs:',
+            '',
+            '- Every page is also available as Markdown: add `.md` to its URL, for example https://docs.ohc.network/concepts/clinical/patient.md. The links below already point to the Markdown.',
+            '- https://docs.ohc.network/llms-full.txt has every page in one file. It is several megabytes, so fetch single pages when you can.',
+            '- Concepts answer "What is…?": what each Care resource is, in plain language, and who can access it.',
+            '- Flows answer "How do I…?": step-by-step tasks in the Care web app, with the permissions each task needs.',
+            '- References answer "How is it built?": the Django models, API resource specs, enums and validation behind each module.',
+            '- Apps are optional add-ons that a deployment can install. Playbooks combine flows for one kind of deployment. Deployment covers self-hosting Care, and Contributing covers developing it.',
+            '- Care 3.0 is no longer maintained. Its pages are under https://docs.ohc.network/3.0/ and are not listed here. Some pages are translated into Malayalam, under https://docs.ohc.network/ml/.',
+            '- Where these pages and the code disagree, the code is right. The repositories are listed under Optional.',
+          ].join('\n'),
+        ].join('\n\n'),
+        // Sections, their names and their order come from the sidebar's
+        // folders; see plugins/llms-txt/route-rules.js.
+        depth: 1,
         enableDescriptions: true,
         onRouteError: 'warn',
         content: {
@@ -197,17 +222,17 @@ const config = {
           // Only index the latest released version; older versions stay out of
           // llms.txt so agents don't quote outdated behaviour.
           includeVersionedDocs: false,
-          excludeRoutes: ['/search/**', '/ml/**', '/**/tags/**'],
+          // Generated category pages only repeat the links that llms.txt
+          // already lists under each section heading.
+          includeGeneratedIndex: false,
+          excludeRoutes: ['/search/**', '/ml/**', '/**/tags/**', '/**/category/**'],
+          routeRules: buildRouteRules(),
+          beforeDefaultRehypePlugins: [rehypeCleanForLlms],
+          remarkPlugins: [remarkFixMarkdownLinks],
+          // Unaligned tables: column padding was 15% of llms-full.txt.
+          remarkGfm: {tablePipeAlign: false},
         },
-        includeOrder: [
-          '/concepts/**',
-          '/flows/**',
-          '/references/**',
-          '/deployments/**',
-          '/deployment/**',
-          '/contributing/**',
-          '/blog/**',
-        ],
+        includeOrder: SECTION_ORDER,
         optionalLinks: [
           {
             title: 'Care (backend) repository',
@@ -223,6 +248,12 @@ const config = {
             title: 'Documentation repository',
             url: 'https://github.com/ohcnetwork/docs',
             description: 'Source of this documentation site.',
+          },
+          {
+            title: 'Context7',
+            url: 'https://context7.com/ohcnetwork/docs',
+            description:
+              'These docs, indexed for coding agents through the Context7 MCP server.',
           },
         ],
         }),

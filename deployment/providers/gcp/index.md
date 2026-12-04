@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Google Cloud
+description: "Google Cloud Platform offers two distinct paths for deploying Care, depending on what you need to run."
 ---
 
 # Deploying Care on Google Cloud

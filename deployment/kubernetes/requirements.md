@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Requirements
+description: "This page lists what an operator needs in place before deploying Care."
 ---
 
 # Requirements

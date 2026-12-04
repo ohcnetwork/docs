@@ -1,6 +1,7 @@
 ---
 sidebar_position: 4
 title: Contribution workflow
+description: "This page walks through the end-to-end path a change takes — from finding an issue to getting your pull request merged."
 ---
 
 # Contribution workflow

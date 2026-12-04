@@ -1,6 +1,7 @@
 ---
 sidebar_position: 6
 title: Operations
+description: "Once Care is running on the cluster, day-2 operations cover keeping it observable and recoverable: monitoring, log aggregation, and backups for every stateful component."
 ---
 
 # Day-2 operations

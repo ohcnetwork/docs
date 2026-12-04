@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Define extension fields
+description: "Extension fields are extra fields that a deployment adds to some Care records, such as patients, accounts and supply deliveries."
 ---
 
 # Define extension fields

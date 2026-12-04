@@ -57,7 +57,8 @@ Use the same `<domain>` folders as concepts and references.
 
 Take the structure from `assets/flow-template.md`. In order:
 
-- Frontmatter: `sidebar_position: <n>`, then a plain H1 that names the task as in
+- Frontmatter: `sidebar_position: <n>` and `description:`. `description:` is required: one sentence of plain text, no Markdown or links, ideally under 160 characters. It is the page's summary in search results and in `/llms.txt`, which is how AI agents choose what to read; CI fails without it. For a flow, start it with "How to": "How to change the performer, unit price, quantity, discounts or note of a Billable charge item from the account."
+- Then a plain H1 that names the task as in
   Naming above: `# Close an encounter`, never `# How to …`.
 - `## Overview` — one or two sentences saying what the flow does, linking the concept.
 - `## Pre-requisites` — what must be true before the user starts, in the user's terms.

@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Install apps
+description: "How operators enable an app's frontend, install its backend, match app builds to Care 3.1, and set up ABDM, Filly and AI Vision."
 ---
 
 # Install apps (Care 3.1)
