@@ -41,7 +41,7 @@ All extend [`EMRBaseModel`](../foundation/base-model.mdx), which supplies `exter
 | Field | Type | Req | Notes |
 | --- | --- | --- | --- |
 | `version` | `CharField(255)` | yes | Version label. The write spec freezes it to `"1.0"` |
-| `slug` | `CharField(255)` | yes | `unique`; defaults to a generated `uuid4`. The write spec validates `SlugType`: 5–50 chars, URL-safe, and may not shadow an internal questionnaire type |
+| `slug` | `CharField(255)` | yes | `unique`; defaults to a generated `uuid4`. The write spec validates `SlugType`: 5–50 chars, URL-safe, and may not shadow an internal questionnaire type. The viewset also checks the slug is free within the auth context — see [Slug uniqueness](#slug-uniqueness) |
 | `title` | `CharField(255)` | yes | Display title. The write spec strips it and rejects blank/whitespace |
 | `description` | `TextField` | no | Defaults to `""` |
 | `subject_type` | `CharField(255)` | yes | `SubjectType` enum — see [values](#subjecttype-values) |
@@ -370,6 +370,15 @@ Joins stored `responses` against the live questionnaire definition. For each ans
 Saving any organization link triggers a second write to the `Questionnaire` row.
 
 ## API integration notes
+
+### Slug uniqueness
+
+On create and on update, the questionnaire viewset checks the slug before it saves, so a duplicate returns a `400` validation error ("Questionnaire with this slug already exists.") instead of a database integrity error. The check:
+
+- Compares slugs case-insensitively, and looks only at current revisions (rows with no `latest_revision`).
+- Is scoped by `auth_context`: a `facility` questionnaire is compared within its facility, a `facility_organization` one within its facility organization, and a `user` one within its facility and creator.
+- Excludes the record being updated.
+
 
 - Questionnaires expose CRUD plus a submit endpoint (`/questionnaire/<slug>/submit/`). Create uses `QuestionnaireSpec` (requires ≥1 `organizations`); update uses `QuestionnaireUpdateSpec`; reads use `QuestionnaireReadSpec`.
 - `questions` and `styling_metadata` are open `JSONField`s at the DB layer, but the API validates `questions` against the recursive [`Question`](#question-nested-shape) spec — unique `link_id`/`id`, the choice/quantity/group constraints, and value-set existence. `styling_metadata` is never validated.

@@ -35,6 +35,20 @@ All four extend [`EMRBaseModel`](../foundation/base-model.mdx), which supplies `
 | `revisit_allowed_days` | `IntegerField` | no | Nullable. Window within which a follow-up uses the revisit charge. Settable only via the `set_charge_item_definition` action |
 | `is_public` | `BooleanField` | yes | Exposes the schedule for public booking. Model default `False` |
 
+### Encounter defaults, scope & extensions
+
+These fields are the schedule's metadata. They are carried into the encounter a booking creates, and they are returned with a booking so the front end can prepare the consultation.
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `encounter_type` | `CharField(100)`, nullable | no | Encounter class to use for consultations started from this schedule. One of `ClassChoices`; see [Encounter](../clinical/encounter.mdx) |
+| `questionnaire_id` | `TextField`, nullable | no | Questionnaire to open for consultations started from this schedule. A questionnaire `external_id` or slug, stored as free text and not resolved server-side |
+| `organizations` | `ArrayField[int]` | no | Facility-organization IDs the schedule belongs to. Write them as `external_id`s; every one must belong to the schedule facility |
+| `care_team` | `JSONField` (list) | no | Default care team, stored as `{ "user_id": int, "role": Coding }` entries. Write them as `EncounterCareTeamMemberSpec` objects; every member must belong to the schedule facility |
+| `extensions` | `JSONField` | no | Default `{}`. Open extension bag for deployment-specific metadata. Validated by `ExtensionValidator` against `ExtensionResource.schedule` |
+
+`encounter_type`, `questionnaire_id`, `organizations`, and `care_team` use the `MISSING` sentinel on write, so a field you omit keeps its stored value. `organizations` and `care_team` come back only on retrieve, and in the schedule metadata rendered with a booking.
+
 ### Billing links
 
 Both charge links are set only through the `set_charge_item_definition` action (see [Resource specs](#resource-specs-api-schema)) — never the create/update body.
@@ -144,10 +158,12 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 
 | Spec | Role | Exposes / behaviour |
 | --- | --- | --- |
-| `ScheduleBaseSpec` | shared | `id`, `is_public`. `__exclude__ = ["resource", "facility"]` |
+| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type`, `questionnaire_id`. `__exclude__ = ["resource", "facility"]` |
+| `ScheduleWriteSpec` | shared · write | Adds `ExtensionValidator`, so write specs also accept `extensions`. Adds `organizations: list[UUID4]` and `care_team: list[EncounterCareTeamMemberSpec]`, both excluded from direct mapping and resolved in `perform_extra_deserialization`, which rejects organizations or care-team members outside the schedule facility. `encounter_type` and `questionnaire_id` default to the `MISSING` sentinel, so omitting them leaves the stored value alone |
 | `ScheduleCreateSpec` | write · create | `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`, `is_public`. Validates dates ≥ now, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` stashes `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset |
-| `ScheduleUpdateSpec` | write · update | `name`, `valid_from`, `valid_to`, `is_public`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ |
-| `ScheduleReadSpec` | read · list + detail | All of the above plus `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by` |
+| `ScheduleUpdateSpec` | write · update | `name`, `valid_from`, `valid_to`, `is_public`. Both dates must include or omit timezone information together, and `valid_from ≤ valid_to`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ |
+| `ScheduleReadSpec` | read · list | All of the above plus `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`, and `extensions` rendered through `ExtensionListRenderer` |
+| `ScheduleRetrieveSpec` | read · detail | Extends the read spec with `organizations` (`FacilityOrganizationReadSpec[]`) and `care_team`, and renders `extensions` through `ExtensionRetrieveRenderer` |
 | `AvailabilityBaseSpec` | shared | `id`. `__exclude__ = ["schedule"]` |
 | `AvailabilityForScheduleSpec` | write/read (nested in schedule) | `name`, `slot_type`, `slot_size_in_minutes`, `tokens_per_slot`, `create_tokens`, `reason`, `availability: list[AvailabilityDateTimeSpec]`. Carries the availability + slot-type validators |
 | `AvailabilityCreateSpec` | write · create (standalone) | Adds `schedule: UUID4`; on create, re-checks overlap against all existing availabilities of that schedule |
@@ -169,6 +185,8 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 ## Integration notes
 
 - Slots are computed from `Availability` at read time, not stored as rows on the schedule.
+- `encounter_type` and `questionnaire_id` are defaults for the consultation, not constraints. The schedule metadata (`organizations`, `care_team`, `encounter_type`, `questionnaire_id`) is also returned with a booking, so the front end can start the encounter with the right class and form.
+- `extensions` holds custom key-value data without a schema migration, validated against the `schedule` extension resource type.
 - When reading a `SchedulableResource`, dispatch on `resource_type` to pick the populated relation (`user`, `location`, or `healthcare_service`) — only one is set, and you can't assume which.
 - A `ChargeItemDefinition` referenced by a schedule can't be deleted while the schedule exists (`PROTECT`).
 
