@@ -10,7 +10,6 @@ A schedule is a repeatable block of time during which a resource — a practitio
 **Source:**
 - Model: [`care/emr/models/scheduling/schedule.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/scheduling/schedule.py)
 - Resource specs: [`schedule/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/scheduling/schedule/spec.py), [`availability_exception/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/scheduling/availability_exception/spec.py), [`resource/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/scheduling/resource/spec.py)
-- Viewsets: [`scheduling/schedule.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/scheduling/schedule.py), [`scheduling/availability_exceptions.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/scheduling/availability_exceptions.py)
 
 The Django model (`care/emr/models/scheduling/schedule.py`) is storage only, down to the opaque `Availability.availability` `JSONField`. The contract lives in the Pydantic resource specs (`care/emr/resources/scheduling/...`): the enums, the real shape of that JSON field, the validation rules, and the separate read/write schemas. Everything below `## Models` describes the specs.
 
@@ -29,24 +28,15 @@ All four extend [`EMRBaseModel`](../foundation/base-model.mdx), which supplies `
 
 | Field | Type | Req. | Notes |
 | --- | --- | --- | --- |
-| `resource` | `FK → SchedulableResource` (CASCADE) | server | Resolved server-side from `resource_type` + `resource_id` (get-or-create). Not a spec field; the body cannot set it |
+| `resource` | `FK → SchedulableResource` (CASCADE) | server | Resolved server-side from `resource_type` + `resource_id` (get-or-create). Reject this in the body |
 | `name` | `CharField(255)` | yes | Display name (e.g. "Morning OPD") |
-| `valid_from` | `DateTimeField` | yes | Start of the effective window. On create, its local date must not be before today, and it must be ≤ `valid_to`. Update does not check either rule |
-| `valid_to` | `DateTimeField` | yes | End of the effective window. On create, its local date must not be before today |
+| `valid_from` | `DateTimeField` | yes | Start of the effective window. Must be ≥ now and ≤ `valid_to` |
+| `valid_to` | `DateTimeField` | yes | End of the effective window. Must be ≥ now |
 | `revisit_allowed_days` | `IntegerField` | no | Nullable. Window within which a follow-up uses the revisit charge. Settable only via the `set_charge_item_definition` action |
 | `is_public` | `BooleanField` | yes | Exposes the schedule for public booking. Model default `False` |
-
-### Encounter defaults
-
-The server stores and returns these fields and does not act on them. care_fe uses them to prefill the encounter form for a booking on this schedule.
-
-| Field | Type | Req. | Notes |
-| --- | --- | --- | --- |
-| `organizations` | `ArrayField[int]`, default `[]` | no | Integer IDs of `FacilityOrganization`s. Write as `organizations: list[UUID4]`; each must be an organization of the schedule's facility (`"Organizations must belong to the schedule facility"`). Read (detail only) as a `FacilityOrganizationReadSpec` list |
-| `care_team` | `JSONField`, default `[]` | no | Stored as `[{user_id: int, role: Coding}]`. Write as `list[EncounterCareTeamMemberSpec]` (`{user_id: UUID4, role}`, `role` bound to `system-practitioner-role-code`). Users must be unique, active, and members of an organization of the schedule's facility. Read (detail only) as `[{member: UserSpec, role}]` |
-| `encounter_type` | `CharField(100)`, nullable | no | One of the encounter [`ClassChoices`](../clinical/encounter.mdx) values: `imp`, `amb`, `obsenc`, `emer`, `vr`, `hh` |
-
-On create and update, the server writes `organizations` and `care_team` only when the request includes them. It writes `encounter_type` only when the request includes it; `null` clears it.
+| `encounter_type` | `CharField(100)` | no | Nullable. Class of encounter started from a booking. Bound to `ClassChoices` in the specs |
+| `questionnaire_id` | `TextField` | no | Nullable. Identifier (slug or UUID) of the questionnaire to show for a booking against this schedule. Free text — the server does not resolve it |
+| `extensions` | `JSONField`, default `{}` | no | Open extension bag for deployment-specific metadata. Validated by `ExtensionValidator` against `ExtensionResource.schedule` |
 
 ### Billing links
 
@@ -77,9 +67,9 @@ The type of an individual `Availability` block (`Availability.slot_type` on the 
 
 | Value | Meaning |
 | --- | --- |
-| `open` | Open block; `validate_for_slot_type` clears `slot_size_in_minutes` / `tokens_per_slot` to `null` |
-| `appointment` | Time-precise appointment block; requires both `slot_size_in_minutes` and `tokens_per_slot`. Only this type produces `TokenSlot`s and counts in `availability_stats` |
-| `closed` | Closed block; `validate_for_slot_type` clears `slot_size_in_minutes` / `tokens_per_slot` to `null` |
+| `open` | Open block; `slot_size_in_minutes` / `tokens_per_slot` are cleared to `null` on save |
+| `appointment` | Time-precise appointment block; requires both `slot_size_in_minutes` and `tokens_per_slot` |
+| `closed` | Closed block; `slot_size_in_minutes` / `tokens_per_slot` are cleared to `null` on save |
 
 ## Related models
 
@@ -114,9 +104,9 @@ Decides how a schedule's time divides into bookable slots. One schedule can carr
 | `schedule` | `FK Schedule` (CASCADE) | server | Excluded from the availability spec; set from the URL / parent schedule |
 | `name` | `CharField(255)` | yes | Block name |
 | `slot_type` | `CharField` | yes | One of [`SlotTypeOptions`](#slottypeoptions) |
-| `slot_size_in_minutes` | `IntegerField` (nullable) | conditional | `int \| None`, `ge=1`, no default, so the key is always required (it may be `null`). A value is required when `slot_type == appointment`; forced to `null` otherwise |
-| `tokens_per_slot` | `IntegerField` (nullable) | conditional | `int \| None`, `ge=1`, no default, so the key is always required (it may be `null`). Capacity per slot. A value is required when `slot_type == appointment`; forced to `null` otherwise |
-| `create_tokens` | `BooleanField` | no | Default `False`. Stored and returned; no backend code reads it |
+| `slot_size_in_minutes` | `IntegerField` (nullable) | conditional | `int \| None`, `ge=1`. Required when `slot_type == appointment`; forced to `null` otherwise |
+| `tokens_per_slot` | `IntegerField` (nullable) | conditional | `int \| None`, `ge=1`. Capacity per slot. Required when `slot_type == appointment`; forced to `null` otherwise |
+| `create_tokens` | `BooleanField` | no | Default `False`. When `True`, each booking gets a token (queue/token workflows) |
 | `reason` | `TextField` (nullable) | no | Spec default `""` |
 | `availability` | `JSONField`, default `dict` | yes | Despite the `dict` default, the spec models it as a `list[AvailabilityDateTimeSpec]` (weekly recurrence). See below |
 
@@ -126,7 +116,7 @@ Each entry is one weekly recurrence window. The field stores a list of these obj
 
 ```text
 AvailabilityDateTimeSpec {
-  day_of_week: int   # Monday=0 … Sunday=6 (Python date.weekday()); only le=6 is validated, no lower bound
+  day_of_week: int   # 0–6, validated le=6 (Monday=0 … Sunday=6, ISO-style)
   start_time: time   # HH:MM:SS
   end_time:   time   # HH:MM:SS
 }
@@ -134,7 +124,7 @@ AvailabilityDateTimeSpec {
 
 The list is validated by `AvailabilityForScheduleSpec.validate_availability` + `validate_for_slot_type`:
 - Every entry needs `start_time < end_time` (strict).
-- No two entries on the **same** `day_of_week` may overlap (`has_overlapping_availability`: ranges overlap when `a.start ≤ b.end and b.start ≤ a.end`, so windows that only touch also count as overlapping). `ScheduleCreateSpec` checks overlap across all availabilities in the request; `AvailabilityCreateSpec` checks it against every existing availability of the schedule.
+- No two entries on the **same** `day_of_week` may overlap (`has_overlapping_availability`: ranges overlap when `a.start ≤ b.end and b.start ≤ a.end`). On create, overlap is checked across all availabilities of the same schedule.
 - For `slot_type == appointment`: `slot_size_in_minutes` and `tokens_per_slot` are mandatory, each window's duration must be an exact multiple of `slot_size_in_minutes`, and the resulting slot count must not exceed `settings.MAX_SLOTS_PER_AVAILABILITY` (default `30`).
 
 ### `AvailabilityException`
@@ -144,7 +134,7 @@ Blocks a resource for a date/time range regardless of its schedules — leave, h
 | Field | Type | Req. | Spec detail |
 | --- | --- | --- | --- |
 | `resource` | `FK SchedulableResource` (CASCADE) | server | Resolved from `resource_type` + `resource_id` (get-or-create); excluded from the spec body |
-| `name` | `CharField(255)` | — | Not in any spec, so the API cannot write or read it. Rows created through the API store the Django default `""` |
+| `name` | `CharField(255)` | yes | Exception name |
 | `reason` | `TextField` (nullable) | no | `str \| None` |
 | `valid_from` | `DateField` | yes | `date`. Must be ≥ today and ≤ `valid_to` |
 | `valid_to` | `DateField` | yes | `date`. Must be ≥ today |
@@ -157,38 +147,38 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 
 | Spec | Role | Exposes / behaviour |
 | --- | --- | --- |
-| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type: ClassChoices \| None = None`. `__exclude__ = ["resource", "facility"]` |
-| `ScheduleWriteSpec` | write · shared | Base + `organizations: list[UUID4] = []`, `care_team: list[EncounterCareTeamMemberSpec] = []`, `encounter_type: ClassChoices \| None \| MISSING = MISSING`. Adds `organizations` and `care_team` to `__exclude__` and resolves them in `perform_extra_deserialization` (see [Encounter defaults](#encounter-defaults)) |
-| `ScheduleCreateSpec` | write · create | `ScheduleWriteSpec` + `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`. Validates that neither date's local date is before today, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` sets `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset, then runs the `ScheduleWriteSpec` step |
-| `ScheduleUpdateSpec` | write · update | `ScheduleWriteSpec` + `name`, `valid_from`, `valid_to`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ — then runs the `ScheduleWriteSpec` step |
-| `ScheduleReadSpec` | read · list | Base fields plus `name`, `valid_from`, `valid_to`, `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`. Also the response of `set_charge_item_definition`. `resource_type` is declared, but `perform_extra_serialization` does not set it and `Schedule` has no field with that name |
-| `ScheduleRetrieveSpec` | read · detail | `ScheduleReadSpec` + `organizations: list[dict]`, `care_team: list[dict]`, filled (with `encounter_type`) by `serialize_schedule_metadata()`. The viewset's `pydantic_retrieve_model` |
+| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type`, `questionnaire_id`. `__exclude__ = ["resource", "facility"]`; `___extension_resource_type__ = ExtensionResource.schedule` |
+| `ScheduleWriteSpec` | shared write | Adds `organizations: list[UUID4]`, `care_team: list[EncounterCareTeamMemberSpec]`, and `extensions` (through `ExtensionValidator`). `encounter_type` and `questionnaire_id` default to `MISSING`, so a field left out of the body keeps its stored value. Checks that every organization and care-team member belongs to the schedule facility |
+| `ScheduleCreateSpec` | write · create | Extends `ScheduleWriteSpec` with `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`. Validates dates ≥ now, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` stashes `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset |
+| `ScheduleUpdateSpec` | write · update | Extends `ScheduleWriteSpec` with `name`, `valid_from`, `valid_to`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ |
+| `ScheduleReadSpec` | read · list | All of the above plus `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`, and `extensions` rendered through `ExtensionListRenderer` |
+| `ScheduleRetrieveSpec` | read · detail | Extends the read spec with `organizations` and `care_team` (both serialized), and renders `extensions` through `ExtensionRetrieveRenderer` |
 | `AvailabilityBaseSpec` | shared | `id`. `__exclude__ = ["schedule"]` |
 | `AvailabilityForScheduleSpec` | write/read (nested in schedule) | `name`, `slot_type`, `slot_size_in_minutes`, `tokens_per_slot`, `create_tokens`, `reason`, `availability: list[AvailabilityDateTimeSpec]`. Carries the availability + slot-type validators |
 | `AvailabilityCreateSpec` | write · create (standalone) | Adds `schedule: UUID4`; on create, re-checks overlap against all existing availabilities of that schedule |
 | `AvailabilityDateTimeSpec` | nested | `day_of_week` (le=6), `start_time`, `end_time` — the shape of the `availability` JSON field |
 | `AvailabilityExceptionBaseSpec` | shared | `id`, `reason`, `valid_from`, `valid_to`, `start_time`, `end_time`. `__exclude__ = ["resource", "facility"]` |
-| `AvailabilityExceptionWriteSpec` | write · create/upsert | Adds `facility: UUID4 \| None = None`, `resource_type`, `resource_id`. Validates dates ≥ today and `valid_from ≤ valid_to`; stashes `_resource_type`/`_resource_id`. No check that `start_time < end_time` |
+| `AvailabilityExceptionWriteSpec` | write · create/upsert | Adds `facility`, `resource_type`, `resource_id`. Validates dates ≥ today and `valid_from ≤ valid_to`; stashes `_resource_type`/`_resource_id` |
 | `AvailabilityExceptionReadSpec` | read · list + detail | Base fields; `perform_extra_serialization` maps `id` → `external_id` |
-| `ChargeItemDefinitionSetSpec` | write (action body) | `charge_item_definition: str \| None`, `re_visit_allowed_days: int`, `re_visit_charge_item_definition: str \| None` (all three keys required) — body for `POST .../set_charge_item_definition` (charge fields resolved by `slug` within the facility; `null` clears a link). Requires `can_set_charge_item_definition_in_facility` |
+| `ChargeItemDefinitionSetSpec` | write (action body) | `charge_item_definition: str \| None`, `re_visit_allowed_days: int`, `re_visit_charge_item_definition: str \| None` — body for `POST .../set_charge_item_definition` (charge fields resolved by `slug` within the facility) |
 
 ### Server-maintained behaviour (viewset hooks)
 
-- **Routes.** All are nested under `facility/{facility_external_id}/`: `schedule/` (`ScheduleViewSet`, full CRUD plus `set_charge_item_definition` and `upsert`), `schedule/{schedule_id}/availability/`, and `schedule_exceptions/` (`AvailabilityExceptionsViewSet`).
 - **Resource resolution.** On schedule or exception create, `get_or_create_resource(resource_type, resource_id, facility)` checks the target is in the facility (a practitioner must be a `FacilityOrganizationUser`; a location or healthcare service must belong to the facility), then gets-or-creates the `SchedulableResource`. `facility` is injected from the URL via `clean_create_data`.
 - **Nested availability create.** `ScheduleViewSet.perform_create` (atomic) sets `resource`, saves the schedule, then de-serializes and saves each `availability` linked to it.
-- **Standalone availability.** `AvailabilityViewSet` (`schedule/{schedule_id}/availability/`) has only create and delete. Both require `can_write_schedule` on the schedule's resource. The schedule comes from the URL.
-- **Authorization.** Schedule and exception writes require `can_write_schedule` on the `SchedulableResource`; reads require `can_list_schedule`. `authorize_create` calls `get_or_create_resource` before the permission check, so the `SchedulableResource` row exists even when the check fails.
 - **Charge items.** `revisit_allowed_days`, `charge_item_definition`, and `revisit_charge_item_definition` move only through the `set_charge_item_definition` detail action, never the create/update body.
 - **Locking + slot guards.** Update and destroy take a `Lock("booking:resource:<id>")`. Deleting a schedule or availability is rejected when future allocated `TokenSlot`s exist; otherwise availabilities and slots are soft-deleted (`deleted=True`).
-- **Exception slot clearing.** Creating an `AvailabilityException` soft-deletes the resource's `TokenSlot`s whose start date is within `valid_from`–`valid_to` and whose start time is within `start_time`–`end_time` (inclusive). It rejects the request if any of those slots are already allocated ("There are bookings during this exception"). The viewset has no update endpoint.
-- **List requires resource.** The `Schedule` and `AvailabilityException` list endpoints require `resource_type` and `resource_id` query params and scope results to that `SchedulableResource`. They return an empty list when no `SchedulableResource` exists yet for that target. Both also filter by `user` (practitioner `external_id`) and by a `valid_from` / `valid_to` window overlap.
+- **Exception slot clearing.** Creating an `AvailabilityException` soft-deletes overlapping `TokenSlot`s, but rejects the request if any are already allocated ("There are bookings during this exception").
+- **List requires resource.** The `Schedule` and `AvailabilityException` list endpoints require `resource_type` and `resource_id` query params and scope results to that `SchedulableResource`.
+- **Extensions.** `extensions` is validated on write against the handlers registered for `ExtensionResource.schedule`, and rendered on read — the list form through `deserialize_extensions_list`, the detail form through `deserialize_extensions_retrieve`. An unregistered key is dropped.
+- **Booking metadata.** `serialize_schedule_metadata` carries `organizations`, `care_team`, `encounter_type`, and `questionnaire_id` onto the schedule block of a [booking](../scheduling/booking.mdx) read, so a client can open the right questionnaire at check-in without a second call.
 
 ## Integration notes
 
-- `TokenSlot` rows are not created with the schedule. `SlotViewSet.get_slots_for_day` creates them on demand for one day from the `appointment` availabilities, minus exception windows (see [Booking](../scheduling/booking.mdx)).
+- Slots are computed from `Availability` at read time, not stored as rows on the schedule.
 - When reading a `SchedulableResource`, dispatch on `resource_type` to pick the populated relation (`user`, `location`, or `healthcare_service`) — only one is set, and you can't assume which.
 - A `ChargeItemDefinition` referenced by a schedule can't be deleted while the schedule exists (`PROTECT`).
+- `encounter_type` and `questionnaire_id` are `MISSING`-defaulted on write. Omit the key to keep the stored value; send `null` to clear it.
 
 ## Related
 
