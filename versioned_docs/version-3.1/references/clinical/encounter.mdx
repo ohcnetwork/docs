@@ -1,128 +1,146 @@
 ---
 sidebar_position: 2
-description: "Technical reference for the Encounter module in Care EMR. For the product view, see the Encounter concept."
+description: "An Encounter records a single interaction between a patient and a facility — a visit, admission, or consultation — and maps to the FHIR Encounter resource."
 ---
 
 # Encounter
 
-Technical reference for the `Encounter` module in Care EMR. For the product view, see the [Encounter concept](../../concepts/clinical/encounter.mdx).
+An `Encounter` records a single interaction between a patient and a facility — a visit, admission, or consultation — and maps to the FHIR `Encounter` resource. You create one when a patient presents, drive it through its status lifecycle, and read it back to render the clinical timeline.
 
-An `Encounter` belongs to one patient and one facility. It carries a status, an encounter type, a priority, a period and hospitalization details. It links to departments, a current location, tags and a care team.
+The Django model is only the storage layer: several fields are opaque `JSONField`s whose real shape lives in the Pydantic resource specs, so the model alone won't tell you what a write must look like. The spec tables below carry that detail.
 
 **Source:**
-
 - Model: [`care/emr/models/encounter.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/encounter.py)
-- Specs: [`care/emr/resources/encounter/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/spec.py) · [`care_team.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/care_team.py) · [`constants.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/constants.py) · [`valueset.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/valueset.py) · [`enum_display_names.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/enum_display_names.py)
-- Viewset: [`care/emr/api/viewsets/encounter.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/encounter.py)
-- Authorization: [`care/security/authorization/encounter.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/authorization/encounter.py) · permissions: [`care/security/permissions/encounter.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/permissions/encounter.py)
-
-The Django model is only the storage layer. Several fields are `JSONField`s whose shape the Pydantic specs set, and the specs decide which fields the API reads and writes.
+- Specs: [`care/emr/resources/encounter/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/spec.py) · [`constants.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/constants.py) · [`valueset.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/valueset.py) · [`enum_display_names.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/encounter/enum_display_names.py)
 
 ## Models
 
 | Model | Purpose |
 | --- | --- |
-| `Encounter` | The encounter of one patient at one facility |
-| `EncounterOrganization` | Links an encounter to a department (`FacilityOrganization`). The links drive the encounter's department set |
+| `Encounter` | A single interaction between a patient and a facility (visit, admission, consultation) |
+| `EncounterOrganization` | Links an `Encounter` to a `FacilityOrganization` for access control |
 
-Both extend [`EMRBaseModel`](../foundation/base-model.mdx). It supplies `external_id`, `created_date`, `modified_date`, the soft-delete flag `deleted`, `created_by`, `updated_by`, `history` and `meta`.
+Both extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care EMR base that provides `external_id`, audit fields, and soft-delete semantics.
 
 ## `Encounter` fields
 
-In the tables below, the model type is the Django column, and the API column is what the specs read and write.
+### Classification & status
 
-### Status, type and priority
+| Field | Type | Notes |
+| --- | --- | --- |
+| `status` | `CharField(100)` | Nullable in DB; **required** in API. One of `StatusChoices` (see below) |
+| `status_history` | `JSONField` | Default `{}`. Server-maintained. Shape: `{ "history": [{ "status": str, "moved_at": str (ISO datetime) }] }` |
+| `encounter_class` | `CharField(100)` | Nullable in DB; **required** in API. One of `ClassChoices` (see below) |
+| `encounter_class_history` | `JSONField` | Default `{}`. Server-maintained. Shape: `{ "history": [{ "status": str, "moved_at": str (ISO datetime) }] }` |
+| `priority` | `CharField(100)` | Nullable in DB; **required** in API. One of `EncounterPriorityChoices` (see below) |
+| `external_identifier` | `CharField(100)` | Nullable. Identifier from an external/source system |
 
-| Field | Model type | API | Notes |
-| --- | --- | --- | --- |
-| `status` | `CharField(100)`, nullable | `StatusChoices`, required on create and update | See [Status values](#status-values-statuschoices) |
-| `status_history` | `JSONField`, default `{}` | Read only (list and retrieve) | Server-maintained. See [`status_history`](#status_history) |
-| `encounter_class` | `CharField(100)`, nullable | `ClassChoices`, required on create. Not in the update spec | The encounter type. Fixed after creation |
-| `priority` | `CharField(100)`, nullable | `EncounterPriorityChoices`, required on create and update | |
-| `external_identifier` | `CharField(100)`, nullable | `str \| None` | The encounter form labels it **Hospital Identifier** |
+### Subject & facility
 
-### Subject, facility and location
+| Field | Type | Notes |
+| --- | --- | --- |
+| `patient` | `FK → Patient` | `CASCADE`. The patient this encounter is for. Set on create only |
+| `facility` | `FK → Facility` | `PROTECT`. The facility where the encounter takes place. Set on create only |
+| `appointment` | `FK → TokenBooking` | `SET_NULL`, nullable. Originating [scheduling booking](../scheduling/booking.mdx), if any |
+| `current_location` | `FK → FacilityLocation` | `SET_NULL`, nullable. Cached current [location](../facility/location.mdx) for easier querying |
 
-| Field | Model type | API | Notes |
-| --- | --- | --- | --- |
-| `patient` | `FK → Patient`, `CASCADE` | `UUID4`, create only | Looked up by `external_id`. Excluded from update |
-| `facility` | `FK → Facility`, `PROTECT` | `UUID4`, create only | Looked up by `external_id`. Excluded from update |
-| `appointment` | `FK → TokenBooking`, `SET_NULL`, nullable | `UUID4 \| None`, create only | Must belong to the same patient, to a slot whose resource is in the same facility, and have no encounter yet. See [Booking](../scheduling/booking.mdx) |
-| `current_location` | `FK → FacilityLocation`, `SET_NULL`, nullable | Read only | A cached field. The location module sets it from the active bed stay. Closing the encounter does not clear it |
+### Timing & disposition
 
-### Period and hospitalization
+| Field | Type | Notes |
+| --- | --- | --- |
+| `period` | `JSONField` | Default `{}`. `PeriodSpec { start: datetime (tz-aware, optional), end: datetime (tz-aware, optional) }`. If both set, `start ≤ end` |
+| `hospitalization` | `JSONField` | Default `{}`. `HospitalizationSpec` (see shape below). Nullable |
+| `discharge_summary_advice` | `TextField` | Nullable. Free-text discharge advice. Explicitly cleared to `None` on update when omitted |
 
-| Field | Model type | API | Notes |
-| --- | --- | --- | --- |
-| `period` | `JSONField`, default `{}` | `PeriodSpec`, default `{}` | See [`PeriodSpec`](#periodspec-period) |
-| `hospitalization` | `JSONField`, default `{}` | `HospitalizationSpec \| None`, default `{}` | All four keys are optional |
-| `discharge_summary_advice` | `TextField`, nullable | `str \| None` | An update that leaves it out, or sends `null`, clears it |
+### Care team
 
-### Departments, care team, tags and extensions
+| Field | Type | Notes |
+| --- | --- | --- |
+| `care_team` | `JSONField` | Default `{}`. Stored as a list of `{ "user_id": int, "role": Coding }` entries. **Not** writable on create/update (excluded); managed via the dedicated care-team write spec |
+| `care_team_users` | `ArrayField[int]` | Platform-maintained denormalized cache of user IDs derived from `care_team` via `sync_care_team_users_cache()` on every save |
 
-| Field | Model type | API | Notes |
-| --- | --- | --- | --- |
-| `facility_organization_cache` | `ArrayField[int]`, default `[]` | Never returned | The department set: linked departments, their ancestors and the facility's Administration department. Rebuilt on every save |
-| `care_team` | `JSONField`, default `{}` | Excluded from create and update. Read as a list of `member` and `role` | Written through `set_care_team_members`. See [Care team](./care-team.mdx) |
-| `care_team_users` | `ArrayField[int]`, default `[]` | Never returned | Integer user ids taken from `care_team` on every save |
-| `tags` | `ArrayField[int]`, default `[]` | Read as rendered tag configs | Set by `tags` in the create body, `set_tags` and `remove_tags` |
-| `tags_data` | `JSONField`, default `{}` | Never returned | Expiry per tag. See [`tags_data`](#tags_data) |
-| `extensions` | `JSONField`, default `{}` | `dict` on create and update; returned on retrieve | Checked by `ExtensionValidator` against the extensions registered for `encounter` |
+### Organization cache, tags & extensions
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `facility_organization_cache` | `ArrayField[int]` | Platform-maintained cache of facility-[organization](../access-governance/organization.mdx) IDs (incl. parent chains). Rebuilt by `sync_organization_cache()` |
+| `tags` | `ArrayField[int]` | Tag IDs applied to the encounter. Serialized via `SingleFacilityTagManager().render_tags()` |
+| `extensions` | `JSONField` | Default `{}`. Open extension bag for deployment-specific metadata. Validated by `ExtensionValidator` against `ExtensionResource.encounter` |
+
+## Nested JSON shapes
+
+### `PeriodSpec` (`period`)
+
+Defined in [`resources/base.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `start` | `datetime \| None` | Must be timezone-aware if provided |
+| `end` | `datetime \| None` | Must be timezone-aware if provided |
+
+`validate_period` rejects naive datetimes, and when both `start` and `end` are set it requires `start` not to exceed `end`.
+
+### `HospitalizationSpec` (`hospitalization`)
+
+Defined in `spec.py`. All fields optional/nullable.
+
+| Field | Type | Values |
+| --- | --- | --- |
+| `re_admission` | `bool \| None` | — |
+| `admit_source` | `AdmitSourcesChoices \| None` | see [Admit source values](#admit-source-values-admitsourceschoices) |
+| `discharge_disposition` | `DischargeDispositionChoices \| None` | see [Discharge disposition values](#discharge-disposition-values-dischargedispositionchoices) |
+| `diet_preference` | `DietPreferenceChoices \| None` | see [Diet preference values](#diet-preference-values-dietpreferencechoices) |
 
 ## Enum values
 
-The screen labels come from the Care frontend locale file, under the keys `encounter_status__`, `encounter_class__`, `encounter_priority__`, `encounter_admit_sources__`, `encounter_discharge_disposition__` and `encounter_diet_preference__` followed by the value.
-
 ### Status values (`StatusChoices`)
 
-| Value | Label | Notes |
-| --- | --- | --- |
-| `planned` | Planned | |
-| `in_progress` | In Progress | `restart` sets this status |
-| `on_hold` | On Hold | |
-| `discharged` | Discharged | Not closed. Counts toward the open-encounter limit |
-| `completed` | Completed | Closed |
-| `cancelled` | Cancelled | Closed |
-| `discontinued` | Discontinued | Closed |
-| `entered_in_error` | Entered in error | Closed. The only value in `ERROR_CHOICES` |
-| `unknown` | Unknown | |
+| Value | |
+| --- | --- |
+| `planned` | |
+| `in_progress` | |
+| `on_hold` | |
+| `discharged` | |
+| `completed` | terminal (in `COMPLETED_CHOICES`) |
+| `cancelled` | terminal (in `COMPLETED_CHOICES`) |
+| `discontinued` | terminal (in `COMPLETED_CHOICES`) |
+| `entered_in_error` | terminal (in `COMPLETED_CHOICES` and `ERROR_CHOICES`) |
+| `unknown` | |
 
-`COMPLETED_CHOICES` lists the closed statuses: `completed`, `cancelled`, `entered_in_error` and `discontinued`. The code calls them completed; this page calls them closed.
+`COMPLETED_CHOICES = [completed, cancelled, entered_in_error, discontinued]`; `ERROR_CHOICES = [entered_in_error]`.
 
 ### Class values (`ClassChoices`)
 
-The class is the encounter type. The create form labels it **Type of Encounter**, and the facility encounter list filter labels it **Encounter Class**.
-
-| Value | Label |
+| Value | Meaning |
 | --- | --- |
-| `imp` | Inpatient |
-| `amb` | Ambulatory |
-| `obsenc` | Observation |
-| `emer` | Emergency |
-| `vr` | Virtual |
-| `hh` | Home Health |
+| `imp` | inpatient |
+| `amb` | ambulatory |
+| `obsenc` | observation |
+| `emer` | emergency |
+| `vr` | virtual |
+| `hh` | home health |
 
 ### Priority values (`EncounterPriorityChoices`)
 
-| Value | Label |
-| --- | --- |
-| `ASAP` | ASAP |
-| `callback_results` | Callback results |
-| `callback_for_scheduling` | Callback for scheduling |
-| `elective` | Elective |
-| `emergency` | Emergency |
-| `preop` | Pre-op |
-| `as_needed` | As needed |
-| `routine` | Routine |
-| `rush_reporting` | Rush reporting |
-| `stat` | Stat |
-| `timing_critical` | Timing critical |
-| `use_as_directed` | Use as directed |
-| `urgent` | Urgent |
+| Value |
+| --- |
+| `ASAP` |
+| `callback_results` |
+| `callback_for_scheduling` |
+| `elective` |
+| `emergency` |
+| `preop` |
+| `as_needed` |
+| `routine` |
+| `rush_reporting` |
+| `stat` |
+| `timing_critical` |
+| `use_as_directed` |
+| `urgent` |
 
 ### Admit source values (`AdmitSourcesChoices`)
 
-| Value | Label |
+| Value | Display (`get_admit_source_display`) |
 | --- | --- |
 | `hosp_trans` | Transferred from other hospital |
 | `emd` | From accident/emergency department |
@@ -137,286 +155,114 @@ The class is the encounter type. The create form labels it **Type of Encounter**
 
 ### Discharge disposition values (`DischargeDispositionChoices`)
 
-| Value | Label |
+| Value | Display (`get_discharge_disposition_display`) |
 | --- | --- |
 | `home` | Home |
-| `alt_home` | Alternate home |
-| `other_hcf` | Other health care facility |
-| `hosp` | Hospice |
-| `long` | Long term care |
-| `aadvice` | Left against advice |
+| `alt_home` | Alternate Home |
+| `other_hcf` | Other Health Care Facility |
+| `hosp` | Hospital |
+| `long` | Long-term Care Facility |
+| `aadvice` | Against Medical Advice |
 | `exp` | Expired |
-| `psy` | Psychiatric hospital |
-| `rehab` | Rehabilitation |
-| `snf` | Skilled nursing facility |
+| `psy` | Psychiatric Hospital |
+| `rehab` | Rehabilitation Facility |
+| `snf` | Skilled Nursing Facility |
 | `oth` | Other |
-
-`enum_display_names.py` defines display helpers for admit source and discharge disposition. Nothing in Care calls them, and some of their names differ from the labels above.
 
 ### Diet preference values (`DietPreferenceChoices`)
 
-| Value | Label |
-| --- | --- |
-| `vegetarian` | Vegetarian |
-| `dairy_free` | Dairy free |
-| `nut_free` | Nut free |
-| `gluten_free` | Gluten free |
-| `vegan` | Vegan |
-| `halal` | Halal |
-| `kosher` | Kosher |
-| `none` | None |
+| Value |
+| --- |
+| `vegetarian` |
+| `dairy_free` |
+| `nut_free` |
+| `gluten_free` |
+| `vegan` |
+| `halal` |
+| `kosher` |
+| `none` |
 
-## Nested JSON shapes
+## Resource specs (API schema)
 
-### `PeriodSpec` (`period`)
+All specs build on `EMRResource`, which provides `serialize` / `de_serialize` plus the `perform_extra_serialization` / `perform_extra_deserialization` hooks. `EncounterSpecBase` sets `__exclude__ = [patient, organizations, facility, appointment, current_location, care_team]`; those fields move through hooks or dedicated endpoints rather than direct assignment, which is why the create and read schemas diverge from the raw model.
 
-Defined in [`resources/base.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/base.py).
-
-| Key | Type | Notes |
+| Spec | Role | Notes |
 | --- | --- | --- |
-| `start` | `datetime \| None` | Must carry a time zone ("Start Date must be timezone aware") |
-| `end` | `datetime \| None` | Must carry a time zone ("End Date must be timezone aware") |
+| `EncounterSpecBase` | shared | Fields: `id`, `status`, `encounter_class`, `period` (`PeriodSpec`, default `{}`), `hospitalization` (`HospitalizationSpec \| None`, default `{}`), `priority`, `external_identifier`, `discharge_summary_advice`. `__model__ = Encounter` |
+| `EncounterCreateSpec` | write · create | Extends base + `ExtensionValidator`. Adds `patient: UUID4`, `facility: UUID4`, `organizations: list[UUID4] = []`, `appointment: UUID4 \| None`. Resolves FKs by `external_id`; validates appointment belongs to the patient and facility |
+| `EncounterUpdateSpec` | write · update | Extends base + `ExtensionValidator`. Does not accept `patient`/`facility`/`organizations`/`appointment` — only mutable fields. Appends to status/class history on change |
+| `EncounterListSpec` | read · list | Extends base + `ExtensionListRenderer`. Adds serialized `patient` ([`PatientListSpec`](../clinical/patient)), `facility` (`FacilityBareMinimumSpec`), `status_history`, `encounter_class_history`, `created_date`, `modified_date`, `tags`, `current_location` (`FacilityLocationMinimalListSpec \| None`), `care_team` (`[{ member, role }]`), `extensions` (rendered through `deserialize_extensions_list`) |
+| `EncounterRetrieveSpec` | read · detail | Extends list + `ExtensionRetrieveRenderer` + `EncounterPermissionsMixin`. Adds `appointment` (`TokenBookingReadSpec`), `created_by`/`updated_by` ([`UserSpec`](../access-governance/user.mdx)), `organizations` (`FacilityOrganizationReadSpec[]`), `location_history` (`FacilityLocationEncounter[]`, newest first); patient via `PatientRetrieveSpec`; `extensions` re-rendered through `deserialize_extensions_retrieve` |
+| `HospitalizationSpec` | nested | Plain `BaseModel`; see shape above |
+| `EncounterCareTeamMemberSpec` | nested (write) | `{ user_id: UUID4, role: Coding }`, `role` bound to the `system-practitioner-role-code` value set |
+| `EncounterCareTeamMemberWriteSpec` | write · care team | `{ members: list[EncounterCareTeamMemberSpec] }`. Dedicated payload for replacing the care team |
 
-When both are set, `start` cannot be after `end` ("Start Date cannot be greater than End Date"). The backend sets no rule about future dates.
+### Server-maintained behaviour
 
-### `HospitalizationSpec` (`hospitalization`)
-
-Defined in `spec.py`. Every key is optional and defaults to `null`.
-
-| Key | Type | Values |
-| --- | --- | --- |
-| `re_admission` | `bool \| None` | |
-| `admit_source` | `AdmitSourcesChoices \| None` | See [Admit source values](#admit-source-values-admitsourceschoices) |
-| `discharge_disposition` | `DischargeDispositionChoices \| None` | See [Discharge disposition values](#discharge-disposition-values-dischargedispositionchoices) |
-| `diet_preference` | `DietPreferenceChoices \| None` | See [Diet preference values](#diet-preference-values-dietpreferencechoices) |
-
-### `status_history`
-
-The field holds one key, `history`, a list of entries in the order the statuses were set.
-
-| Entry key | Type | Notes |
-| --- | --- | --- |
-| `status` | `StatusChoices` value | The status that was set |
-| `moved_at` | `str` | Server time when the status was set |
-
-### `tags_data`
-
-`tags_data` has one entry for each tag that was set with an expiry. The key is the tag config id as a string, and the entry holds `expiry`. Removing the tag deletes its entry.
-
-### `care_team`
-
-See the [Care team](./care-team.mdx) reference for the stored and returned shapes.
+- **Status history**: on create, `status_history` starts as `{ "history": [{ status, moved_at }] }` carrying the initial status; on update, a new entry is appended only when `status` changes. `encounter_class_history` / `encounter_class` follow the same rule.
+- **FK resolution (create)**: `patient`, `facility`, and `appointment` resolve from `external_id` (404 if not found). The appointment must belong to the same patient and to a slot whose resource sits in the same facility.
+- **Organizations (create)**: `organizations`, deduplicated to a list of UUIDs, is stashed on `obj._organizations`, and the resulting `EncounterOrganization` rows drive `facility_organization_cache`.
+- **Discharge advice (update)**: omitting `discharge_summary_advice` on update clears it to `None` rather than leaving the prior value.
+- **Care team**: `role` binds to the `PRACTITIONER_ROLE_VALUESET` (slug `system-practitioner-role-code`), a SNOMED CT value set of descendants of `223366009` (healthcare professional) and `224930009` (healthcare-related occupation).
 
 ## Related models
 
 ### `EncounterOrganization`
+
+Associates an encounter with a facility-scoped [organization](../access-governance/organization.mdx) to drive organization-based access control on encounters.
 
 ```text
 encounter    → FK Encounter (CASCADE)
 organization → FK FacilityOrganization (CASCADE)
 ```
 
-Saving a link calls `encounter.sync_organization_cache()`, so adding a department updates the department set at once.
-
-`organizations_remove` deletes the link row without a save. The department set keeps the removed department, and its ancestors, until the encounter's next save.
-
-### Bed stays (location module)
-
-Bed stays are `FacilityLocationEncounter` records in the location module. The retrieve spec returns them as `location_history`, newest first. See [Location](../facility/location.mdx).
-
-## Resource specs (API schema)
-
-`EncounterSpecBase` and the create, update, list and retrieve specs build on `EMRResource`. The nested and action specs are plain Pydantic models.
-
-`EncounterSpecBase` excludes `patient`, `organizations`, `facility`, `appointment`, `current_location` and `care_team` from direct assignment. The create spec and the viewset set the first four, `set_care_team_members` sets the care team, and the location module sets `current_location`.
-
-| Spec | Role | Notes |
-| --- | --- | --- |
-| `EncounterSpecBase` | shared | `id`, `status` (required), `period`, `hospitalization`, `priority` (required), `external_identifier`, `discharge_summary_advice`. No `encounter_class` |
-| `EncounterCreateSpec` | write · create | Base fields plus `patient`, `facility`, `organizations` (default `[]`), `appointment` (optional), `encounter_class` (required) and `extensions` |
-| `EncounterUpdateSpec` | write · update | Base fields plus `extensions`. No `patient`, `facility`, `organizations`, `appointment` or `encounter_class` |
-| `EncounterListSpec` | read · list | Base fields plus `patient` (`PatientListSpec`), `facility` (`FacilityBareMinimumSpec`), `status_history`, `encounter_class`, `created_date`, `modified_date`, `tags`, `current_location` (`FacilityLocationMinimalListSpec` or `null`) and `care_team` |
-| `EncounterRetrieveSpec` | read · detail | List fields, with `patient` as `PatientRetrieveSpec`, plus `appointment` (`TokenBookingReadSpec`), `created_by`, `updated_by`, `organizations` (`FacilityOrganizationReadSpec` list), `location_history`, `extensions` and `permissions` |
-| `HospitalizationSpec` | nested | See [`HospitalizationSpec`](#hospitalizationspec-hospitalization) |
-| `EncounterCareTeamMemberSpec` | nested · write | `user_id` (`UUID4`) and `role` (a coding bound to `system-practitioner-role-code`) |
-| `EncounterCareTeamMemberWriteSpec` | write · care team | `members`: a list of `EncounterCareTeamMemberSpec` |
-| `EncounterOrganizationManageSpec` | write · departments | `organization` (`UUID4`). Body of `organizations_add` and `organizations_remove` |
-| `EncounterFacilityIdentifierWriteSpec` | write · identifier | `identifier` (`UUID4`), `value` (`str \| None`), `set_default` (default `false`) |
-| `TagRequest` | write · tags | `tags`: a list of `TagSetRequest`, each with `tag` (`UUID4`) and an optional `expiry_offset` |
-
-`permissions` on retrieve is a list of permission slugs. It holds the ENCOUNTER and PATIENT context permissions of the roles the caller holds on the encounter.
-
-### `PRACTITIONER_ROLE_VALUESET`
-
-Each care team member's `role` is bound to the active system value set "Practitioner Role", slug `system-practitioner-role-code`.
-
-It includes the SNOMED CT concepts under `223366009` and under `224930009` (two `is-a` filters). See [Care team](./care-team.mdx) for the care team shape.
-
-| Concept | Display on Care's default terminology server (SNOMED CT International Edition 20241101) |
-| --- | --- |
-| `223366009` | Healthcare professional |
-| `224930009` | Services |
-
-### Server-maintained behaviour
-
-- Status history: create starts `status_history` with the initial status and the time. An update adds an entry only when the status changes.
-- `restart` sets the status to `in_progress` without the update spec, so it adds no `status_history` entry.
-- Encounter type: `encounter_class` is set on create only. A value sent on update is not applied, and Care keeps no history of it.
-- The `encounter_class_history` field was removed in Care commit `3c9f3c297`, together with the class in the update spec.
-- Create resolves `patient` and `facility` by `external_id`. Each department must belong to the encounter's facility. The viewset links the departments after the encounter is saved.
-- With no departments, the department set holds only the facility's Administration department.
-- If the appointment already has an encounter, create fails with "Encounter already has an associated booking". Otherwise Care links the appointment to the new encounter.
-- Create applies `tags` from the request body in the same save.
-- Under a per-facility lock, create evaluates the patient identifier defaults of the facility and rebuilds the patient's facility identifiers.
-- If the lock is busy, create fails with "Encounter creation failed, try again after a while".
-- Every update first releases linked devices and closes open bed stays. Both steps act only when the new status is closed. Then the update saves.
-- When the status becomes closed, Care frees each bed whose current encounter this is. It marks such a bed unoccupied if it was occupied and has no encounter now.
-- It also completes the encounter's open bed stays with the end time now, and ends its device links.
-- Closing does not change `current_location`.
-- An update applies only the fields whose value differs from the spec default. For example, `external_identifier: null` leaves the stored value. `discharge_summary_advice` is the exception.
+Saving an `EncounterOrganization` calls `encounter.sync_organization_cache()`, which rebuilds the encounter's `facility_organization_cache`.
 
 ## Methods & save behaviour
 
-### `save()` side effects
+### `sync_care_team_users_cache()`
 
-Every save runs `sync_care_team_users_cache()`, then the base `save()`, then `sync_organization_cache()`. The last step writes `facility_organization_cache` in a second save.
-
-`save()` itself has no transaction and no patient identifier step. The viewset's create does that work.
+When `care_team` is a list, fills `care_team_users` with `int(entry["user_id"])` for each entry, falling back to `-1` when a `user_id` is missing. The flat integer array lets queries skip JSON traversal.
 
 ### `sync_organization_cache()`
 
-Builds the department set from every linked department, the ancestors of each (`parent_cache`), and the facility's default internal department. Care creates that department as "Administration" with the facility.
+Recomputes `facility_organization_cache` as the union of:
 
-### `sync_care_team_users_cache()`
+- every linked `EncounterOrganization` organization plus its `parent_cache` chain, and
+- the facility's `default_internal_organization_id`.
 
-When `care_team` is a list, it sets `care_team_users` to the integer `user_id` of each entry, or `-1` when an entry has none. The flat list avoids JSON queries.
+Persists the result with `super().save(update_fields=["facility_organization_cache"])`.
+
+### `save()` side effects
+
+On every save:
+
+1. `sync_care_team_users_cache()` runs, refreshing `care_team_users`.
+2. A record with no `pk` is flagged as newly `created`.
+3. Inside a single `transaction.atomic()` block, the base `save()` runs. For newly created encounters, `evaluate_patient_facility_default_values(patient, facility)` then generates facility-scoped patient identifier defaults.
+4. After the transaction, `sync_organization_cache()` runs, performing a second write (`update_fields=["facility_organization_cache"]`).
+
+Expect two write passes per create or update through the ORM, plus identifier-default generation on creation.
 
 ## API integration notes
 
-### Endpoints
-
-`{id}` in the paths below is the encounter's `external_id`. Responses return it as `id`.
-
-| Method | Path | Action | Body → response |
-| --- | --- | --- | --- |
-| `GET` | `/api/v1/encounter/` | List | Filters below → `EncounterListSpec` items, paginated, newest first |
-| `POST` | `/api/v1/encounter/` | Create | `EncounterCreateSpec`, optional `tags` → `EncounterRetrieveSpec` |
-| `GET` | `/api/v1/encounter/{id}/` | Retrieve | → `EncounterRetrieveSpec` |
-| `PUT` | `/api/v1/encounter/{id}/` | Update | `EncounterUpdateSpec` → `EncounterRetrieveSpec` |
-| `POST` | `/api/v1/encounter/{id}/restart/` | Restart a closed encounter | none → `204` |
-| `GET` | `/api/v1/encounter/{id}/organizations/` | List the linked departments | → `results`, a list of `FacilityOrganizationReadSpec` |
-| `POST` | `/api/v1/encounter/{id}/organizations_add/` | Link a department | `EncounterOrganizationManageSpec` → `FacilityOrganizationReadSpec` |
-| `DELETE` | `/api/v1/encounter/{id}/organizations_remove/` | Unlink a department | `EncounterOrganizationManageSpec` → empty object |
-| `POST` | `/api/v1/encounter/{id}/set_care_team_members/` | Replace the care team | `EncounterCareTeamMemberWriteSpec` → empty object (the schema declares `EncounterRetrieveSpec`). See [Care team](./care-team.mdx) |
-| `POST` | `/api/v1/encounter/{id}/set_facility_identifier/` | Set a patient identifier for the facility | `EncounterFacilityIdentifierWriteSpec` → empty object |
-| `POST` | `/api/v1/encounter/{id}/set_tags/` | Apply tags | `TagRequest` → `EncounterRetrieveSpec` |
-| `POST` | `/api/v1/encounter/{id}/remove_tags/` | Remove tags | `TagRequest` → `EncounterRetrieveSpec` |
-
-There is no delete. The Care frontend never calls `set_facility_identifier`.
-
-`set_facility_identifier` needs an identifier configuration of the encounter's facility, and it refuses an auto-maintained identifier ("Cannot update auto maintained identifier").
-
-Bed stays are written through `/api/v1/facility/{facility}/location/{location}/association/`, not through this viewset. See [Location](../facility/location.mdx).
-
-### Authorization
-
-A user's roles on an encounter are the roles they hold in the encounter's department set and in the department set of its current location.
-
-The encounter's department set is its linked departments, their ancestors and the facility's Administration department.
-
-A location's department set is its linked departments and their ancestors, its parent location's department set and the Administration department.
-
-| Endpoint | Handler | Requirement |
-| --- | --- | --- |
-| Create | `can_create_encounter_obj` | "Can Create encounter" in any department of the facility. Else 403 "You do not have permission to create encounter" |
-| Create with `tags`, `set_tags`, `remove_tags` | per-tag check | For each tag, "Can Apply Tag Config to Resources" in the tag's managing department or its ancestors, in its managing organization, or else in a department of the facility. Else 403 "You do not have permission to apply tag" (or "remove tag") with the tag name |
-| Retrieve, `organizations` | `can_view_patient_obj`, then `can_view_encounter_obj` | "Can list patients" among the user's roles on the patient, or "Can Read encounter" in the encounter's or current location's department set. No status condition. Else 403 "You do not have permission to view this patient" |
-| List with `patient` | `can_view_patient_obj` | As above for the patient. Returns that patient's encounters in every facility. Else 403 "User cannot access patient" |
-| List with `facility` | `get_filtered_encounters` | Returns only encounters whose department set, or current location's department set, includes a department of that facility where the user holds "Can list encounters" |
-| List with neither | | 403 "Cannot access encounters" |
-| Update, `organizations_add`, `organizations_remove`, `set_care_team_members`, `set_facility_identifier`, `set_tags`, `remove_tags` | `can_update_encounter_obj` | "Update Encounter non clinical" in the encounter's or current location's department set. Refused when the encounter is closed. Else 403 "You do not have permission to update encounter" |
-| `restart` | `can_restart_encounter_obj` | "Update Encounter non clinical" in the same places. Allowed only when the encounter is closed. Else 403 "You do not have permission to update encounter" |
-
-For an encounter that is not closed, `can_restart_encounter_obj` already refuses with 403. The later check "Encounter is not in a completed state" does not come up.
-
-Roles on a patient come from three places. These are the departments of the patient's open encounters and of their current locations, the patient's organizations, and direct patient-user links.
-
-Default roles from the permission definitions:
-
-| Permission | Default roles |
-| --- | --- |
-| "Can Create encounter" | Doctor, Nurse, Facility Admin |
-| "Can Read encounter" | Doctor, Nurse, Facility Admin |
-| "Update Encounter non clinical" | Doctor, Nurse, Facility Admin |
-| "Can list encounters" | Doctor, Nurse, Facility Admin. Its description reads "Clinical data is not associated with this permission" |
-| "Can list patients" | Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer, Pharmacist |
-| "Can Apply Tag Config to Resources" | Facility Admin, Staff, Doctor, Nurse, Pharmacist |
-
-The permission definitions also name an Admin role. The only role named Admin can be given in role organizations, not in a facility department, so the table leaves it out.
-
-The encounter permission file also defines "Update Encounter related clinical data", "Can Read encounter related clinical data" and "Can submit questionnaire about patient encounters". The endpoints on this page do not check them.
-
-Other parts of Care check them. Symptoms, diagnoses, prescriptions, allergy changes and encounter notes check "Update Encounter related clinical data" through `can_update_encounter_clinical_data`.
-
-Clinical reads check "Can Read encounter related clinical data" through `can_view_encounter_clinical_data`, and the Care frontend reads it from the retrieve `permissions`.
-
-Questionnaire submission for an encounter checks "Can submit questionnaire about patient encounters" through `can_submit_encounter_questionnaire_obj`.
-
-Being on the care team gives no access to the encounter or the patient. Nothing in the authorization code reads the care team.
-
-### Filters and ordering
-
-| Parameter | Meaning |
-| --- | --- |
-| `facility` | Facility `external_id`. Lists that facility's encounters, as the authorization table describes |
-| `patient` | Patient `external_id`. Lists that patient's encounters in every facility |
-| `patient_filter` | Patient `external_id`, as a plain filter |
-| `status` | One or more statuses |
-| `encounter_class` | Encounter type, case-insensitive exact match |
-| `priority` | Priority, case-insensitive exact match |
-| `external_identifier` | Part of the identifier, case-insensitive |
-| `name` | Part of the patient's name |
-| `phone_number` | Part of the patient's phone number |
-| `location` | Current location `external_id` |
-| `created_date_after`, `created_date_before` | Creation date range. The Care frontend sends these two |
-| `live` | `true` keeps closed encounters only; `false` keeps encounters that are not closed |
-| `organization` | Department `external_id`, matched in the department set. A parent department also matches encounters of its sub-departments |
-| `care_team_user` | Username, matched in `care_team_users` |
-| `tags` | Comma-separated tag config `external_id`s. With `tags_behavior` `any` (default) or `all`. Unknown tags give an empty list |
-| `ordering` | `created_date` or `modified_date`. Without it, newest first |
-
-### Settings
-
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `MAX_ACTIVE_ENCOUNTERS_PER_PATIENT_IN_FACILITY` | `5` | Create fails when the patient already has this many encounters at the facility that are not closed: "Patient already has maximum number of active encounters (N) in the facility". Discharged encounters count |
-| `ENCOUNTER_RESTART_TIME_LIMIT_HOURS` | `0` | Restart fails when the encounter was last changed more than this many hours ago: "Encounter cannot be restarted after N hours". With `0`, every restart fails |
-
-### Notes
-
-- Reads use `EncounterListSpec` and `EncounterRetrieveSpec`. Writes use `EncounterCreateSpec` and `EncounterUpdateSpec`.
-- `status`, `priority` and, on create, `encounter_class` are required and checked against their enums, although the columns are nullable.
-- A field that is not in the spec is not applied. `status_history`, `care_team_users`, `facility_organization_cache` and `tags_data` are server-maintained.
-- To correct a wrong encounter type, set the status to `entered_in_error` and create a new encounter.
-- `period.start` and `period.end` must carry a time zone.
-- After `organizations_remove`, users with roles in the removed department keep their access to the encounter until the encounter's next save.
-- `current_location` is a cached field. The bed stay records, returned as `location_history`, hold the history of its bed stays.
+- Reads use `EncounterListSpec` / `EncounterRetrieveSpec`; writes use `EncounterCreateSpec` / `EncounterUpdateSpec`.
+- `status`, `encounter_class`, and `priority` are required on write and validated against their enums, even though the DB columns are nullable.
+- Never set `status_history`, `encounter_class_history`, `care_team_users`, or `facility_organization_cache` from a client; the server appends history on create and update and derives the caches from `care_team` and `EncounterOrganization`.
+- Create and update don't touch the care team. Replace it through the dedicated care-team endpoint with `EncounterCareTeamMemberWriteSpec`, where each member's `role` must resolve within the `system-practitioner-role-code` value set.
+- `period` and `hospitalization` carry structured JSON matching the nested-spec shapes above; `period.start` and `period.end` must be timezone-aware.
+- `current_location` is a cached convenience field. The authoritative record is `location_history`, from `FacilityLocationEncounter`.
+- `extensions` holds custom key-value data without a schema migration, validated by `ExtensionValidator` on write. On read, each registered extension handler renders its own payload — list reads use the short form, detail reads the full form — so a key can hold less data in a list response than in a detail response.
 
 ## Related
 
-- Concept: [Encounter](../../concepts/clinical/encounter.mdx)
-- Reference: [Care team](./care-team.mdx)
 - Reference: [Patient](../clinical/patient)
+- Reference: [Service request](../clinical/service-request.mdx)
 - Reference: [Booking](../scheduling/booking.mdx)
 - Reference: [Location](../facility/location.mdx)
-- Reference: [Device](../facility/device.mdx)
 - Reference: [Organization](../access-governance/organization.mdx)
 - Reference: [Facility](../facility/facility.mdx)
 - Reference: [User](../access-governance/user.mdx)
-- Reference: [Tagging](../platform/tag-config.mdx)
-- Reference: [Value set](../definitions/valueset.mdx)
-- Reference: [Permission](../access-governance/permission.mdx)
-- Reference: [Base model](../foundation/base-model.mdx)
+- Concept: [Patient](../../concepts/clinical/patient)
 - Source (model): [encounter.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/encounter.py)
 - Source (specs): [resources/encounter on GitHub](https://github.com/ohcnetwork/care/tree/develop/care/emr/resources/encounter)
-- Source (viewset): [viewsets/encounter.py on GitHub](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/encounter.py)

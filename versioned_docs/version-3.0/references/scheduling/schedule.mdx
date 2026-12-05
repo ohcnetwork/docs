@@ -34,6 +34,9 @@ All four extend [`EMRBaseModel`](../foundation/base-model.mdx), which supplies `
 | `valid_to` | `DateTimeField` | yes | End of the effective window. Must be ≥ now |
 | `revisit_allowed_days` | `IntegerField` | no | Nullable. Window within which a follow-up uses the revisit charge. Settable only via the `set_charge_item_definition` action |
 | `is_public` | `BooleanField` | yes | Exposes the schedule for public booking. Model default `False` |
+| `encounter_type` | `CharField(100)` | no | Nullable. Class of encounter started from a booking. Bound to `ClassChoices` in the specs |
+| `questionnaire_id` | `TextField` | no | Nullable. Identifier (slug or UUID) of the questionnaire to show for a booking against this schedule. Free text — the server does not resolve it |
+| `extensions` | `JSONField`, default `{}` | no | Open extension bag for deployment-specific metadata. Validated by `ExtensionValidator` against `ExtensionResource.schedule` |
 
 ### Billing links
 
@@ -144,10 +147,12 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 
 | Spec | Role | Exposes / behaviour |
 | --- | --- | --- |
-| `ScheduleBaseSpec` | shared | `id`, `is_public`. `__exclude__ = ["resource", "facility"]` |
-| `ScheduleCreateSpec` | write · create | `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`, `is_public`. Validates dates ≥ now, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` stashes `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset |
-| `ScheduleUpdateSpec` | write · update | `name`, `valid_from`, `valid_to`, `is_public`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ |
-| `ScheduleReadSpec` | read · list + detail | All of the above plus `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by` |
+| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type`, `questionnaire_id`. `__exclude__ = ["resource", "facility"]`; `___extension_resource_type__ = ExtensionResource.schedule` |
+| `ScheduleWriteSpec` | shared write | Adds `organizations: list[UUID4]`, `care_team: list[EncounterCareTeamMemberSpec]`, and `extensions` (through `ExtensionValidator`). `encounter_type` and `questionnaire_id` default to `MISSING`, so a field left out of the body keeps its stored value. Checks that every organization and care-team member belongs to the schedule facility |
+| `ScheduleCreateSpec` | write · create | Extends `ScheduleWriteSpec` with `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`. Validates dates ≥ now, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` stashes `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset |
+| `ScheduleUpdateSpec` | write · update | Extends `ScheduleWriteSpec` with `name`, `valid_from`, `valid_to`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ |
+| `ScheduleReadSpec` | read · list | All of the above plus `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`, and `extensions` rendered through `ExtensionListRenderer` |
+| `ScheduleRetrieveSpec` | read · detail | Extends the read spec with `organizations` and `care_team` (both serialized), and renders `extensions` through `ExtensionRetrieveRenderer` |
 | `AvailabilityBaseSpec` | shared | `id`. `__exclude__ = ["schedule"]` |
 | `AvailabilityForScheduleSpec` | write/read (nested in schedule) | `name`, `slot_type`, `slot_size_in_minutes`, `tokens_per_slot`, `create_tokens`, `reason`, `availability: list[AvailabilityDateTimeSpec]`. Carries the availability + slot-type validators |
 | `AvailabilityCreateSpec` | write · create (standalone) | Adds `schedule: UUID4`; on create, re-checks overlap against all existing availabilities of that schedule |
@@ -165,12 +170,15 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 - **Locking + slot guards.** Update and destroy take a `Lock("booking:resource:<id>")`. Deleting a schedule or availability is rejected when future allocated `TokenSlot`s exist; otherwise availabilities and slots are soft-deleted (`deleted=True`).
 - **Exception slot clearing.** Creating an `AvailabilityException` soft-deletes overlapping `TokenSlot`s, but rejects the request if any are already allocated ("There are bookings during this exception").
 - **List requires resource.** The `Schedule` and `AvailabilityException` list endpoints require `resource_type` and `resource_id` query params and scope results to that `SchedulableResource`.
+- **Extensions.** `extensions` is validated on write against the handlers registered for `ExtensionResource.schedule`, and rendered on read — the list form through `deserialize_extensions_list`, the detail form through `deserialize_extensions_retrieve`. An unregistered key is dropped.
+- **Booking metadata.** `serialize_schedule_metadata` carries `organizations`, `care_team`, `encounter_type`, and `questionnaire_id` onto the schedule block of a [booking](../scheduling/booking.mdx) read, so a client can open the right questionnaire at check-in without a second call.
 
 ## Integration notes
 
 - Slots are computed from `Availability` at read time, not stored as rows on the schedule.
 - When reading a `SchedulableResource`, dispatch on `resource_type` to pick the populated relation (`user`, `location`, or `healthcare_service`) — only one is set, and you can't assume which.
 - A `ChargeItemDefinition` referenced by a schedule can't be deleted while the schedule exists (`PROTECT`).
+- `encounter_type` and `questionnaire_id` are `MISSING`-defaulted on write. Omit the key to keep the stored value; send `null` to clear it.
 
 ## Related
 
