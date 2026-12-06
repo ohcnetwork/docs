@@ -95,7 +95,7 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 | `TokenBookingBaseReadSpec` | read · shared | Adds `booked_by: UserSpec`, `resource_type`, `resource` (serialized resource), `facility`, `created_by`/`updated_by`, `token: TokenReadSpec`, `tags: list[dict]` (rendered), `charge_item: dict` |
 | `TokenBookingReadSpec` | read · list/default | `TokenBookingBaseReadSpec` + `patient: PatientRetrieveSpec`. The viewset's `pydantic_read_model` for list responses |
 | `TokenBookingOTPReadSpec` | read · OTP flow | `TokenBookingBaseReadSpec` + `patient: PatientOTPReadSpec` for the public/OTP booking flow |
-| `TokenBookingRetrieveSpec` | read · detail | `TokenBookingReadSpec` + `associated_encounter: dict` (serialized `EncounterListSpec`). The viewset's `pydantic_retrieve_model` |
+| `TokenBookingRetrieveSpec` | read · detail | `TokenBookingReadSpec` + `associated_encounter: dict` (serialized `EncounterListSpec`). Also merges the schedule metadata into the embedded slot. The viewset's `pydantic_retrieve_model` |
 | `TokenSlotBaseSpec` | read · embed | `__model__ = TokenSlot`, `__exclude__ = ["resource", "availability"]`. Fields: `id`, `availability` (embedded as `{name, tokens_per_slot, id, schedule:{name,id}}`), `start_datetime`, `end_datetime`, `allocated` |
 
 ### Read serialization details (`perform_extra_serialization`)
@@ -106,6 +106,7 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 - `facility` is a cached `FacilityBareMinimumSpec`; `booked_by` / `created_by` / `updated_by` are cached `UserSpec`s.
 - `tags` are rendered through `SingleFacilityTagManager().render_tags(obj)` as objects, not raw IDs.
 - `token` (`TokenReadSpec`), `charge_item` (`ChargeItemReadSpec`), and `associated_encounter` (`EncounterListSpec`) appear only when present.
+- On detail reads, `token_slot.availability.schedule` is extended with the schedule metadata — `organizations`, `care_team`, `encounter_type`, and `questionnaire_id`. Use it to pre-fill the encounter and to open the right questionnaire when the consultation starts (see [Schedule](../scheduling/schedule.mdx)).
 
 ## Methods & save behaviour
 
