@@ -45,8 +45,15 @@ The server stores and returns these fields and does not act on them. care_fe use
 | `organizations` | `ArrayField[int]`, default `[]` | no | Integer IDs of `FacilityOrganization`s. Write as `organizations: list[UUID4]`; each must be an organization of the schedule's facility (`"Organizations must belong to the schedule facility"`). Read (detail only) as a `FacilityOrganizationReadSpec` list |
 | `care_team` | `JSONField`, default `[]` | no | Stored as `[{user_id: int, role: Coding}]`. Write as `list[EncounterCareTeamMemberSpec]` (`{user_id: UUID4, role}`, `role` bound to `system-practitioner-role-code`). Users must be unique, active, and members of an organization of the schedule's facility. Read (detail only) as `[{member: UserSpec, role}]` |
 | `encounter_type` | `CharField(100)`, nullable | no | One of the encounter [`ClassChoices`](../clinical/encounter.mdx) values: `imp`, `amb`, `obsenc`, `emer`, `vr`, `hh` |
+| `questionnaire_id` | `TextField`, nullable | no | Identifier of the questionnaire to open for a booking on this schedule. Write as `str \| None`; `null` clears it. The server stores and returns the value, and does not check that a questionnaire with it exists. New in Care 3.1 |
 
-On create and update, the server writes `organizations` and `care_team` only when the request includes them. It writes `encounter_type` only when the request includes it; `null` clears it.
+On create and update, the server writes `organizations` and `care_team` only when the request includes them. It writes `encounter_type` and `questionnaire_id` only when the request includes them; `null` clears either one.
+
+### Extensions
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `extensions` | `JSONField`, default `{}` | no | Deployment-specific data, checked by `ExtensionValidator` against the extensions registered for the `schedule` resource. An unregistered key is dropped. The list read renders every registered extension through `ExtensionListRenderer`, the detail read through `ExtensionRetrieveRenderer`. New in Care 3.1 |
 
 ### Billing links
 
@@ -157,12 +164,12 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 
 | Spec | Role | Exposes / behaviour |
 | --- | --- | --- |
-| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type: ClassChoices \| None = None`. `__exclude__ = ["resource", "facility"]` |
-| `ScheduleWriteSpec` | write · shared | Base + `organizations: list[UUID4] = []`, `care_team: list[EncounterCareTeamMemberSpec] = []`, `encounter_type: ClassChoices \| None \| MISSING = MISSING`. Adds `organizations` and `care_team` to `__exclude__` and resolves them in `perform_extra_deserialization` (see [Encounter defaults](#encounter-defaults)) |
+| `ScheduleBaseSpec` | shared | `id`, `is_public`, `encounter_type: ClassChoices \| None = None`, `questionnaire_id: str \| None = None`. `__exclude__ = ["resource", "facility"]`. Sets the extension resource type to `schedule` |
+| `ScheduleWriteSpec` | write · shared | Base + `organizations: list[UUID4] = []`, `care_team: list[EncounterCareTeamMemberSpec] = []`, `encounter_type: ClassChoices \| None \| MISSING = MISSING`, `questionnaire_id: str \| None \| MISSING = MISSING`. Extends `ExtensionValidator`, so `extensions` is checked against the registered `schedule` extensions. Adds `organizations` and `care_team` to `__exclude__` and resolves them in `perform_extra_deserialization` (see [Encounter defaults](#encounter-defaults)) |
 | `ScheduleCreateSpec` | write · create | `ScheduleWriteSpec` + `facility`, `name`, `valid_from`, `valid_to`, `availabilities: list[AvailabilityForScheduleSpec]`, `resource_type`, `resource_id`. Validates that neither date's local date is before today, `valid_from ≤ valid_to`, and cross-availability non-overlap. `perform_extra_deserialization` sets `facility`, `_resource_id`, `_resource_type`, and `availabilities` on the instance for the viewset, then runs the `ScheduleWriteSpec` step |
 | `ScheduleUpdateSpec` | write · update | `ScheduleWriteSpec` + `name`, `valid_from`, `valid_to`. `perform_extra_deserialization` blocks narrowing validity that would drop allocated slots — it compares `Sum(TokenSlot.allocated)` across the old vs new range and raises if they differ — then runs the `ScheduleWriteSpec` step |
-| `ScheduleReadSpec` | read · list | Base fields plus `name`, `valid_from`, `valid_to`, `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`. Also the response of `set_charge_item_definition`. `resource_type` is declared, but `perform_extra_serialization` does not set it and `Schedule` has no field with that name |
-| `ScheduleRetrieveSpec` | read · detail | `ScheduleReadSpec` + `organizations: list[dict]`, `care_team: list[dict]`, filled (with `encounter_type`) by `serialize_schedule_metadata()`. The viewset's `pydantic_retrieve_model` |
+| `ScheduleReadSpec` | read · list | Base fields plus `name`, `valid_from`, `valid_to`, `availabilities` (re-serialized from `Availability` rows), `resource_type`, `charge_item_definition` / `revisit_charge_item_definition` (full `ChargeItemDefinitionReadSpec` or `null`), `revisit_allowed_days`, `created_by`, `updated_by`, and the rendered `extensions`. Also the response of `set_charge_item_definition`. `resource_type` is declared, but `perform_extra_serialization` does not set it and `Schedule` has no field with that name |
+| `ScheduleRetrieveSpec` | read · detail | `ScheduleReadSpec` + `organizations: list[dict]`, `care_team: list[dict]`, filled (with `encounter_type` and `questionnaire_id`) by `serialize_schedule_metadata()`. Renders `extensions` with `ExtensionRetrieveRenderer`. The viewset's `pydantic_retrieve_model` |
 | `AvailabilityBaseSpec` | shared | `id`. `__exclude__ = ["schedule"]` |
 | `AvailabilityForScheduleSpec` | write/read (nested in schedule) | `name`, `slot_type`, `slot_size_in_minutes`, `tokens_per_slot`, `create_tokens`, `reason`, `availability: list[AvailabilityDateTimeSpec]`. Carries the availability + slot-type validators |
 | `AvailabilityCreateSpec` | write · create (standalone) | Adds `schedule: UUID4`; on create, re-checks overlap against all existing availabilities of that schedule |

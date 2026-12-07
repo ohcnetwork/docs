@@ -51,6 +51,15 @@ The Django model is only the storage layer: `code`, `names`, `storage_guidelines
 | `names` | `JSONField` (list), nullable | `list[ProductName] \| None`. See [ProductName](#productname) |
 | `names_cache` | `CharField(2048)`, nullable | `name` plus every `names[].name`, space-joined, rebuilt on each `save()` by `set_names_cache()`. Searched by the `alternate_names` filter. In no spec; never set it from clients |
 
+### Tags
+
+New in Care 3.1. The viewset uses `EMRTagMixin` with `resource_type = product_knowledge`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `tags` | `ArrayField[int]` | `default=list`. [Tag config](../platform/tag-config.mdx) IDs applied to the record. Rendered as tag objects in `ProductKnowledgeReadSpec` through `SingleFacilityTagManager().render_tags()` |
+| `tags_data` | `JSONField` | `default=dict`. Per-tag metadata keyed by tag ID string, holding the tag's expiry. The tag manager writes an entry when it sets a tag that has an expiry, and removes it when the tag is unset. In no spec |
+
 ### Coding & definition (JSON fields)
 
 The model stores these as nullable `JSONField`s; the spec enforces the shapes below.
@@ -224,7 +233,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`).
 | `BaseProductKnowledgeSpec` | shared base | `__exclude__ = ["facility"]`. Fields: `id`, `alternate_identifier`, `status`, `product_type`, `code`, `base_unit` (required, UCUM-bound), `name`, `names`, `storage_guidelines`, `definitional` |
 | `ProductKnowledgeUpdateSpec` | write · update | Adds `category: str \| None` (resource category slug) and `slug_value: SlugType` (required). On deserialize, resolves `category` with `ResourceCategory.objects.get(slug=...)` and sets `obj.slug = slug_value` |
 | `ProductKnowledgeWriteSpec` | write · create | Extends the update spec; adds `facility: UUID4 \| None`. On deserialize, runs the update-spec logic, then resolves `facility` by external id |
-| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), and `slug` |
+| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), `slug`, and `tags` (rendered tag objects, default `[]`) |
 
 ### Validation & bound value sets
 
@@ -240,6 +249,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`).
 - `facility` is set only on create, from `ProductKnowledgeWriteSpec.facility`.
 - The viewset prefixes `slug` on create and update; the model rebuilds `names_cache` in `save()`.
 - `is_instance_level`, `slug_config`, and the serialized `category` are computed on read; none of them is a stored column.
+- Tags: the create body can carry `tags: [{ tag, expiry_offset? }]`, and `POST .../set_tags/` and `POST .../remove_tags/` change them later. A tag must have `resource` `product_knowledge` and belong to this facility or to the instance. See [Tag config](../platform/tag-config.mdx).
 
 ## Methods & save behaviour
 
@@ -286,6 +296,7 @@ There is no delete endpoint. The UI's "Delete" action sends a `PUT` that sets `s
 | `status`, `product_type`, `alternate_identifier` | Exact match, case-insensitive |
 | `name`, `alternate_names` | Trigram similarity above 0.1 on `name` or `names_cache`, ordered by similarity |
 | `facility_is_null` | Null filter on `facility` |
+| `tags`, `tags_behavior` | Comma-separated tag UUIDs; `tags_behavior` `any` (default) matches any of them, `all` every one. Needs `facility` |
 | `ordering` | `created_date` or `modified_date` |
 
 ### Scoping and authorization
