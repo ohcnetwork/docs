@@ -43,6 +43,15 @@ The Django model is only the storage layer: `code`, `names`, `storage_guidelines
 | `product_type` | `CharField(255)` | Spec-constrained to `ProductTypeOptions` (required) |
 | `category` | `FK → emr.ResourceCategory` | `PROTECT`, nullable. Classifies the record into a [resource category](../platform/resource-category.mdx). Written as a category slug string; read returns the serialized category |
 
+### Tags
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `tags` | `ArrayField[int]`, default `[]` | IDs of the [tag configs](../platform/tag-config.mdx) applied to the record. Set through the viewset tag actions (`EMRTagMixin`), not the create or update body. Read back as rendered tag objects |
+| `tags_data` | `JSONField`, default `{}` | Denormalized tag payload kept by the tag manager. Platform-maintained; no spec exposes it |
+
+Product knowledge registers as `TagResource.product_knowledge`, so the list endpoint accepts `?tags=<tag config external_id>` (`SingleFacilityTagFilter`). An instance-level record takes instance-level tags; a facility-scoped record takes that facility's tags.
+
 ### Naming
 
 | Field | Type | Notes |
@@ -224,7 +233,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`).
 | `BaseProductKnowledgeSpec` | shared base | `__exclude__ = ["facility"]`. Fields: `id`, `alternate_identifier`, `status`, `product_type`, `code`, `base_unit` (required, UCUM-bound), `name`, `names`, `storage_guidelines`, `definitional` |
 | `ProductKnowledgeUpdateSpec` | write · update | Adds `category: str \| None` (resource category slug) and `slug_value: SlugType` (required). On deserialize, resolves `category` with `ResourceCategory.objects.get(slug=...)` and sets `obj.slug = slug_value` |
 | `ProductKnowledgeWriteSpec` | write · create | Extends the update spec; adds `facility: UUID4 \| None`. On deserialize, runs the update-spec logic, then resolves `facility` by external id |
-| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), and `slug` |
+| `ProductKnowledgeReadSpec` | read · list and detail | Adds `is_instance_level` (true when there is no facility), `category` (serialized resource category), `slug_config` (the parsed slug: `facility` and `slug_value`, or `slug_value` only), `slug`, and `tags` (rendered by `SingleFacilityTagManager`) |
 
 ### Validation & bound value sets
 
@@ -239,7 +248,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`).
 
 - `facility` is set only on create, from `ProductKnowledgeWriteSpec.facility`.
 - The viewset prefixes `slug` on create and update; the model rebuilds `names_cache` in `save()`.
-- `is_instance_level`, `slug_config`, and the serialized `category` are computed on read; none of them is a stored column.
+- `is_instance_level`, `slug_config`, the serialized `category`, and `tags` are computed on read; none of them is a stored column.
 
 ## Methods & save behaviour
 

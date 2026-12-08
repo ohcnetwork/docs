@@ -1,0 +1,188 @@
+---
+sidebar_position: 6
+description: "A DetectedIssue records a clinical risk found against an encounter, the records that caused it, and the mitigations taken."
+---
+
+# Detected Issue
+
+A `DetectedIssue` records a clinical risk found against an encounter — a drug interaction, a dose out of range, a duplicate therapy, an allergy conflict. Each issue points at the records that caused it (`DetectedIssueResource`) and carries the actions taken against it (`DetectedIssueMitigation`). It maps to the FHIR `DetectedIssue` resource.
+
+The Django model (`care/emr/models/detected_issue.py`) is storage only. The enums, the attachable resource types, the validation, and the read/write schemas live in the Pydantic resource specs (`care/emr/resources/detected_issue/`).
+
+**Source:**
+- Model: [`care/emr/models/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/detected_issue.py)
+- Resource specs: [`spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/spec.py), [`constants.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/constants.py)
+- Viewset: [`care/emr/api/viewsets/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/detected_issue.py)
+- Permissions: [`care/security/permissions/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/permissions/detected_issue.py)
+
+## Models
+
+| Model | Purpose |
+| --- | --- |
+| `DetectedIssue` | A clinical risk detected for a patient within one encounter |
+| `DetectedIssueMitigation` | A note recording the action taken against an issue |
+| `DetectedIssueResource` | A link from an issue to a clinical record that caused it |
+
+All three extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care EMR base that provides `external_id`, `created_date`/`modified_date`, soft-delete via `deleted`, `created_by`/`updated_by`, and `history`/`meta` JSON.
+
+## `DetectedIssue` fields
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `status` | `CharField(25)` | Lifecycle state. Spec binds to [`DetectedIssueStatusOptions`](#detectedissuestatusoptions-values); **required** on create |
+| `category` | `CharField(25)` | Kind of alert. Spec binds to [`DetectedIssueCategoryOptions`](#detectedissuecategoryoptions-values); **required** on create |
+| `severity` | `CharField(25)` | How serious the issue is. Spec binds to [`DetectedIssueSeverityOptions`](#detectedissueseverityoptions-values); **required** on create |
+| `code` | `JSONField`, nullable | Coded description of the issue. Present on the model but no current spec reads or writes it |
+| `encounter` | `FK → Encounter`, `on_delete=PROTECT` | Encounter the issue belongs to. Sent as a UUID on create and resolved server-side; never updated afterwards |
+| `patient` | `FK → Patient`, `on_delete=PROTECT`, not null | Subject of the issue. Taken from the URL, never read from the request body (`__exclude__`) |
+
+Both foreign keys use `PROTECT`, so a patient or encounter with detected issues cannot be deleted while they exist.
+
+## Enums
+
+Every enum is a `str, Enum` in `care/emr/resources/detected_issue/constants.py`. The value stored and serialized is the string in the table.
+
+### `DetectedIssueStatusOptions` values
+
+| Value | Meaning |
+| --- | --- |
+| `draft` | Issue recorded but not yet confirmed |
+| `active` | Issue is current and needs attention |
+| `inactive` | Issue no longer applies |
+| `not_done` | Issue was not acted on |
+| `entered_in_error` | Issue was recorded by mistake |
+
+### `DetectedIssueSeverityOptions` values
+
+| Value |
+| --- |
+| `high` |
+| `moderate` |
+| `low` |
+
+### `DetectedIssueMitigationStatusOptions` values
+
+| Value | Meaning |
+| --- | --- |
+| `active` | The mitigation stands. Model default |
+| `entered_in_error` | The mitigation was recorded by mistake |
+
+### `DetectedIssueCategoryOptions` values
+
+`category` uses the FHIR DetectedIssue category value set, with codes from the HL7 v3 `ActCode` code system. Care drops the abstract grouping codes (the `notSelectable` ones prefixed with `_`), so every value below is directly selectable. The list is long; these are the groups and some common members.
+
+| Group | Values |
+| --- | --- |
+| Product and interaction alerts | `FOOD`, `TPROD`, `DRG`, `NHP`, `NONRX` |
+| Patient-state alerts | `OBSA`, `AGE`, `ADALRT`, `GEALRT`, `PEALRT`, `COND`, `HGHT`, `WGHT`, `LACT`, `PREG`, `GEN`, `GEND`, `LAB` |
+| Reaction and allergy alerts | `CREACT`, `REACT`, `ALGY`, `INT`, `RREACT`, `RALG`, `RAR`, `RINT`, `PREVINEF` |
+| Therapy duplication | `DUPTHPY`, `DUPTHPCLS`, `DUPTHPGEN` |
+| Misuse and compliance | `ABUSE`, `FRAUD`, `PLYDOC`, `PLYPHRM`, `COMPLY` |
+| Dosage problems | `DACT`, `DOSE`, `MDOSE`, `DOSECOND`, `DOSEH`, `DOSEL`, `DOSEHINDA`, `DOSELINDA`, `DOSEHIND`, `DOSELIND`, `DOSEHINDW`, `DOSELINDW`, `DOSEHINDSA`, `DOSELINDSA`, `DOSEDUR`, `DOSEDURH`, `DOSEDURL`, `DOSEDURHIND`, `DOSEDURLIND`, `DOSEIVL`, `DOSEIVLIND` |
+| Timing problems | `TIME`, `TIMING`, `INTERVAL`, `MINFREQ`, `ENDLATE`, `STRTLATE`, `ALRTENDLATE`, `ALRTSTRTLATE`, `TOOLATE`, `TOOSOON`, `HELD` |
+| Fulfillment and equivalence | `FULFIL`, `ALLDONE`, `NOTACTN`, `NOTEQUIV`, `NOTEQUIVGEN`, `NOTEQUIVTHER` |
+| Record and preference | `HISTORIC`, `PATPREF`, `PATPREFALT`, `CAREGAP`, `CODINGGAP` |
+
+Read [`constants.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/constants.py) for the full list and the per-code labels.
+
+### `DetectedIssueResourceType` values
+
+The record types that an issue can point at. Each value maps to a resource handler that loads, authorizes, and renders the target.
+
+| Value |
+| --- |
+| `diagnostic_report` |
+| `observation` |
+| `condition` |
+| `allergy_intolerance` |
+| `service_request` |
+| `specimen` |
+| `questionnaire_response` |
+| `file_upload` |
+| `immunization` |
+| `medication_request` |
+
+## Related models
+
+### `DetectedIssueMitigation`
+
+An action taken against an issue. Mitigations are append-only: you create them, and the only update allowed is to mark one `entered_in_error`.
+
+```text
+detected_issue       → FK DetectedIssue (CASCADE, related_name="mitigation")
+note                 → TextField (required, non-blank after strip)
+status               → CharField(25), default "active"
+entered_in_error_by  → FK users.User (PROTECT, nullable)
+entered_in_error_at  → DateTimeField (nullable)
+```
+
+`entered_in_error_by` and `entered_in_error_at` are set server-side at the moment the status flips, not by the client.
+
+### `DetectedIssueResource`
+
+A link from an issue to the clinical record that caused it.
+
+```text
+detected_issue → FK DetectedIssue (CASCADE, related_name="resources")
+resource_type  → CharField(100), bound to DetectedIssueResourceType
+resource_id    → UUIDField (external_id of the target record)
+metadata       → JSONField, default {}
+```
+
+A `UniqueConstraint` named `unique_detected_issue_resource` covers (`resource_type`, `resource_id`, `detected_issue`) where `deleted=False`, so the same record cannot be attached twice to one issue. A duplicate create returns a validation error, not a 500. The resource columns lead the index so that the reverse lookup (issues that reference given records) is an index-only scan.
+
+## Resource specs (API schema)
+
+| Spec class | Role | Exposes / behaviour |
+| --- | --- | --- |
+| `DetectedIssueBaseSpec` | shared base | `id`, `status`, `category`, `severity`. `__exclude__ = ["patient", "encounter", "resources"]` |
+| `DetectedIssueCreateSpec` | write · create | Adds `encounter` (UUID4, **required**) and `resources` (a list of `DetectedIssueResourceCreateSpec`, default `[]`). On create, resolves the encounter and stashes the resources for the viewset to attach |
+| `DetectedIssueUpdateSpec` | write · update | `status`, `category`, `severity`, each sentinel-optional (`MISSING`). Omit a field to keep its stored value. `encounter`, `patient`, and `resources` cannot be updated |
+| `DetectedIssueListSpec` | read · list | Base fields plus `patient` and `encounter` (both external ids), `created_date`, `modified_date`, `created_by`, `updated_by` |
+| `DetectedIssueRetrieveSpec` | read · detail | Extends the list spec with the full `resources` and `mitigation` collections |
+| `DetectedIssueResourceCreateSpec` | write · create | `resource_type`, `resource_id`, `metadata` (default `{}`) |
+| `DetectedIssueResourceReadSpec` | read | Adds `id`, `detected_issue`, timestamps, and audit users |
+| `DetectedIssueMitigationCreateSpec` | write · create | `note` only, whitespace-stripped with `min_length=1`. `extra="forbid"` |
+| `DetectedIssueMitigationUpdateSpec` | write · update | `status` only, and only the literal `entered_in_error`. `extra="forbid"` |
+| `DetectedIssueMitigationReadSpec` | read | `id`, `detected_issue`, `note`, `status`, `entered_in_error_by`, `entered_in_error_at`, timestamps, audit users |
+| `DetectedIssueResourceLookupRequest` | write (action body) | `encounter`, `resource_type`, `resource_ids` (1–100 UUIDs). Body for `POST .../by_resources` |
+| `DetectedIssueResolvedResourceSpec` | read (action response) | `resource_type` plus the rendered `resource`. Response of `GET .../resolve` |
+
+## Methods & save behaviour
+
+- **Patient from the URL.** The viewset reads the patient from the path, sets it on create, and scopes every query to it. A create whose encounter belongs to a different patient is rejected.
+- **Nested resource create.** `perform_create` runs in one transaction: it saves the issue, then attaches each entry of `resources` through the resource viewset, so every attachment gets the same validation as a standalone create.
+- **List is encounter-scoped.** The list endpoint requires an `encounter` query parameter and returns a validation error without it. It also accepts `status` (multi-select), `category`, and `severity` filters, and orders on `created_date` or `modified_date`.
+- **Attachment validation.** Attaching a record checks three things: the caller can write detected issues on the encounter, the caller can read the target record, and the target belongs to the same patient. Files get extra checks — the upload must be complete and not archived, and its association must resolve to the same patient, encounter, diagnostic report, service request, referral, or consent.
+- **Mitigation update is a one-way flip.** The update path locks the row, and only when the status actually changes does it set `status`, `entered_in_error_by`, and `entered_in_error_at`.
+- **`by_resources` action.** `POST .../by_resources` takes an encounter and up to 100 record ids of one type, and returns every detected issue in that encounter which references any of them, newest first, each in the retrieve shape.
+- **`resolve` action.** `GET` on an attachment returns the target record rendered by its resource handler, after a fresh read authorization.
+
+## Permissions
+
+Detected issues use the encounter permission context, so access follows the encounter the issue belongs to.
+
+| Permission | Allows | Default roles |
+| --- | --- | --- |
+| `can_read_detected_issue` | Read detected issues of an encounter | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| `can_write_detected_issue` | Create and update detected issues, their resources, and their mitigations | Facility Admin, Admin, Doctor, Nurse |
+
+Child records inherit the check: writing a mitigation or an attachment needs write access on the parent issue's encounter.
+
+## API integration notes
+
+- Endpoints are nested under a patient: issues under the patient, then mitigations and resources under an issue.
+- Always send `encounter` on create, and always send it as a query parameter when listing.
+- Send `status`, `category`, and `severity` as the enum strings; `category` must be an HL7 v3 `ActCode` value from the Care list.
+- Do not send `patient`, `external_id`, audit fields, or `deleted` — the server owns them.
+- A record cannot be attached twice to the same issue. Detach and re-attach instead of retrying a duplicate create.
+- Mitigations are not editable. To correct one, mark it `entered_in_error` and add a new one.
+
+## Related
+
+- Reference: [Patient](../clinical/patient)
+- Reference: [Encounter](../clinical/encounter.mdx)
+- Reference: [Medication request](../medications/medication-request.mdx)
+- Reference: [Allergy intolerance](../clinical/allergy-intolerance.mdx)
+- Reference: [Base model](../foundation/base-model.mdx)
+- Source: [detected_issue.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/detected_issue.py) · [spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/spec.py) · [constants.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/constants.py)

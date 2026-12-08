@@ -35,6 +35,15 @@ The Django model is only the storage layer: `code`, `names`, `storage_guidelines
 | `product_type` | `CharField(255)` | Product category. Spec-constrained to `ProductTypeOptions` (required) |
 | `category` | `FK → emr.ResourceCategory` | `CASCADE`, nullable; classifies the product into a [resource category](../platform/resource-category.mdx). Write it as a category **slug** string, resolved via `ResourceCategory.objects.get(slug=...)`; read returns it as a nested object |
 
+### Tags
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `tags` | `ArrayField[int]` | Default `[]`. IDs of the [tag configs](../platform/tag-config.mdx) applied to the definition. Written through the tag actions of the viewset (`EMRTagMixin`), not the create/update body; read back as objects via `SingleFacilityTagManager().render_tags()` |
+| `tags_data` | `JSONField` | Default `{}`. Denormalized tag payload maintained by the tag manager. Platform-maintained, absent from every spec |
+
+Product knowledge registers as `TagResource.product_knowledge`, so the list endpoint accepts a `tags` query parameter (`SingleFacilityTagFilter`) and returns only definitions carrying that tag. An instance-level definition takes instance-level tags; a facility-scoped definition takes that facility's tags.
+
 ### Naming
 
 | Field | Type | Notes |
@@ -204,7 +213,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`), which provide
 | `BaseProductKnowledgeSpec` | shared base | `__exclude__ = ["facility"]`. Fields: `id`, `alternate_identifier`, `status`, `product_type`, `code`, `base_unit` (required, UCUM-bound), `name`, `names`, `storage_guidelines`, `definitional` |
 | `ProductKnowledgeUpdateSpec` | write · update | Adds `category: str \| None` (resource-category **slug**) and `slug_value: SlugType` (required). On deserialize, resolves `category` via `ResourceCategory.objects.get(slug=...)` and sets `obj.slug = self.slug_value` |
 | `ProductKnowledgeWriteSpec` | write · create | Extends the update spec; adds `facility: UUID4 \| None`. On deserialize, runs the update-spec logic, then resolves `facility` via `Facility.objects.get(external_id=...)` when supplied |
-| `ProductKnowledgeReadSpec` | read · detail/list | Adds `is_instance_level: bool`, `category: dict \| None`, `slug_config: dict`, `slug: str`. On serialize, sets `id = external_id`, `is_instance_level = not facility_id`, serializes `category` via `ResourceCategoryReadSpec`, and sets `slug_config = parse_slug(slug)` |
+| `ProductKnowledgeReadSpec` | read · detail/list | Adds `is_instance_level: bool`, `category: dict \| None`, `slug_config: dict`, `slug: str`, `tags: list[dict]`. On serialize, sets `id = external_id`, `is_instance_level = not facility_id`, serializes `category` via `ResourceCategoryReadSpec`, sets `slug_config = parse_slug(slug)`, and renders `tags` via `SingleFacilityTagManager` |
 
 ### Validation & bound value sets
 
@@ -218,7 +227,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`), which provide
 
 - `facility` never flows through the generic field loop (it sits in `__exclude__`); only `ProductKnowledgeWriteSpec` (create) sets it, from the `facility` UUID.
 - `slug` is set server-side from `slug_value`; `names_cache` is rebuilt in the model's `save()` (see below).
-- On read, `is_instance_level`, `slug_config`, and the serialized `category` are computed in `perform_extra_serialization` — none are stored columns.
+- On read, `is_instance_level`, `slug_config`, the serialized `category`, and `tags` are computed in `perform_extra_serialization` — none are stored columns.
 
 ## Methods & save behaviour
 
@@ -238,6 +247,7 @@ Every spec builds on `EMRResource` (`care/emr/resources/base.py`), which provide
 - `product_type` decides what `definitional` means (`medication`, `nutritional_product`, or `consumable`).
 - `facility` controls scope: omit it for instance-wide, set it for facility-local. Address records by slug (`i-<slug>` or `f-<facility_external_id>-<slug>`); the parsed parts come back as `slug_config`.
 - `code`, `names`, `storage_guidelines`, `definitional`, and `base_unit` carry their structure and value-set binding in the spec, not the model. `base_unit` is required.
+- Tags are applied through the viewset tag actions and filtered on list with `?tags=<tag_config_external_id>`. The `tags` key in a response is a rendered list of tag objects, not the raw ID array.
 
 ## Related
 
