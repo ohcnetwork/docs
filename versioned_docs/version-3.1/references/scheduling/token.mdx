@@ -38,7 +38,7 @@ All four extend [`EMRBaseModel`](../foundation/base-model.mdx), the shared Care 
 | `queue` | `FK → TokenQueue` (CASCADE) | yes (server) | Taken from the URL queue, not the body |
 | `category` | `FK → TokenCategory` (CASCADE) | yes | Resolved from the `category` UUID on create. Must be in the same facility as the queue |
 | `sub_queue` | `FK → TokenSubQueue` (CASCADE) | optional | Nullable. Must match the queue's facility **and** resource |
-| `number` | `IntegerField` | yes (server) | Auto-assigned: `count(tokens in queue with same category) + 1` |
+| `number` | `IntegerField` | yes (server) | Auto-assigned by `Token.get_next_number(queue, category)`: the highest `number` for that queue and category, plus 1. Deleted tokens count, so a number is never reused |
 | `status` | `CharField(255)` | yes (server) | `TokenStatusOptions` enum (below). Starts at `CREATED` |
 | `is_next` | `BooleanField` (default `False`) | server | Queue-progression flag; clients never write it |
 | `note` | `TextField` | optional | Nullable free-text note |
@@ -186,7 +186,8 @@ What happens on write, from `perform_extra_deserialization` and the viewset:
 
 ## Methods & save behaviour
 
-- **Number assignment** — `Token.number` is `count(tokens with same queue + category) + 1`, computed inside a `Lock("booking:token:{queue.id}")` and an atomic transaction so two tokens can't claim the same number.
+- **Number assignment** — `Token.number` comes from `Token.get_next_number(queue, category)`, which takes `Max("number")` over the `_base_manager` (soft-deleted rows included) for that queue and category and adds 1. It runs inside a `Lock("booking:token:{queue.id}")` and an atomic transaction, so two tokens can't claim the same number. Because deleted tokens count, deleting token `1` does not free that number for a later token.
+- **Sub-queue delete guard** — `TokenSubQueue.validate_destroy` rejects the delete when any token points at the sub-queue (soft-deleted tokens included, through `_base_manager`) or when `current_token` is set, with "Cannot delete a token sub-queue referenced by tokens".
 - **Status lifecycle** — create forces `CREATED`; `set_next` and `set_next_token_to_subqueue` set `IN_PROGRESS`; delete sets `ENTERED_IN_ERROR`. Status is a single field, with no separate history table.
 - **Queue progression** — custom actions maintain `current_token` (on `TokenSubQueue`) and `is_next`; clients never write them directly:
   - `Token` action `set_next` (`POST .../{id}/set_next`, body `{ sub_queue }`) points the sub-queue's `current_token` at this token and marks it `IN_PROGRESS`.
