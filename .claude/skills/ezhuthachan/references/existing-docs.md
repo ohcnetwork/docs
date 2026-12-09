@@ -72,7 +72,7 @@ Concepts and references show up on their own: their sidebar entry is autogenerat
 
 ## What you write, and what you link
 
-You write concept and flow pages into the versioned docs. You do not write a reference page unless the user asks. You do not write a playbook. If a deployment playbook already walks through this module, link it.
+You write concept and flow pages into the versioned docs. You do not write a reference page unless the user asks. You write a playbook only when the user asks for one; then read `playbooks.md`. If a deployment playbook already walks through this module, link it.
 
 Use the heading and the terms the existing page uses, where the pinned code still supports them. One term for one thing includes the pages already on the site.
 

@@ -1,0 +1,255 @@
+---
+sidebar_position: 10
+description: "How the stores desk checks stock, buys from vendors with purchase orders and purchase deliveries, and moves stock between locations with internal transfers in Care 3.0."
+---
+
+# Stores and inventory
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The stores desk keeps the stock of medicines and supplies at the locations of the facility. It checks stock levels, buys from vendors with purchase orders and purchase deliveries at a store location, and moves stock between locations of the same facility with internal transfers.
+
+Stock at a location is held as [inventory items](/3.0/concepts/supply/inventory-item) of [products](/3.0/concepts/supply/product). The items of an order, for a purchase or for a transfer, are [supply requests](/3.0/concepts/supply/supply-request), and the items of a delivery are [supply deliveries](/3.0/concepts/supply/supply-delivery). The [Pharmacy](./pharmacy.mdx) desk takes stock out of its location when it bills medicines.
+
+## Before you start
+
+- Each location that holds stock uses inventory: its inventory usage is not None.
+- The location that buys from vendors has the inventory usage Store.
+- Your vendors are set up in Care as organizations of the type product supplier.
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Check stock levels | Can Read Inventory Item | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the location |
+| Raise a purchase order | Can Read Supply Request | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the store location |
+| Raise a purchase order | Can Create Supply Request on Facility | Staff, Doctor, Nurse, Facility Admin, Admin, held at the store location |
+| Record a purchase delivery | Can Read Supply Delivery | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the store location |
+| Record a purchase delivery (start from an order, close the order) | Can Read Supply Request | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the store location |
+| Record a purchase delivery | Can Create External Supply Delivery on Facility | Facility Admin, Admin, held at the store location |
+| Record a purchase delivery (save a new item) | Can Create Product on Facility, and Can Create Charge Item Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Record a purchase delivery (close the purchase order) | Can Create Supply Request on Facility | Staff, Doctor, Nurse, Facility Admin, Admin, held at the store location |
+| Raise a stock request | Can Read Supply Request | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the receiving location |
+| Raise a stock request | Can Create Supply Request on Facility | Staff, Doctor, Nurse, Facility Admin, Admin, held at the receiving location |
+| Dispatch a stock request | Can Read Supply Request | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the supplying location |
+| Dispatch a stock request (open the new delivery) | Can Read Supply Delivery | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the supplying location |
+| Dispatch a stock request (choose stock lots) | Can Read Inventory Item | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the supplying location |
+| Dispatch a stock request | Can Create Supply Delivery on Facility | Facility Admin, Admin, held at the supplying location |
+| Receive a delivery and mark it completed | Can Read Supply Delivery | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the receiving location |
+| Receive a delivery and mark it completed (receive the items) | Can Create Supply Delivery on Facility | Facility Admin, Admin, held at the receiving location |
+| Receive a delivery and mark it completed (mark the delivery completed) | Can Create Supply Delivery on Facility | Facility Admin, Admin, held at the supplying location |
+| Receive a delivery and mark it completed (open and close the request) | Can Read Supply Request | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the receiving location |
+| Receive a delivery and mark it completed (close the request) | Can Create Supply Request on Facility | Staff, Doctor, Nurse, Facility Admin, Admin, held at the receiving location |
+
+Every task also needs Can List Facility Locations, held at the location, which the default roles Pharmacist, Staff, Doctor, Nurse, Administrator, Facility Admin and Admin hold.
+
+A permission held at a location is held in a department linked to that location or to its parent location. It can also be held in a parent of that department, or in the facility's root department, Administration.
+
+Note: Purchase deliveries need Can Create External Supply Delivery on Facility, which by default only Facility Admin and Admin hold.
+
+Note: The default Pharmacist role can view stock, requests and deliveries, but cannot raise, dispatch or receive transfers.
+
+Note: Staff, Doctor and Nurse can raise purchase orders and stock requests, but cannot record purchase deliveries or dispatch or receive transfers.
+
+Note: Only the receiving location sees **Mark as Completed** on an internal delivery, but Care checks Can Create Supply Delivery on Facility at the supplying location.
+
+Note: A role held in the facility's root department counts at every location of the facility.
+
+## Check stock levels
+
+Check the stock at a location before you order or request more.
+
+1. In the facility sidebar, select **Services**.
+2. Select the card of the service.
+3. Under **Available Locations**, select the card of the location.
+4. In the location's sidebar, under **Inventory**, select **Items**.
+5. To find a product, use **Search Product Knowledge** or **Filters**.
+
+The **Inventory** page lists each stock lot with its **Product**, **Net Content**, **Status**, **Expiration Date**, **Batch** and **Base Price**; **Net Content** is the quantity in stock.
+
+Note: Stock at a location goes up when an item delivered to it is completed, and goes down when a dispense is made there or when an internal delivery out of it is saved.
+
+## Raise a purchase order
+
+The store location raises a purchase order to order items from a vendor.
+
+1. At the store location, in the sidebar under **External Supply**, select **Purchase Orders**.
+2. Select **Create Order**. Keyboard shortcut: `c`.
+3. Fill in the form.
+
+| Field | What to enter |
+| --- | --- |
+| **Name** | A name for the order. Required. |
+| **Vendor/Distributor** | The vendor. The list shows organizations of the type product supplier. Required. |
+| **Intent**, **Category**, **Priority** | Care fills in a default for each. |
+| **Reason** | **Patient Care** or **Ward Stock**. The default is **Ward Stock**. |
+| **Note**, **Order Tags** | Any note and tags for the order. |
+
+4. Select **Create**. Keyboard shortcut: `enter`.
+5. In **Add from Item List**, choose an item.
+6. Enter the item's **Quantity**.
+7. To add more items, use **Add Item**.
+8. Select **Save List**.
+9. Under **Review and finalise this request order**, select **Mark as Approved**. Keyboard shortcut: `m`.
+
+After approval, **Create Delivery Order** appears on the purchase order.
+
+## Record a purchase delivery
+
+The store location records a purchase delivery when items arrive from a vendor, and receives the items into its stock.
+
+1. Start the delivery in one of these ways:
+   - In the sidebar under **External Supply**, select **Purchase Deliveries**. Then select **Create Delivery**. Keyboard shortcut: `c`.
+   - Or open **Purchase Orders**. Select **See Details** on the approved order. Then select **Create Delivery Order**. Keyboard shortcut: `c`.
+2. Fill in the form. When the delivery comes from an order, Care fills in the fields from the order.
+
+| Field | What to enter |
+| --- | --- |
+| **Name** | A name for the delivery. |
+| **Vendor/Distributor** | The vendor. |
+| **Note** | Any note for the delivery. |
+| **Tags** | Any tags for the delivery. |
+
+3. Select **Create**. Keyboard shortcut: `enter`.
+4. Under **Add delivery items**, add the items in one of these ways:
+   - From an order, select **Load from order**. Keyboard shortcut: `l`.
+   - Or select **Add Item** to add items one at a time. Keyboard shortcut: `a`.
+5. Fill in each item row.
+
+| Column | What to enter |
+| --- | --- |
+| **Product** | The product. |
+| **Batch** | The batch number. Required. |
+| **Expiry** | The expiry date. Required. |
+| **Category** | The item's category. Required. Care applies the taxes of the category to the row. |
+| **Pack Size** | The number of units in one pack. |
+| **Pack Qty** | The number of packs. Care calculates **Qty** as **Pack Qty** times **Pack Size**. |
+| **Item Price** (under **Sale**) | The unit price. Required. If you tick **Tax Inclusive**, Care calculates it from the MRP, the taxes and **Pack Size**. |
+| MRP (under **Sale**) | An extra price column that your deployment sets; MRP is the default. |
+| **TPR** (under **Purchase**) | The price of one pack. Care calculates **PR** from **TPR** and **Pack Size**. |
+| **Tax** | The taxes for the item. |
+
+6. Select **Save Changes**. Keyboard shortcut: `shift+enter`.
+7. Select **Mark as Approved**. Keyboard shortcut: `m`.
+8. Select the items.
+9. Select **Receive & Update Stock**. Keyboard shortcut: `enter`.
+10. Choose the **Receiving Status**: **Completed** or **Abandoned**.
+11. For **Completed**, choose the **Item Condition?**: **Normal** or **Damaged**.
+12. Select **Confirm**. Keyboard shortcut: `shift+enter`. Care adds the items received as **Completed** to stock, including those marked **Damaged**.
+13. When every item is received, select **Mark as Completed**. Keyboard shortcut: `m`.
+14. If the delivery came from a purchase order, open **Purchase Orders**.
+15. Select **See Details** on the order.
+16. In the order's menu, select **Mark as Completed**.
+
+The delivery is completed, and the items are in the store location's stock.
+
+Note: Care does not complete the purchase order when its deliveries are completed.
+
+## Raise a stock request
+
+The receiving location raises a stock request to ask another location of the facility for items.
+
+1. At the receiving location, in the sidebar under **Internal Transfers**, select **To Receive**.
+2. On the **Requests Raised** tab, select **Raise Stock Request**. Keyboard shortcut: `r`.
+3. Fill in the form.
+
+| Field | What to enter |
+| --- | --- |
+| **Name** | A name for the request. Required. |
+| **Deliver From** | The supplying location. The list shows the facility's other locations that use inventory. Required. |
+| **Intent**, **Category**, **Priority** | Care fills in a default for each. |
+| **Reason** | **Patient Care** or **Ward Stock**. The default is **Ward Stock**. |
+| **Note**, **Order Tags** | Any note and tags for the request. |
+
+4. Select **Create**. Keyboard shortcut: `enter`.
+5. In **Add from Item List**, choose an item.
+6. Enter the item's **Quantity**.
+7. To add more items, use **Add Item**.
+8. Select **Save List**.
+9. Select **Mark as Approved**. Keyboard shortcut: `m`.
+
+The supplying location sees the request only after you approve it.
+
+## Dispatch a stock request
+
+The supplying location sends the requested items to the receiving location.
+
+1. At the supplying location, in the sidebar under **Internal Transfers**, select **To Dispatch**.
+2. On the **Requests to Dispatch** tab, under **Pending**, select **See Details** on the request.
+3. Select **Create Delivery Order**. Keyboard shortcut: `c`.
+4. Check the form. Care fills in the name and **Deliver To** from the request, and **Deliver To** cannot be changed.
+5. Select **Create**. Keyboard shortcut: `enter`.
+6. Add the items in one of these ways:
+   - Select **Load from order** to load the requested items. Keyboard shortcut: `l`.
+   - Or select **Add Item** to add items. Keyboard shortcut: `a`.
+7. For each item, choose the stock lot. Every item needs one.
+8. Enter the quantity of each item.
+9. Select **Save Changes**. Keyboard shortcut: `shift+enter`. The items leave the supplying location's stock at this point.
+10. Select **Mark as Approved**. Keyboard shortcut: `m`.
+
+The delivery appears at the receiving location under **Incoming Deliveries**, as **In Transit**.
+
+## Receive a delivery and mark it completed
+
+The receiving location receives the items into its stock, marks the delivery completed, and closes its stock request.
+
+1. At the receiving location, in the sidebar under **Internal Transfers**, select **To Receive**.
+2. On the **Incoming Deliveries** tab, under **In Transit**, select **View Details** on the delivery.
+3. Select the items.
+4. Select **Receive & Update Stock**. Keyboard shortcut: `enter`.
+5. Choose the **Receiving Status**: **Completed** or **Abandoned**.
+6. For **Completed**, choose the **Item Condition?**: **Normal** or **Damaged**.
+7. Select **Confirm**. Keyboard shortcut: `shift+enter`. Care adds the items received as **Completed** to stock, including those marked **Damaged**.
+8. When every item is received, select **Mark as Completed**. Keyboard shortcut: `m`.
+9. To close the request, open the **Requests Raised** tab.
+10. Select **See Details** on the request.
+11. In the request's menu, select **Mark as Completed**.
+
+The delivery and the request are completed, and the items are in the receiving location's stock.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| Care shows "External supply isn't available here". | Open the store location. Purchase orders and deliveries are only available at a location whose inventory usage is Store. |
+| Care shows "Inventory and pharmacy aren't available here". | The location's inventory usage is None. Use a location whose inventory usage is not None. |
+| The supplying location cannot find the request under **Requests to Dispatch**. | Ask the receiving location to select **Mark as Approved** on the request. |
+| Care shows "Please select a stock item at row" and a row number when you save a dispatch. | Choose a stock lot in that row. |
+| Care refuses a dispatch with "Insufficient stock". | Choose another stock lot, or enter a smaller quantity. |
+| Care refuses a dispatch with "Supplied inventory item is not part of the origin or its children". | Choose a stock lot that is at the supplying location. |
+| Care shows "Batch number is required at row", "Expiry date is required at row", "Category is required at row" or "Unit price is required at row" when you save a purchase delivery. | Fill in the missing value in that row. |
+| Care says that you cannot add more items in a single request. | One order holds at most 100 items, unless your deployment sets another limit. Put the other items in a second order. |
+| **Mark as Completed** on an internal delivery shows "Cannot write delivery orders". | Ask for a role that holds Can Create Supply Delivery on Facility at the supplying location or in the facility's root department. By default, Facility Admin and Admin hold it. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Where purchase orders are raised | The pharmacy location, so its inventory usage is Store. |
+| Where purchase deliveries are recorded | The pharmacy location. |
+| Price columns entered on purchase deliveries | MRP and TPR. |
+| Supplying location for internal stock requests | The pharmacy location. |
+
+## Related
+
+Concepts:
+
+- [Product](/3.0/concepts/supply/product)
+- [Inventory Item](/3.0/concepts/supply/inventory-item)
+- [Supply Request](/3.0/concepts/supply/supply-request)
+- [Supply Delivery](/3.0/concepts/supply/supply-delivery)
+- [Product Knowledge](/3.0/concepts/definitions/product-knowledge)
+- [Charge Item Definition](/3.0/concepts/definitions/charge-item-definition)
+- [Location](/3.0/concepts/facility/location)
+- [Healthcare Service](/3.0/concepts/facility/healthcare-service)
+
+Playbooks:
+
+- [Pharmacy](./pharmacy.mdx)
