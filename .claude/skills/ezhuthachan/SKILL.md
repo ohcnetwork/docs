@@ -60,7 +60,7 @@ Work through the stages your job needs, in order. Read the reference for a stage
 | 2. Intake | Ask what the session is for, then which Care version, which branches, how to get the code, which pages and media. Pin the code to exact commits. Check that the module exists there. See which pages the site already has | `references/setup.md`, `references/existing-docs.md` |
 | 3. Research | Read the pinned code and the existing pages. Record facts with their evidence. Find the user tasks. Trace the permission path of each. Probe what a run can settle. Record findings, and file only the certain ones the user approves | `references/research.md`, `references/permissions.md`, `references/probes.md`, `references/issues.md`, `references/existing-docs.md` |
 | 4. Confirm | Show the proposed pages and every open question. Wait for the user | `references/questions.md` |
-| 5. Write | Draft each page from confirmed facts only, then review it with fresh eyes | `references/writing.md` |
+| 5. Write | Draft each page from confirmed facts only, then review it with fresh eyes | `references/writing.md`, and `references/playbooks.md` when the user asked for a playbook |
 | 6. Media | If wanted: agree on an environment, record the flows, take screenshots, confirm permissions at runtime. Narrate and subtitle the videos, blur what must not be public, and make the thumbnails | `references/media.md`, `references/narration.md`, `references/youtube.md` |
 | 7. Publish | Place the pages in a docs checkout, upload the videos to YouTube and embed them, pass the build, open a pull request | `references/publishing.md`, `references/youtube.md` |
 | 8. Wrap up | Report, propose what to remember, close the session | below |
