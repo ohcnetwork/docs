@@ -11,8 +11,12 @@
 //        synthetic content question. Without it the helper stops: the skill does not decide it.
 //   4. await __yt.thumbnail()                   finds the custom thumbnail input; then file_upload
 //                                               the JPG into it; then await __yt.thumbnailSet()
+//                                               ({ limit: true } at the daily thumbnail limit: carry on)
 //   5. await __yt.toSubtitles()                 then file_upload the VTT into the "with timing" input
 //   6. await __yt.finish()                      Public, Publish; returns the youtu.be link
+//
+// A thumbnail that could not be set during the upload is set later on the video's edit page with
+// thumb_check.js and thumb_save.js, which are pasted on their own: each edit page is a new page load.
 //
 // There is deliberately no helper that deletes, appeals or answers a strike or removal notice.
 // Never confirm a YouTube delete, strike, warning or appeal dialog automatically: show it to the
@@ -38,7 +42,12 @@ window.__yt = {
   // Refuse to act while a dangerous dialog is open; the user handles those.
   guard() {
     const d = [...document.querySelectorAll('ytcp-dialog, tp-yt-paper-dialog, ytcp-confirmation-dialog')].find(e => this.vis(e) &&
-      !e.closest('ytcp-uploads-dialog') && /delete|strike|appeal|warning|community guidelines|removed/i.test(e.innerText || ''));
+      !e.closest('ytcp-uploads-dialog') &&
+      // The "Video published" share box shows the video's own title, which can say "Delete" (2 Dec 2026).
+      !e.closest('ytcp-video-share-dialog') && !/^\s*Video published/.test(e.innerText || '') &&
+      // The subtitle editor is a dialog too, and a flow's own subtitles can say "delete" (30 Nov 2026).
+      !e.querySelector('ytve-captions-editor, ytve-editor, [class*="captions-editor"]') && !/Edit timings|Edit as text/.test(e.innerText || '') &&
+      /delete|strike|appeal|warning|community guidelines|removed/i.test(e.innerText || ''));
     return d ? { err: 'a delete, strike or removal dialog is open; stop and show it to the user', text: d.innerText.slice(0, 300) } : null;
   },
   setText(box, text) {
@@ -76,11 +85,13 @@ window.__yt = {
     const dbox = d.querySelector('#description-textarea #textbox');
     this.setText(dbox, desc);
     d.querySelector('ytcp-video-metadata-playlists ytcp-dropdown-trigger, ytcp-video-metadata-playlists #basics')?.click();
-    const esc = opts.playlist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const cb = await this.waitFor(() => [...document.querySelectorAll('tp-yt-paper-checkbox, ytcp-checkbox-lit')].find(c => this.vis(c) &&
-      new RegExp(esc).test(c.closest('li, ytcp-ve, label, div')?.innerText || c.innerText || '')), 6000);
+      (c.closest('li')?.innerText || c.parentElement?.innerText || '').trim().startsWith(opts.playlist)), 6000);
     let pl = 'no-checkbox';
-    if (cb) { if (cb.getAttribute('aria-checked') !== 'true') cb.click(); pl = 'ticked'; }
+    // ytcp-checkbox-lit has no aria-checked on the host; its .checked property is the state (1 Dec 2026).
+    const shown0 = d.querySelector('ytcp-video-metadata-playlists')?.innerText || '';
+    if (shown0.includes(opts.playlist)) pl = 'already';
+    else if (cb) { if (!cb.checked) cb.click(); await this.sleep(300); pl = cb.checked ? 'ticked' : 'not-ticked'; }
     await this.sleep(300);
     this.btn(/^Done$/)?.click();
     await this.sleep(500);
@@ -117,10 +128,16 @@ window.__yt = {
     if (disabled || /verify|verification/i.test(box.innerText)) return { err: 'custom thumbnails need a verified channel; ask the user to verify it (Studio > Settings > Channel > Feature eligibility)' };
     return { ok: !!input, input: input ? (input.id || input.name || 'file input') : 'not found' };
   },
+  // { custom: true } when the thumbnail took. { limit: true } when Studio says "Daily custom thumbnail
+  // limit reached": go on with the upload, record it with --thumb-pending, and set the thumbnail in
+  // the thumbnail pass (youtube.md) once the limit has passed.
   async thumbnailSet() {
+    // Studio swaps the blob preview for an i.ytimg.com URL once it has the file (30 Nov 2026).
     const d = this.dlg();
-    const img = await this.waitFor(() => d.querySelector('ytcp-thumbnail-uploader img[src^="blob:"], ytcp-thumbnails-compact-editor-uploader img[src^="blob:"], ytcp-thumbnail-uploader img[src*="data:"]'), 15000);
-    return { custom: !!img };
+    const sel = 'ytcp-thumbnail-uploader img, ytcp-thumbnails-compact-editor-uploader img';
+    const limit = () => /Daily custom thumbnail limit reached/i.test(document.body.innerText);
+    const img = await this.waitFor(() => limit() || [...d.querySelectorAll(sel)].find(i => /^(blob:|data:|https:\/\/i\d?\.ytimg\.com)/.test(i.getAttribute('src') || '')), 30000);
+    return limit() ? { custom: false, limit: true } : { custom: !!img };
   },
   // Step 5: Video elements > Subtitles > Upload file (leaves the "with timing" dialog open with its file input).
   async toSubtitles() {
@@ -161,6 +178,12 @@ window.__yt = {
     const share = await this.waitFor(() => [...document.querySelectorAll('ytcp-video-share-dialog, ytcp-dialog')].find(e => this.vis(e) && /Video published/.test(e.innerText)), 20000);
     state.published = !!share;
     if (share) { this.btn(/^Close$/, share)?.click(); }
+    // Sometimes Studio says the SD version must finish processing before the video is public; it then
+    // goes public by itself (30 Nov 2026). Close that dialog and report it.
+    if (!share) {
+      const pd = await this.waitFor(() => [...document.querySelectorAll('ytcp-dialog, tp-yt-paper-dialog')].find(e => this.vis(e) && /Video processing/.test(e.innerText) && /public/.test(e.innerText)), 5000);
+      if (pd) { state.processing = 'public after SD processing'; this.btn(/^Close$/, pd)?.click(); await this.sleep(800); }
+    }
     return state;
   },
 };

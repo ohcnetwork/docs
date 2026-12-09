@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Blur personal details in a finished video before it goes to YouTube.
+"""Blur personal details in a finished video, for a video that YouTube removed.
 
-New recordings blur in the browser (assets/recording/blur.ts); for them this is the check. For
-videos recorded without it, it does the whole job. It reads sampled frames with on-device OCR (ocr.swift, macOS Vision), finds what
+Videos are not blurred by default: since 4 December 2026 every name and number on camera is
+invented. When YouTube removes a video and keeps it removed after an appeal, and the user decides
+to publish it again blurred, re-record it with EZ_BLUR=1 (assets/recording/blur.ts), or blur the
+finished video with this script (upload_queue.py prepare --blur runs it). It reads sampled frames with on-device OCR (ocr.swift, macOS Vision), finds what
 must not be shown, and blurs those areas for as long as they are on screen, in one ffmpeg pass.
 The audio is copied and the timing does not change, so the subtitles still fit.
 

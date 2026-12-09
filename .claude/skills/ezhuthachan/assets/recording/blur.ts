@@ -1,5 +1,6 @@
-// Blurs what identifies a person, in the browser, while the flow records. Documentation videos go
-// to YouTube, so the kit turns this on by default; EZ_BLUR=0 turns it off (deck videos).
+// Blurs what identifies a person, in the browser, while the flow records. It is off by default: since
+// 4 December 2026 every name and number on camera is invented, so nothing is blurred. EZ_BLUR=1 turns
+// it on, only to re-record a documentation video that YouTube removed and kept removed after an appeal.
 //
 // What is blurred:
 //   - patient names: the cast's names, from EZ_BLUR_NAMES (comma-separated) or cast.txt beside the

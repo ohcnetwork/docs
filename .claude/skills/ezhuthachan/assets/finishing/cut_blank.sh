@@ -27,7 +27,12 @@ for f in "$@"; do
           -f null - 2>/dev/null | paste - - | sed -E 's/frame:([0-9]+).*YAVG=([0-9.]+)/\1 \2/' \
         | awk -v t="$THRESH" '$2 < t {print $1}')
   if [ -z "$low" ]; then echo "$f: no blank frames"; rm "$uncut"; continue; fi
-  sel=$(echo "$low" | awk '{printf "%seq(n\\,%s)", (NR > 1 ? "+" : ""), $1}')
+  # Runs of frames become one between(n,a,b) each: one eq() per frame ran out of memory at about
+  # 100 cuts (December 2026).
+  sel=$(echo "$low" | awk 'NR == 1 {a = b = $1; next}
+    $1 == b + 1 {b = $1; next}
+    {printf "%sbetween(n\\,%s\\,%s)", (k++ ? "+" : ""), a, b; a = b = $1}
+    END {if (NR) printf "%sbetween(n\\,%s\\,%s)", (k ? "+" : ""), a, b}')
   # Same encoding and BT.709 tags as zoom.py, so the background stays exactly the slide's colour.
   if ffmpeg -nostdin -v error -y -i "$uncut" \
        -vf "select='not($sel)',setpts=N/FRAME_RATE/TB,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709" \
