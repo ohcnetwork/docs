@@ -1,0 +1,325 @@
+---
+sidebar_position: 2
+description: "How the facility's administrators set up prices, tags, discounts, practitioner schedules and templates in Care 3.0, and correct a charge item on an account."
+---
+
+# Hospital setup
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The facility's administrators use this page before go-live and while the facility runs. It covers the [charge item definitions](/3.0/concepts/definitions/charge-item-definition) that set the price of each service, the [tags](/3.0/concepts/platform/tagging) that mark patients and group a package, and discounts. It also covers practitioner [schedules](/3.0/concepts/scheduling/schedule) with their consultation charges, and templates for medicines and service requests. It ends with how to correct a [charge item](/3.0/concepts/billing/charge-item) on a patient's [account](/3.0/concepts/billing/account). This setup comes before the daily work at the [Reception](./reception.mdx), [Outpatient consultation](./outpatient.mdx) and [Laboratory and imaging](./laboratory-and-imaging.mdx) desks.
+
+## Before you start
+
+- Your facility's charge item definition categories are in place under **Charge Item Definitions**.
+- Your Care administrator creates the facility's forms (questionnaires).
+- Your Care administrator creates patient tags that apply in every facility (instance-level tags). The steps below create tags for your facility only.
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Create and update charge item definitions | Can Create Charge Item Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Set up tags and packages (create a tag) | Can Create Tag Config on Facility | Facility Admin, Admin, held in the facility's root department |
+| Set up tags and packages (add tags to a charge item definition) | Can Create Charge Item Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Set up discounts (codes, components and configuration) | Can Update on Facility | Facility Admin, Administrator, Admin, Staff, held in the facility's root department or the facility's geographic organization |
+| Set up discounts (apply to a category) | Can Create Resource Category on Facility | Facility Admin, Admin, held in the facility's root department |
+| Set up discounts (apply to one charge item definition) | Can Create Charge Item Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Create a practitioner schedule with consultation charges (schedule) | Can Create on Schedule | Admin, Staff, Facility Admin, Doctor, Nurse, held in the practitioner's departments, their parent departments or the facility's root department |
+| Create a practitioner schedule with consultation charges (**Manage Charges**) | Can Set Charge Item Definition on Facility, and Can Create on Schedule | Facility Admin, Admin; the first permission is held in the facility's root department |
+| Add a schedule exception | Can Create on Schedule | Admin, Staff, Facility Admin, Doctor, Nurse, held in the practitioner's departments, their parent departments or the facility's root department |
+| Save medication and service request templates | Can Create/Update Questionnaire Response Templates | Admin, Doctor, Nurse, Administrator, Staff, Facility Admin, Volunteer, Pharmacist |
+| Correct a charge item on an account (**Edit**) | Can Update Charge Item | Facility Admin, Admin |
+| Correct a charge item on an account (change its status) | Can Update Charge Item, and Can Cancel Charge Item once the time limit for cancelling a charge item has passed | Facility Admin, Admin |
+| Correct a charge item on an account (**Change Account**) | Can Create Charge Item | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+
+Note: By default, Staff and Administrator can create discount codes and components, but they cannot apply them to a category or a charge item definition.
+
+Note: By default, Staff can move a charge item to another account, but only Facility Admin and Admin can edit it or change its status.
+
+## Create and update charge item definitions
+
+Do this before go-live, and again when the facility adds a service or changes a price.
+
+To create a charge item definition:
+
+1. In the sidebar, select **Settings**, then **Charge Item Definitions**.
+2. Open the category for the new definition, down to a category with no sub-categories.
+3. Select **Add Definition**.
+4. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Title** | Required. The name of the definition. |
+   | **Slug** | Required. |
+   | **Category** | Required. |
+   | **Status** | The status of the definition. Search finds only active definitions. |
+   | **Description** and **Purpose** | A description of the service and its purpose. |
+   | **Can Edit Charge Item** | On by default. Turn it off to keep the price and quantity fixed when a user edits the charge item. |
+   | **Base Price** | The price of the service. |
+   | **Taxes** | The taxes on the service. |
+   | **Discounts** | Discounts for this definition only. See [Set up discounts](#set-up-discounts). |
+
+5. Select **Create**.
+
+To update a charge item definition:
+
+1. In the sidebar, select **Settings**, then **Charge Item Definitions**.
+2. Search for the definition, or open its category.
+3. On the definition's row, select **Edit**.
+4. Change the fields.
+5. Select **Update**.
+
+Search finds only active definitions; to find a definition in another status, open its category and change the **Status** filter.
+
+Care shows "Charge item definition created successfully" for a new definition, or "Charge item definition updated successfully" after an update.
+
+## Set up tags and packages
+
+Create patient tags before go-live, for example to give tagged patients a discount, and create package tags before the package's charge item definitions.
+
+To create a tag:
+
+1. In the sidebar, select **Settings**, then **Tag config**.
+2. Select **Add tag config**.
+3. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Display name** | Required. The name of the tag on screen. |
+   | **Category** | The tag's category, for example **Lab** or **Admin**. |
+   | **Resource** | **Patient** for a patient tag, or **Charge Item Definition** for a package tag. |
+   | **Priority**, **Status**, **Description** and **Color** | The tag's priority, status, description and color. |
+
+4. Select **Create tag config**.
+
+The **Tag config** page lists only the tags created for your facility.
+
+To set up a package:
+
+1. Create the package's parent tag, with **Resource** set to **Charge Item Definition**.
+2. On the parent tag's row, select **View**.
+3. Select **Add child tag**.
+4. Fill in the child tag, and select **Create tag config**.
+5. Create a charge item definition for each item in the package, as in [Create and update charge item definitions](#create-and-update-charge-item-definitions).
+6. On each definition's row, select **View**.
+7. On the definition's page, use **Add Tags** to add the package's child tag.
+
+The package's charge item definitions carry the package tags.
+
+## Set up discounts
+
+Set up discounts before go-live: first the codes and components, then where they apply.
+
+To create discount codes and components:
+
+1. In the sidebar, select **Settings**, then **Billing**.
+2. Open **Discount Codes**, and select **Create Discount Code**.
+3. Enter the **Name** and **Code**.
+4. Select **Save**.
+5. Open **Discount Components**, and select **Create Discount Component**.
+6. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Name** | The name of the discount component. |
+   | **Discount amount or factor** | **Factor** for a percentage from 0 to 100, or **Amount** for a fixed amount. |
+   | **Discount Code** | Optional. The discount code for this component. |
+   | **Conditions** | The conditions a charge item must meet to get the discount. |
+
+7. Select **Save**.
+
+To limit how many discounts apply:
+
+1. Open **Discount Configuration**, and select **Edit**.
+2. Enter the **Maximum Applicable Discounts**.
+3. Choose the **Applicability Order**: **Highest value first** or **Lowest value first**.
+4. Select **Save**.
+
+Care sorts the discounts on each charge item by amount and keeps at most the **Maximum Applicable Discounts**. The help text on the screen says the limit is for each invoice, but Care applies it to each charge item.
+
+If the facility never saves a discount configuration, every matching discount applies. The form starts at 0 when nothing is saved, and 0 keeps no discount, so check the number before you select **Save**.
+
+To apply discounts to every definition in a category:
+
+1. In the sidebar, select **Settings**, then **Charge Item Definitions**.
+2. On the category's menu, select **Set Monetary Components**.
+3. Under **Discounts**, select the facility's discount components.
+4. To set conditions for this category, turn off **Use facility global value**, then select **Add Condition**.
+5. Select **Save**.
+
+With **Use facility global value** on, Care uses the facility's discount component with the same code when it creates the charge item, with that component's own value and conditions.
+
+With the switch off, it reads **Override with local value**, and the conditions you add here apply.
+
+To give one charge item definition its own discount, open the definition with **Edit** and use its **Discounts** section; **Set Monetary Components** exists only for a category.
+
+A category's discounts apply to every definition in it, and a definition's own discount with the same code replaces the category's.
+
+Care checks each discount's conditions when it creates a charge item, and leaves out a discount whose conditions are not met.
+
+## Create a practitioner schedule with consultation charges
+
+Do this before a practitioner takes appointments. The schedule's charges are charge item definitions, so create the consultation and re-visit definitions first.
+
+1. In the sidebar, select **Users**.
+2. Find the practitioner, and select **See Details**.
+3. Open the **Availability** tab, and select **Schedule**.
+4. Select **Create Template**.
+5. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Template Name** | Required. A name for the schedule. |
+   | **Valid From** and **Valid Till** | Required. The first and last date of the schedule. |
+   | **Weekly Schedule** | The weekdays the schedule applies to. |
+   | **Session Title** and **Session Type** | Required. The name and type of the session. |
+   | **Start Time** and **End Time** | Required. When the session starts and ends. |
+   | **Slot duration (mins.)** | Required. The length of each slot, in minutes. |
+   | **Auto-fill slot duration** | Enter the **Number of slots:** instead. Care computes the slot duration from the start time, end time and number of slots. |
+   | **Patients per Slot** | Required. The number of patients for each slot. |
+   | **Remarks** | Notes about the session. |
+
+6. To add another session, select **Add another session**.
+7. Select **Save**.
+8. On the schedule, select **Manage Charges**.
+9. Fill in the charges.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Consultation Charge** | Required. The charge item definition for a full consultation. |
+   | **Re-visit allowed days** | 0 or more. With 0 or empty, every appointment gets the consultation charge. |
+   | **Re-visit consultation charge** | The charge item definition for a re-visit. You can pick it only when **Re-visit allowed days** is above 0. |
+
+10. Select **Save**.
+
+When a patient books an appointment on this schedule, Care looks for the patient's latest earlier appointment on the same schedule whose consultation charge is paid.
+
+Care leaves out appointments that are cancelled, rescheduled or entered in error.
+
+If that charge was paid within the **Re-visit allowed days** before the new slot's start, the new appointment gets the re-visit charge. Otherwise it gets the consultation charge.
+
+The re-visit window counts from the payment of the last full consultation charge, not from the appointment date. An unpaid appointment, an appointment on another schedule or an earlier re-visit does not start a window.
+
+If **Re-visit allowed days** is set but no re-visit charge is picked, a re-visit appointment gets no charge item.
+
+When a charge applies, Care adds it to the new appointment as a charge item.
+
+## Add a schedule exception
+
+Add an exception when a practitioner is away for a full day or part of a day.
+
+1. In the sidebar, select **Users**.
+2. Find the practitioner, and select **See Details**.
+3. Open the **Availability** tab, and select **Exceptions**.
+4. Select **Add Exception**.
+5. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Reason** | Why the practitioner is away. |
+   | **Valid From** and **Valid Till** | The first and last date of the exception. |
+   | **Full Day Unavailable** | Select it if the practitioner is away for the full day. |
+   | From and To | The start and end time, if the practitioner is away for part of the day. These two labels show in English in every language. |
+
+6. Select **Confirm Unavailability**.
+
+Care shows "Exception created successfully".
+
+## Save medication and service request templates
+
+Save a template when a doctor often orders the same set of medicines or service requests.
+
+1. Open the patient's encounter.
+2. Open the form for the medicines or the service requests.
+   - For medicines, open the **Medicines** tab, and select **Create**, or **Edit** if a prescription exists. Add each medicine with **Add Medication**.
+   - For service requests, open the **Service Requests** tab, and select **Create Service Request**. Add each test from **Select Activity Definition**.
+3. Fill in the details of each medicine or service request.
+4. Select **Templates**, then **Save Current**.
+5. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Template Name** | A name for the template. |
+   | Description (optional) | A short description. |
+   | Departments | The departments to share the template with. Leave it empty to keep the template personal. |
+
+6. Select **Create Template**.
+
+The template is visible to you, to its listed users and to the members of the chosen departments.
+
+## Correct a charge item on an account
+
+Correct a charge item when it has the wrong price, quantity or account, or when the service was not given.
+
+1. In the sidebar, under **Billing**, select **Accounts**.
+2. Find the patient with **Filter by Identifier**, and select **Go to account**.
+3. Open the **Charge Items** tab.
+4. On the charge item's row, open the menu button (**More Actions**).
+5. Choose the correction.
+   - **Edit**, for a billable charge item. It opens **Edit Charge Item**, where you change the **Performer**, **Unit Price**, **Quantity**, **Discounts** and **Note**.
+   - **Change Account**, to move the charge item to another active account of the patient. Care accepts only a billable charge item that is not on an invoice.
+   - **Mark as 'Not Billable'**, **Mark as 'Entered in Error'** or **Mark as 'Aborted'**, for a billable charge item.
+6. For a status change, read the warning in **Confirm Status Change**. It ends with "This action cannot be undone."
+7. To confirm, select the dialog's button, which repeats the menu item you chose.
+
+Each status change is final. Care allows no more changes to a charge item that is Not Billable, Entered in Error or Aborted.
+
+If the charge item's definition has **Can Edit Charge Item** off, **Edit Charge Item** locks the row, and Care keeps the old price and quantity.
+
+After the time limit for cancelling a charge item, a status change also needs Can Cancel Charge Item. This time limit is a deployment setting and is 0 minutes by default; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+
+Care shows "Charge Item updated successfully" after a status change, and "Charge items moved to new account successfully" after **Change Account**.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| **Add Definition** does not show in a category | The category has sub-categories. Open a sub-category that has none. |
+| Search does not find a charge item definition | Search finds only active definitions. Open the definition's category, and change the **Status** filter. |
+| A discount does not apply to a charge item | Check the conditions of the discount component. Check that **Maximum Applicable Discounts** is not 0. |
+| **Manage Charges** does not show on a schedule | You need both Can Set Charge Item Definition on Facility and Can Create on Schedule. Facility Admin and Admin have both by default. |
+| "There are bookings during this exception" | Check the appointments in that period first. Care adds an exception only over a period with no appointments. |
+| "Invoice is already balanced or issued, Cancel Invoice before updating charge item" | Cancel the invoice first. Then edit the charge item. |
+| "Remove charge item from its invoice before changing its status" | Remove the charge item from its invoice first. Then change its status. |
+| "Charge item already belongs to another invoice" | **Change Account** accepts only a charge item that is not on an invoice. |
+| **Edit Charge Item** does not let you change the price or quantity | The charge item's definition has **Can Edit Charge Item** off. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Category for consultation charges | Consultation |
+| Consultation charge item definitions | A consultation charge and a separate re-visit charge for each doctor |
+| Example schedule | Monday to Friday, 9:00 AM to 1:00 PM, 15-minute slots |
+| Example charges | Consultation Charge ₹500, Re-visit allowed days 7, Re-visit consultation charge ₹200 |
+| Package tags | Parent tag TKR (Total Knee Replacement), with child tags TKR-AC-Single and TKR-Non-AC, all with the resource Charge Item Definition |
+| Package items | Each charge item definition in the package carries its child tag, for example TKR-Non-AC |
+
+## Related
+
+Concepts:
+
+- [Charge Item Definition](/3.0/concepts/definitions/charge-item-definition)
+- [Charge Item](/3.0/concepts/billing/charge-item)
+- [Account](/3.0/concepts/billing/account)
+- [Tagging](/3.0/concepts/platform/tagging)
+- [Schedule & Availability](/3.0/concepts/scheduling/schedule)
+- [Appointment Booking](/3.0/concepts/scheduling/booking)
+- [Response Template](/3.0/concepts/definitions/questionnaire-response-template)
+- [Facility Organization](/3.0/concepts/access-governance/facility-organization)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Reception and front-office billing](./reception.mdx)
+- [Outpatient consultation](./outpatient.mdx)
+- [Laboratory and imaging](./laboratory-and-imaging.mdx)
+- [Inpatient billing](./inpatient-billing.mdx)

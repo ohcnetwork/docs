@@ -1,0 +1,267 @@
+---
+sidebar_position: 6
+description: "How the laboratory and imaging desk sets up a new test and works through its service requests in Care 3.0, from specimen collection to the approved report."
+---
+
+# Laboratory and imaging
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The laboratory and imaging desk works through the [service requests](/3.0/concepts/clinical/service-request) that doctors order from a patient's [encounter](/3.0/concepts/clinical/encounter), for example at the [Outpatient consultation](./outpatient.mdx) and [Casualty](./casualty.mdx) desks. Each lab [location](/3.0/concepts/facility/location) has its own queue, where the desk collects the [specimen](/3.0/concepts/clinical/specimen), enters the results in a [diagnostic report](/3.0/concepts/clinical/diagnostic-report), approves the report and completes the service request. Each new test is set up once, before doctors can order it, as an [activity definition](/3.0/concepts/definitions/activity-definition) with its [specimen definition](/3.0/concepts/definitions/specimen-definition), [observation definitions](/3.0/concepts/definitions/observation-definition) and [charge item definition](/3.0/concepts/definitions/charge-item-definition).
+
+## Before you start
+
+- Your facility's lab is set up in Care as a [healthcare service](/3.0/concepts/facility/healthcare-service) of the lab type, with its locations.
+- If you set up tests, your facility's charge item definition categories are in place, as described in [Hospital setup](./hospital-setup.mdx#create-and-update-charge-item-definitions).
+- If you do the daily work, your role is held in one of the lab location's departments.
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Create a specimen definition | Can Create Specimen Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Create an observation definition | Can Create Observation Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Create the test's charge item definition | Can Create Charge Item Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Create an activity definition | Can Create Activity Definition on Facility | Facility Admin, Admin, held in the facility's root department |
+| Open the lab's service request queue (list the services) | Can Read Healthcare Service | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist, held in any department of the facility |
+| Open the lab's service request queue (load the queue) | Can Read Service Request | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist, held in the lab location's departments |
+| Find the patient's service request | Can Read Service Request | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| Collect the specimen | Can Create Specimen on Facility | Facility Admin, Admin, Doctor, Nurse |
+| Create the report and enter results | Can Create Diagnostic Report on Facility | Facility Admin, Admin, Doctor, Nurse |
+| Approve the results | Can Create Diagnostic Report on Facility | Facility Admin, Admin, Doctor, Nurse |
+| Complete the service request | Can Write Service Request on Facility | Facility Admin, Admin, Doctor, Nurse |
+
+Note: For a service request, Care checks the role in the departments of the patient's encounter and of its current location, then in the departments of the service request's locations.
+
+Note: Staff, Administrator, Volunteer and Pharmacist can view service requests, but cannot collect specimens, enter or approve results, or complete a service request.
+
+Note: There is no separate approver permission; anyone who can create a report can also approve it.
+
+## Create a specimen definition
+
+Create a specimen definition for each kind of specimen that a test needs.
+
+1. In the sidebar, select **Settings**, then **Specimen Definitions**.
+2. Select **Add Definition**.
+3. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Title** | Required. The name of the specimen. |
+   | **Slug** | Required. 5 to 25 characters. Care fills it in from the title. |
+   | **Status** | Required. |
+   | **Description** | Required. |
+   | **Type Collected** | The type of specimen that is collected. |
+   | **Type Tested Information** | Details of the specimen as it is tested. |
+
+4. Select **Save**.
+
+The specimen definition is ready to add to an activity definition under **Specimen Requirements**.
+
+## Create an observation definition
+
+Create an observation definition for each result the test reports.
+
+1. In the sidebar, select **Settings**, then **Observation Definitions**.
+2. Select **Add Definition**.
+3. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Title** | Required. The name of the result. |
+   | **Slug** | Required. |
+   | **Category** | Required. |
+   | **Data Type** | Required. |
+   | **LOINC Code** | Required. The LOINC code for the result. |
+
+4. If the test has several parts, select **Add component** for each part.
+5. To add a reference range, select **Add Interpretation**.
+6. To limit a range to some patients or encounters, select **Add** under **Conditions**.
+7. Choose the condition: **Encounter Class**, **Encounter Tags**, **Patient Age** or **Patient Gender**.
+8. Select **Create**.
+
+Patient tags are not offered as a condition here.
+
+## Create the test's charge item definition
+
+Do this before the activity definition, because the activity definition picks from charge item definitions that already exist.
+
+1. Create the definition as described in [Hospital setup](./hospital-setup.mdx#create-and-update-charge-item-definitions).
+
+When a doctor orders the test, Care creates one charge item for each charge item definition on the activity definition, linked to the service request.
+
+## Create an activity definition
+
+Create the activity definition after its charge item definitions. Doctors pick it from **Select Activity Definition** when they order the test.
+
+1. In the sidebar, select **Settings**, then **Activity Definitions**.
+2. Open the category for the test, down to a category with no sub-categories.
+3. Select **Add Activity Definition**.
+4. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Title**, **Slug**, **Description**, **Usage**, **Status** and **Kind** | The basic details of the test. |
+   | **Category** | **Laboratory**, **Imaging**, **Procedure**, **Counselling** or **Education**. |
+   | **Resource Category** | The resource category of the test. |
+   | **Code** | The code for the test. |
+   | **Body Site** | Optional, under **Additional Details**. |
+   | **Specimen Requirements** | The specimen definitions the test needs. You can also create one from here. |
+   | **Observation Requirements** | The observation definitions for the test's results. You can also create one from here. |
+   | **Charge Item Definitions** | The test's charge item definitions, picked by category. |
+   | **Healthcare Service** and **Locations** | The lab service, and the lab locations whose queues show the test's service requests. |
+   | **Diagnostic Report Codes** | The report codes for the test. |
+
+5. Select **Create**.
+
+A service request ordered from this activity definition takes its **Healthcare Service** and **Locations**, so it shows in the queue of each of those locations.
+
+## Open the lab's service request queue
+
+Start here at the beginning of the day, and come back here between patients.
+
+1. In the sidebar, select **Services**.
+2. Select the lab service. Its locations open.
+3. On your lab location, select **View Requests**.
+
+The queue opens on the **Active** tab, with **On Hold**, **Completed** and **Draft** next to it and more statuses in a dropdown.
+
+## Find the patient's service request
+
+Do this when a patient comes to the lab with a service request.
+
+1. Type the patient's identifier in **Filter by Identifier**.
+2. To scan the patient's QR code instead, select **Scan** in the identifier search box. Keyboard shortcut: `shift+f`.
+3. To narrow the list, filter by tags, priority, encounter type, activity definition or date.
+4. On the patient's service request, select **See Details**.
+5. If your facility takes payment first, as the example hospital does, check that each charge item shows **Paid**.
+
+On a small screen, the **Scan** button shows only its icon.
+
+To open a service request from a specimen label instead, select **Scan the QR code** at the top of the queue and scan the label. Care opens the service request that the specimen belongs to.
+
+A charge item shows **Paid** only when its invoice is balanced.
+
+Note: Care shows **Paid** or **Unpaid**, but it does not stop specimen collection, reports or completion when a charge is unpaid.
+
+## Collect the specimen
+
+Collect the specimen when the patient is at the lab.
+
+1. On the specimen requirement, select **Collect Specimen**.
+2. Fill in the form.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Sample Identification** | Select **Generate QR** for a new label, or **Scan Existing** to scan a label you already have. |
+   | **Collection Date & Time** | When the specimen was collected. |
+   | **Quantity** | The amount collected. |
+   | **Body Site**, **Fasting Status** and **Notes** | Where the specimen was taken from, the patient's fasting status, and any notes. |
+
+3. Select **Mark as collected**.
+4. If the specimen needs processing, select **Process Specimen**.
+5. Choose the steps under **Choose Processing Steps Performed on the Specimen**.
+6. Repeat these steps for each specimen requirement on the service request.
+
+Each collected specimen counts toward the report, which needs a collected specimen for every specimen requirement.
+
+## Create the report and enter results
+
+Do this when the test has run.
+
+1. Under **Select Diagnostic Report Type**, choose the report type.
+2. Select **Create Report**.
+3. Enter the result for each observation.
+4. If the report needs a conclusion, enter it in **Conclusion**.
+5. To attach files, select **Upload Files**.
+6. Select **Save Results**.
+
+**Create Report** works only when every specimen requirement has a collected specimen; otherwise the screen says "Please collect specimen before creating a report".
+
+The new report shows **Approve Results** until someone approves it.
+
+## Approve the results
+
+Approve the report after you check the results.
+
+1. Check the results.
+2. Correct any wrong result.
+3. Select **Approve Results**.
+4. In the **Confirm** dialog, select **Approve**.
+
+**Approve Results** works only when the report has results, a conclusion or files.
+
+The report becomes final, and offers **Print Report** and **View Report**.
+
+Note: Results on a final report cannot be changed.
+
+## Complete the service request
+
+Complete the service request when every report on it is approved.
+
+1. Select **Mark as Complete** in the **Complete Service Request** bar at the bottom of the service request.
+2. In **Add Completion Note**, enter a note.
+3. Select **Save & Complete**.
+
+In the bar, **Mark as Complete** is disabled while a report waits for approval.
+
+**Mark as Complete** is also in the menu button (**More Actions**), where it is not disabled. If a report waits for approval, its dialog warns "Pending reports can't be approved or edited after the request is completed.", and **Save & Complete** still completes the service request.
+
+The service request is completed and can no longer be edited; select **View Full Report** to see its final report.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| The service request is not in the queue | Check the other status tabs, because the queue opens on **Active**. Check that the test's activity definition lists this location under **Locations**. |
+| **Scan the QR code** finds nothing when you scan the patient's QR code | That button reads specimen labels. Use **Scan** in **Filter by Identifier** for the patient's QR code. |
+| You can open the service request, but cannot collect a specimen, enter results or complete it | Check that your role and department match the [Permissions](#permissions) table. |
+| Collection and report editing are disabled | Check the service request's status. Care allows them only while the service request is **Draft** or **Active**. |
+| "Please collect specimen before creating a report" | Collect a specimen for every specimen requirement, then select **Create Report** again. |
+| **Approve Results** cannot be selected | Enter at least one result, a **Conclusion** or a file, then try again. |
+| **Mark as Complete** cannot be selected | Approve every report on the service request first. |
+| "Pending reports can't be approved or edited after the request is completed." | Close the dialog, and approve the pending reports first. |
+| A result is wrong after approval | Results on a final report cannot be changed, so check them before you select **Approve**. |
+| The service request was ordered by mistake | Open the menu button (**More Actions**), and select **Mark as entered in error**. Care aborts the charge items of the service request. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Lab healthcare service | Laboratory |
+| Finding a patient in the queue | Scan the patient's QR code, or search by the facility's own patient ID, phone number, name or Aadhaar number |
+| Payment before lab work | The desk opens the service request and checks that the payment shows Paid before it collects the specimen |
+| Category for lab charge item definitions | lab charges |
+| Category for lab activity definitions | laboratory |
+| Order of setup | The charge item definition, and the specimen and observation definitions where they apply, before the activity definition |
+| LOINC code for phosphorus (blood) | 2777-1 |
+
+## Related
+
+Concepts:
+
+- [Service Request](/3.0/concepts/clinical/service-request)
+- [Specimen](/3.0/concepts/clinical/specimen)
+- [Diagnostic Report](/3.0/concepts/clinical/diagnostic-report)
+- [Observation](/3.0/concepts/clinical/observation)
+- [Activity Definition](/3.0/concepts/definitions/activity-definition)
+- [Specimen Definition](/3.0/concepts/definitions/specimen-definition)
+- [Observation Definition](/3.0/concepts/definitions/observation-definition)
+- [Charge Item Definition](/3.0/concepts/definitions/charge-item-definition)
+- [Healthcare Service](/3.0/concepts/facility/healthcare-service)
+- [Location](/3.0/concepts/facility/location)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Hospital setup](./hospital-setup.mdx)
+- [Outpatient consultation](./outpatient.mdx)
+- [Casualty](./casualty.mdx)
+- [Inpatient ward](./inpatient-ward.mdx)

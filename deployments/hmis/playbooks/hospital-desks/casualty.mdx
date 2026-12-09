@@ -1,0 +1,195 @@
+---
+sidebar_position: 5
+description: "How the casualty desk finds patients in the casualty service, starts an emergency encounter, records, prescribes, requests services, reads reports and completes the encounter in Care 3.0."
+---
+
+# Casualty
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The casualty desk is the casualty doctor and the team who work with them. They see patients that need immediate attention: they find the appointment in the casualty [healthcare service](/3.0/concepts/facility/healthcare-service) and check the patient in. They then start an emergency [encounter](/3.0/concepts/clinical/encounter), fill forms, prescribe, create [service requests](/3.0/concepts/clinical/service-request), read the reports and complete the encounter. Most of these screens are the same as on the [Outpatient consultation](./outpatient.mdx) page, so this page covers what is different and links there for the rest. Prescriptions go to the [Pharmacy](./pharmacy.mdx) and service requests to [Laboratory and imaging](./laboratory-and-imaging.mdx).
+
+## Before you start
+
+- Your facility has a [healthcare service](/3.0/concepts/facility/healthcare-service) for casualty with a schedule, and the patient has an appointment on it.
+- Your facility has the department that you choose for casualty encounters.
+- The forms that your desk fills are shared with an organization where you hold a role with Can Read Questionnaires. Otherwise they do not appear in **Forms**.
+- The **Emergency** encounter type appears only if the deployment allows it. By default, every type is allowed ([Deployment settings to check](./overview.mdx#deployment-settings-to-check)).
+- Restarting an encounter depends on a deployment setting whose default refuses every restart ([Deployment settings to check](./overview.mdx#deployment-settings-to-check)).
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Find the patient in the casualty appointments | Can Read Healthcare Service (to see **Services**), and Can list bookings on Object in the department that manages the casualty service or its parent departments, or in the facility's root department when no department manages it | Admin, Staff, Facility Admin, Doctor, Nurse, Administrator |
+| Check in the patient | Can update bookings on Object, in the department that manages the casualty service or its parent departments, or in the facility's root department when no department manages it | Admin, Staff, Facility Admin, Doctor, Nurse |
+| Start an emergency encounter | Can Create encounter, and Can update bookings on Object for the appointment | Admin, Doctor, Nurse, Facility Admin |
+| Fill the casualty form | Can Read Questionnaires (to see the form) and Can submit questionnaire about patient encounters | Admin, Doctor, Nurse, Staff, Facility Admin |
+| Look at past medicines | Can view clinical data about patients, and Can list encounters to use the encounter list | Doctor, Nurse, Admin and Facility Admin hold both; Staff holds only the first |
+| Prescribe medicines | Update Encounter related clinical data | Admin, Doctor, Nurse, Facility Admin |
+| Create a service request | Can Write Service Request on Facility | Facility Admin, Admin, Doctor, Nurse |
+| See the results | Can Read Diagnostic Report, and Can list encounters to use the encounter list | Facility Admin, Admin, Doctor and Nurse hold both; Administrator, Staff and Volunteer hold only the first |
+| Complete the encounter | Update Encounter non clinical; to close the appointment and the token too, Can update bookings on Object and Can Create on Token | Admin, Doctor, Nurse, Facility Admin |
+
+Note: Opening an encounter needs Can Read encounter, and its tabs and quick actions need permission to read clinical data; by default Admin, Doctor, Nurse and Facility Admin hold both.
+
+Note: The default Staff role cannot create, open, list or complete encounters, prescribe, or create service requests, so it cannot reach **Forms** or **Diagnostic Reports** on an encounter.
+
+Note: The appointment page shows **Start Consultation** to Staff too, and Care then refuses to create the encounter.
+
+## Find the patient in the casualty appointments
+
+Open the casualty service's appointments when a casualty patient arrives.
+
+1. In the sidebar, select **Services**.
+2. Select the casualty service's card. The service's **Locations** page opens.
+3. In the service's sidebar, select **Appointments**.
+4. Find and filter as on the outpatient [appointments board](./outpatient.mdx#find-the-patient-on-the-appointments-board). **Scan**, **Search patients**, the date filter and **Filter by Tags** work the same.
+
+This is the same appointments board as on the outpatient desk, without the **Practitioners** selector.
+
+The service's sidebar also has **Queues**, the same token queue screens as on the outpatient desk, without **Selected practitioner**; see [Check the token queue](./outpatient.mdx#check-the-token-queue).
+
+## Check in the patient
+
+Check the patient in when the patient reaches the desk.
+
+1. Select the patient's appointment card. The appointment opens inside the casualty service.
+2. Select **Check-In**. Keyboard shortcut: `c`.
+
+The appointment moves to **Checked-In**.
+
+The appointment page is the same as for an outpatient appointment, with the same check-in window; see [Check in the patient](./outpatient.mdx#check-in-the-patient).
+
+## Start an emergency encounter
+
+Start the emergency encounter when the doctor sees the patient.
+
+Check the encounter type before you create the encounter: Care sets the type at creation, and you cannot change it later.
+
+1. On the appointment page, under **Quick Actions**, select **Start Consultation**. Keyboard shortcut: `1`.
+2. In the **Initiate Patient Encounter** sheet, fill in the fields below. **Status** is already **In Progress**.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Type of Encounter** | Select **Emergency** ("Mark as emergency if immediate attention is required."). |
+   | **Status** | Leave **In Progress**. |
+   | **Select Department** | Required. Select the department for casualty encounters. |
+   | **Date and Time**, **Priority**, **Tags** | As for an outpatient encounter; see [Create the encounter from the appointment](./outpatient.mdx#create-the-encounter-from-the-appointment). |
+
+3. Select **Create Encounter**. Keyboard shortcut: `shift+enter`.
+
+Care shows "Encounter created successfully", opens the encounter's **Overview**, and moves the appointment to **In-Consultation**.
+
+## Fill the casualty form
+
+Record the patient's findings in your facility's casualty form.
+
+1. If the encounter is not on your screen, select **View Encounter** on the appointment page.
+2. Fill the form as in [Fill the outpatient form](./outpatient.mdx#fill-the-outpatient-form). The **Forms** dialog is the same for an emergency encounter.
+
+Care shows "Questionnaire submitted successfully".
+
+Starred forms belong to the user, not to the desk, so a doctor who works on both desks sees the same starred forms; see [Star the forms you use](./outpatient.mdx#star-the-forms-you-use).
+
+## Look at past medicines
+
+Look at the patient's past medicines before you prescribe.
+
+1. Open the patient's encounter. If it is not on your screen, use the encounter list:
+   1. In the sidebar, select **Patients**, then **Emergency Encounters**. By default, the list starts with only today's encounters.
+   2. In **Filter by Identifier**, find the patient. This clears the date filter.
+   3. On the patient's encounter, select **View Encounter**.
+2. On the **Overview**, select **See Clinical History**. Keyboard shortcut: `h`.
+3. Select the **Past Medications** tab.
+
+Emergency encounters are listed under **Emergency Encounters**, not under **Ambulatory Encounters**.
+
+## Prescribe medicines
+
+Prescribe from the open emergency encounter.
+
+1. On the **Overview**, select **Add Medication**. Keyboard shortcut: `k`.
+2. Continue as in [Prescribe medicines](./outpatient.mdx#prescribe-medicines). The screens are the same for an emergency encounter.
+
+See [Example configuration](#example-configuration) for the example hospital's casualty doctor's form, which also prescribes.
+
+## Create a service request
+
+Create a service request for each lab test, scan or procedure that the patient needs.
+
+1. On the **Overview**, select **Service Request**. Keyboard shortcut: `r`.
+2. Continue as in [Create a service request](./outpatient.mdx#create-a-service-request). The screens are the same for an emergency encounter.
+
+See [Example configuration](#example-configuration) for the example hospital's casualty doctor's form, which also creates service requests.
+
+## See the results
+
+Check the reports of the tests and procedures that you requested.
+
+1. In the sidebar, select **Patients**, then **Emergency Encounters**. By default, the list starts with only today's encounters.
+2. In **Filter by Identifier**, find the patient. This clears the date filter.
+3. On the patient's encounter, select **View Encounter**.
+4. Select the **Diagnostic Reports** tab. Keyboard shortcut: `g d`.
+
+The tab lists every report of the encounter, whatever its status, and shows each report's status.
+
+## Complete the encounter
+
+Complete the encounter when the patient's care at this desk is finished.
+
+Complete an emergency encounter in the same way as an outpatient encounter; see [Complete the encounter](./outpatient.mdx#complete-the-encounter).
+
+An emergency encounter does not need discharge before you complete it; only an inpatient encounter does.
+
+For an emergency encounter, the **Update Encounter** form shows **Hospitalization Details** and **Mark for discharge**, as for an inpatient encounter; you do not need them to complete the encounter.
+
+To restart a completed emergency encounter, see [Restart a completed encounter](./outpatient.mdx#restart-a-completed-encounter). By default, Care refuses every restart.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| **Emergency** is not offered under **Type of Encounter**. | Ask your Care administrator to allow the emergency type; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check). |
+| The encounter was created with the wrong type. | Care cannot change the type after creation. Check **Type of Encounter** before you select **Create Encounter**. |
+| **Check-In** and the other appointment actions do not show, or Care refuses them. | Ask for a role with Can update bookings on Object in the department that manages the casualty service or one of its parent departments. If no department manages it, the role must be in the facility's root department. |
+| **Emergency Encounters** shows no patients. | Search with **Filter by Identifier**. By default, the list starts with only today's encounters. |
+| A casualty patient is not under **Ambulatory Encounters**. | Look under **Emergency Encounters**. Emergency encounters are not listed under **Ambulatory Encounters**. |
+| A form is missing from **Forms**. | Ask your Care administrator to share the form with an organization where you hold a role with Can Read Questionnaires. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Casualty service | A healthcare service named Casualty, whose appointments list the casualty patients. |
+| Patient search | QR code, or a facility patient ID, phone number, name or Aadhaar number, with the date and tag filters. |
+| Encounter type and status | **Emergency**, **In Progress** |
+| Department for casualty encounters | Casualty |
+| Casualty form | A form called the casualty form or casualty doctor's form, used to record findings, prescribe medicines and request services. |
+
+## Related
+
+Concepts:
+
+- [Healthcare Service](/3.0/concepts/facility/healthcare-service)
+- [Appointment Booking](/3.0/concepts/scheduling/booking)
+- [Encounter](/3.0/concepts/clinical/encounter)
+- [Questionnaire](/3.0/concepts/definitions/questionnaire)
+- [Medication Request](/3.0/concepts/medications/medication-request)
+- [Service Request](/3.0/concepts/clinical/service-request)
+- [Diagnostic Report](/3.0/concepts/clinical/diagnostic-report)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Outpatient consultation](./outpatient.mdx)
+- [Reception and front-office billing](./reception.mdx)
+- [Pharmacy](./pharmacy.mdx)
+- [Laboratory and imaging](./laboratory-and-imaging.mdx)

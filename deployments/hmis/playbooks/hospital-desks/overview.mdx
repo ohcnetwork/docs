@@ -1,0 +1,102 @@
+---
+sidebar_position: 1
+description: "How a facility runs its desks on Care 3.0: how a patient moves between them, the deployment settings and plugins to check before go-live, and where the default roles fall short."
+---
+
+# Running a hospital on Care 3.0
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+These playbooks describe a facility's daily work in Care 3.0, one desk at a time. They follow the workflow of the example hospital, and every step in them is checked against Care 3.0. Each desk page lists what to set up first, the permissions the desk needs, the steps for its daily tasks, what to do when something goes wrong, and the example hospital's configuration.
+
+Start with [Hospital setup](./hospital-setup.mdx), then read this page before go-live. It lists the deployment settings that change the desks' main tasks, the plugin the cash counter needs, and where the default roles do not cover a desk's work.
+
+## How a patient moves between desks
+
+### Outpatient path
+
+1. [Reception](./reception.mdx) finds or registers the patient, books an appointment with a practitioner and gives a token. The example hospital collects the consultation payment before check-in.
+2. At the [Outpatient consultation](./outpatient.mdx) desk, the patient waits in the token queue. The doctor or staff create the encounter from the appointment and fill the outpatient form; the doctor prescribes medicines and creates service requests, then the encounter is completed.
+3. The patient goes to [Laboratory and imaging](./laboratory-and-imaging.mdx) for tests and to the [Pharmacy](./pharmacy.mdx) for medicines. Both desks check the payment before the work.
+
+The example hospital collects payment before the consultation, the lab work and the dispense. Care shows "Paid" or "Unpaid" on each charge but does not stop the work. Only the pharmacy screen holds back completing a dispense, until every billed item is on a balanced invoice.
+
+### Casualty path
+
+1. The [Casualty](./casualty.mdx) desk finds the patient in the casualty service's appointments, checks the patient in and starts an emergency encounter.
+2. The casualty doctor records clinical details in the casualty form, prescribes medicines, creates service requests and reviews the reports.
+
+### Inpatient stay
+
+1. [Reception](./reception.mdx) admits the patient: it creates an inpatient encounter, assigns a bed, adds the doctor to the care team, creates the account and records an advance.
+2. The [Inpatient ward](./inpatient-ward.mdx) gives medicines, checks reports, marks the patient for discharge, generates the discharge summary and completes the encounter.
+3. [Inpatient billing](./inpatient-billing.mdx) starts after discharge: it adds and invoices all charge items, records payment, rebalances and closes the account.
+
+[Stores and inventory](./stores-and-inventory.mdx) keeps the pharmacy supplied with purchase orders, purchase deliveries and internal stock requests.
+
+## Deployment settings to check
+
+Your Care administrator sets these. At their Care 3.0 defaults, some tasks in these playbooks are refused or look different, so agree on each value before go-live. The table lists the settings that change a desk's main tasks; a desk page names any other setting where it matters.
+
+| Setting | What it changes | Care 3.0 default |
+| --- | --- | --- |
+| `ENCOUNTER_RESTART_TIME_LIMIT_HOURS` | How many hours after its last change a completed encounter can be restarted. | 0: every restart is refused, and the app shows "Failed to restart encounter". |
+| `INVOICE_FREE_CANCEL_PERIOD_MINUTES` | How many minutes after an invoice is created a user with Can Write Invoice can cancel it. After that, cancelling needs Can Destroy Invoice. | 0: only users with Can Destroy Invoice can cancel an invoice. |
+| `PAYMENT_RECONCILIATION_FREE_CANCEL_PERIOD_MINUTES` | How many minutes after a payment is recorded a user with Can Write Payment Reconciliation can cancel it. After that, cancelling needs Can Destroy Payment Reconciliation. | 0 |
+| `CHARGE_ITEM_FREE_CANCEL_PERIOD_MINUTES` | How long after a charge item is created it can be marked Not Billable, Entered in Error or Aborted without Can Cancel Charge Item. | 0 |
+| `REACT_ALLOWED_ENCOUNTER_CLASSES` | Which encounter types are offered, and which encounter lists appear under **Patients**. | All encounter types. |
+| `REACT_DEFAULT_ENCOUNTER_TYPE` | The encounter type that is preselected when an encounter is created. | None, unless only one encounter type is allowed. |
+| `REACT_ENABLE_TOKEN_GENERATION_IN_PATIENT_HOME` | Whether **Generate Token** shows on Patient Home. | Off |
+| `REACT_PAYMENT_LOCATION_REQUIRED` | Whether a payment must name the location where it was taken, such as a cash counter. | Required |
+| `REACT_DEFAULT_DISCHARGE_DISPOSITION` | The discharge disposition that is preselected when a patient is marked for discharge. | None |
+| `REACT_ENCOUNTER_DEFAULT_DATE_FILTER` | How many days back the date filter of the outpatient and emergency encounter lists starts. The inpatient list is not filtered by date. | 0: the lists open with today's encounters. |
+| `MAX_APPOINTMENTS_PER_PATIENT` | How many upcoming appointments one patient can have. | 10 |
+| `MAX_ACTIVE_ENCOUNTERS_PER_PATIENT_IN_FACILITY` | How many active encounters one patient can have in the facility. | 5 |
+| `PATIENT_GLOBAL_EDIT_ACCESS_ENABLED` | Whether a user can change a patient's details, such as tags, without a role on that patient. | Off: the user needs a role on the patient, such as through a department of the patient's active encounter. |
+| `REACT_MAX_FORM_DIALOG_FAVORITES` | How many forms one user can star. | 5 |
+
+The example hospital lets invoices be cancelled within 10 minutes.
+
+## Plugins
+
+Core Care 3.0 runs every task in these playbooks except the cash counter sessions on the [Reception](./reception.mdx) page. A default Care 3.0 installation enables no plugins.
+
+Cash counter sessions (start a session, transfer cash, close the session) come from the Cash Management plugin, which works with a separate backend plugin. Your Care administrator installs both.
+
+## Where the default roles fall short
+
+Care 3.0 has these default roles: Volunteer, Doctor, Nurse, Staff, Pharmacist, Administrator, Facility Admin and Admin. Each desk page lists the permissions its tasks need. Check these gaps before you give a desk its role:
+
+- Staff cannot create or complete encounters, so a desk on the Staff role cannot start a consultation, bill a walk-in patient's services or admit a patient.
+- Only Doctor, Nurse, Facility Admin and Admin can create service requests, collect specimens and create diagnostic reports.
+- Only Facility Admin and Admin can create an account, move its billing status, or settle and close it.
+- Only Facility Admin and Admin can generate a report, such as the discharge summary, for a completed encounter.
+- Only Facility Admin and Admin can record purchase deliveries and medication returns, or dispatch and receive internal stock deliveries.
+- Pharmacist cannot raise a purchase order or a stock request.
+- At the default time limits, only Facility Admin and Admin can cancel an invoice or a payment.
+
+## Related
+
+Concepts:
+
+- [Facility](/3.0/concepts/facility)
+- [Location](/3.0/concepts/facility/location)
+- [Roles & Permissions](/3.0/concepts/access-governance/access-control)
+- [Encounter](/3.0/concepts/clinical/encounter)
+- [Account](/3.0/concepts/billing/account)
+
+Playbooks:
+
+- [Hospital setup](./hospital-setup.mdx)
+- [Reception and front-office billing](./reception.mdx)
+- [Outpatient consultation](./outpatient.mdx)
+- [Casualty](./casualty.mdx)
+- [Laboratory and imaging](./laboratory-and-imaging.mdx)
+- [Pharmacy](./pharmacy.mdx)
+- [Inpatient ward](./inpatient-ward.mdx)
+- [Inpatient billing](./inpatient-billing.mdx)
+- [Stores and inventory](./stores-and-inventory.mdx)

@@ -1,0 +1,319 @@
+---
+sidebar_position: 4
+description: "How the outpatient desk finds the day's patients, calls them from the token queue, and creates, records, prescribes for and completes each encounter in Care 3.0."
+---
+
+# Outpatient consultation
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The outpatient (OP) desk is the OP doctor and the team who work with them. They see the patients that have an [appointment](/3.0/concepts/scheduling/booking) with a practitioner that day. For each patient, they call the patient from the [token](/3.0/concepts/scheduling/token) queue, create the [encounter](/3.0/concepts/clinical/encounter), fill [forms](/3.0/concepts/definitions/questionnaire), prescribe, create [service requests](/3.0/concepts/clinical/service-request) and complete the encounter. [Reception](./reception.mdx) books and bills the appointment before the patient reaches this desk. Afterwards the [Pharmacy](./pharmacy.mdx) works from the prescriptions, and [Laboratory and imaging](./laboratory-and-imaging.mdx) from the service requests, whose [reports](/3.0/concepts/clinical/diagnostic-report) come back to the encounter.
+
+## Before you start
+
+- [Reception](./reception.mdx#book-an-appointment-and-give-a-token) has booked the patient's appointment, and has generated a token for it if your facility uses tokens.
+- The practitioner's schedule is set up, as described in [Hospital setup](./hospital-setup.mdx#create-a-practitioner-schedule-with-consultation-charges).
+- Your facility has the department that you choose for outpatient encounters.
+- The forms that your desk fills are shared with an organization where you hold a role with Can Read Questionnaires. Otherwise they do not appear in **Forms**.
+- Your facility has set up the [activity definitions](/3.0/concepts/definitions/activity-definition) for the services that you request.
+- The **Ambulatory** encounter type appears only if the deployment allows it. By default, every type is allowed ([Deployment settings to check](./overview.mdx#deployment-settings-to-check)).
+- Restarting an encounter depends on a deployment setting whose default refuses every restart ([Deployment settings to check](./overview.mdx#deployment-settings-to-check)).
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Find the patient on the appointments board | Can list bookings on Object | Admin, Staff, Facility Admin, Doctor, Nurse, Administrator |
+| Check in the patient | Can update bookings on Object, in a department the practitioner belongs to or its parent departments, or in the facility's root department | Admin, Staff, Facility Admin, Doctor, Nurse |
+| Check the token queue | Can list bookings on Object (to see **Queues**), and Can list token on Object in a department the practitioner belongs to or its parent departments, or in the facility's root department | Admin, Staff, Facility Admin, Doctor, Nurse, Administrator |
+| Call the next patient | Can Create on Token | Admin, Staff, Facility Admin, Doctor, Nurse, Administrator |
+| Create the encounter from the appointment | Can Create encounter, and Can update bookings on Object for the appointment | Admin, Doctor, Nurse, Facility Admin |
+| Fill the outpatient form | Can Read Questionnaires (to see the form) and Can submit questionnaire about patient encounters | Admin, Doctor, Nurse, Staff, Facility Admin |
+| Star the forms you use | No permission beyond seeing the form | Any user who can see the form |
+| Look at past medicines | Can view clinical data about patients, and Can list encounters to use the encounter list | Doctor, Nurse, Admin and Facility Admin hold both; Staff holds only the first |
+| Prescribe medicines | Update Encounter related clinical data | Admin, Doctor, Nurse, Facility Admin |
+| Create a service request | Can Write Service Request on Facility | Facility Admin, Admin, Doctor, Nurse |
+| See the results | Can Read Diagnostic Report | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer |
+| Complete the encounter | Update Encounter non clinical; to close the appointment and the token too, Can update bookings on Object and Can Create on Token | Admin, Doctor, Nurse, Facility Admin |
+| Restart a completed encounter | Update Encounter non clinical | Admin, Doctor, Nurse, Facility Admin |
+
+Note: Opening an encounter needs Can Read encounter, and its tabs and quick actions need permission to read clinical data; by default Admin, Doctor, Nurse and Facility Admin hold both.
+
+Note: The default Staff role cannot create, open, list or complete encounters, prescribe, or create service requests, so it cannot reach **Forms** or **Diagnostic Reports** on an encounter.
+
+Note: The appointment page shows **Start Consultation** to Staff too, and Care then refuses to create the encounter.
+
+## Find the patient on the appointments board
+
+Use the appointments board to find the day's patients.
+
+1. In the sidebar, select **Appointments**.
+2. In **Practitioners**, choose the practitioner. It starts on you.
+3. To find one patient, select **Scan**. Keyboard shortcut: `shift+f`.
+4. Scan the patient's QR code.
+5. If you cannot scan the code, search for the patient in **Search patients**.
+6. Select the patient in the results. The board then shows only that patient's appointments.
+7. To narrow the board, use the date filter and **Filter by Tags**.
+
+The board shows the appointments in the columns **Booked**, **Checked-In**, **In-Consultation**, **Fulfilled** and **Non Fulfilled**.
+
+## Check in the patient
+
+Check the patient in when the patient reaches the desk.
+
+1. On the appointments board, select the patient's appointment card. The appointment's page opens, not **Patient Home**.
+2. If your facility takes payment first, check that each charge item shows **Paid**.
+3. Select **Check-In**. Keyboard shortcut: `c`.
+
+The appointment moves to **Checked-In**.
+
+Care shows **Paid** or **Unpaid** on each charge item, but it does not stop **Check-In**, **Start Consultation** or the new encounter when a charge is unpaid.
+
+The example hospital takes payment before the doctor sees the patient; see [Example configuration](#example-configuration).
+
+## Check the token queue
+
+Use the token queue to see which patients are waiting for the practitioner.
+
+1. In the sidebar, select **Queues**.
+2. At the top of the page, check the **Date**. It starts on today.
+3. Check **Selected practitioner**. It starts on the practitioner last picked on this device, or on you.
+4. In the **Primary Queue** row, select **Open**. You can also select **Open queue board** in the row's menu.
+5. Select the **Ongoing** tab.
+
+The **Waiting** column lists the tokens that have not been called to a service point.
+
+## Call the next patient
+
+Call the next patient when the doctor is ready at a service point.
+
+1. On the queue board's **Ongoing** tab, find your service point.
+2. Select **Serve Next Patient**. The button shows only while no patient is being served at that service point.
+
+Care takes the earliest token that is not yet being served, even one already called to another service point, and sets it in progress at your service point.
+
+If a category is chosen for your service point, Care takes only tokens of that category.
+
+To call a particular patient instead:
+
+1. On the patient's token, select the menu button (**Actions**).
+2. Select **Mark as In-service to** followed by the name of your service point.
+
+The board shows the service points chosen for it on this device; until someone changes that choice, it shows all active service points.
+
+To open the patient's encounter from the queue:
+
+1. On the token, select **Encounter**.
+2. If the **Initiate Patient Encounter** sheet opens, continue at step 2 of [Create the encounter from the appointment](#create-the-encounter-from-the-appointment).
+
+## Create the encounter from the appointment
+
+Create the encounter when the doctor starts to see the patient.
+
+1. On the appointment page, under **Quick Actions**, select **Start Consultation**. Keyboard shortcut: `1`.
+2. In the **Initiate Patient Encounter** sheet, fill in the fields below. **Status** is already **In Progress**.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Type of Encounter** | Select **Ambulatory** ("Patient visits for outpatient care"). |
+   | **Status** | Leave **In Progress**. |
+   | **Select Department** | Required. Select the department for outpatient encounters. To have it selected for you next time, select its star (**Mark as preferred**). |
+   | **Date and Time** | The start of the encounter. A future date is allowed only with the **Planned** status. |
+   | **Priority** | Change it if needed. |
+   | **Tags** | Add tags if your facility uses them. |
+
+3. Select **Create Encounter**. Keyboard shortcut: `shift+enter`.
+
+Care shows "Encounter created successfully", opens the encounter's **Overview**, and moves the appointment to **In-Consultation**.
+
+**Start Consultation** shows for a **Booked** or **Checked-In** appointment inside the check-in window; if the appointment already has an encounter, it opens that encounter instead.
+
+## Fill the outpatient form
+
+Fill your facility's outpatient form while you see the patient.
+
+1. If the encounter is not on your screen, select **View Encounter** on the appointment page.
+2. On the **Overview**, select **Forms**. Keyboard shortcut: `f`.
+3. Find the form. You can type its name in **Search Forms**.
+4. Select the form.
+5. Fill in the form.
+6. Select **Submit**.
+
+Care shows "Questionnaire submitted successfully".
+
+To keep a form unfinished, select **Save as Draft** instead of **Submit**.
+
+**Forms** shows only while the encounter is open, and Care refuses a form on a closed encounter.
+
+## Star the forms you use
+
+Star the forms that you fill often, so that each one is a link on the **Overview**.
+
+1. On the **Overview** of an open encounter, select **Forms**.
+2. Next to the form, select the star (**Add to favorites**).
+
+Your starred forms show as links on the **Overview** of each open encounter, for you only.
+
+You can star up to 5 forms, unless your deployment sets another limit. To remove a star, select it again (**Remove from favorites**).
+
+## Look at past medicines
+
+Look at the patient's past medicines before you prescribe.
+
+1. Open the patient's encounter. If it is not on your screen, use the encounter list:
+   1. In the sidebar, select **Patients**, then **Ambulatory Encounters**. By default, the list starts with only today's encounters.
+   2. In **Filter by Identifier**, find the patient. This clears the date filter.
+   3. On the patient's encounter, select **View Encounter**.
+2. On the **Overview**, select **See Clinical History**. Keyboard shortcut: `h`.
+3. Select the **Past Medications** tab.
+
+The clinical history also has the tabs **Responses**, **Diagnostic Reports**, **Past Symptoms**, **Past Diagnoses** and **Allergies**.
+
+## Prescribe medicines
+
+Prescribe from the open encounter.
+
+1. On the **Overview**, select **Add Medication**. Keyboard shortcut: `k`.
+2. In the **Add Medication** search box, find the medicine. By default, the picker opens on the **Product** tab, next to the **Medication** tab.
+3. Select the medicine.
+4. Fill in the medicine's row.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Dosage** | Required. |
+   | **Frequency** | Required. |
+   | **Duration** | How long the patient takes the medicine. |
+
+5. To add another medicine, use the **Add another Medication** search box.
+6. If needed, write a **Note** for the prescription.
+7. Select **Submit**.
+
+Care shows "Questionnaire submitted successfully".
+
+## Create a service request
+
+Create a service request for each lab test, scan or procedure that the patient needs.
+
+1. On the **Overview**, select **Service Request**. Keyboard shortcut: `r`.
+2. In **Select Activity Definition**, choose the test or procedure.
+3. Fill in the request.
+
+   | Field | What to enter |
+   | --- | --- |
+   | **Priority** | Required. |
+   | **Body Site** | The part of the body, if it applies. |
+   | **Patient Instruction** | Instructions for the patient. |
+   | **Requester** | Starts on you. Change it if another practitioner asks for the service. |
+   | **Note** | Any notes for the request. |
+
+4. Select **Submit**.
+
+Care saves the service request and adds its charge items to the encounter.
+
+## See the results
+
+Check the reports of the tests and procedures that you requested.
+
+1. Open the patient's encounter.
+2. Select the **Diagnostic Reports** tab. Keyboard shortcut: `g d`.
+
+The tab lists every report of the encounter, whatever its status, and shows each report's status.
+
+The tab shows only to a user who can read clinical data.
+
+## Complete the encounter
+
+Complete the encounter when the patient's care at this desk is finished.
+
+When the encounter started from an appointment, its page shows the appointment header with the finish actions.
+
+To close the encounter, the appointment and the token together:
+
+1. In the header, next to **How would you like to finish this visit?**, select **Complete**. Care does not ask for confirmation.
+
+Care completes the encounter, records its end time, marks the appointment and the token as fulfilled, and shows "Encounter Completed".
+
+To close only the appointment and the token, select **Close Appointment** in the menu next to **Complete**.
+
+To close only the encounter:
+
+1. Select **Encounter Actions**. Keyboard shortcut: `shift+e`.
+2. Select **Mark as Completed**.
+3. In the **Mark as Complete** dialog, select **Mark as Complete**.
+
+Care completes the encounter and shows "Encounter Completed", but it does not close the appointment or the token.
+
+## Restart a completed encounter
+
+Restart a completed encounter when it needs a correction.
+
+Restarting depends on a deployment setting, the time limit for restarting an encounter. By default the limit is 0 hours, so Care refuses every restart ([Deployment settings to check](./overview.mdx#deployment-settings-to-check)).
+
+1. In the sidebar, select **Patients**, then **Search patients**.
+2. Search for the patient.
+3. Select the patient. If Care found only partial matches, enter the patient's year of birth in **Verify Patient Identity**.
+4. **Patient Home** opens. Select the **Completed** tab.
+5. On the encounter's card, select the gear icon.
+6. Select **Restart Encounter**.
+
+Care shows "Encounter restarted successfully", or "Failed to restart encounter" when it refuses.
+
+On a completed encounter's page, **Encounter Actions** also offers **Restart Encounter**.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| **Check-In** is disabled. | Check the appointment's date. **Check-In** works only from one day before to one day after the slot's start time. |
+| **Start Consultation** does not show on the appointment page. | Check the appointment's status. **Start Consultation** shows only for a **Booked** or **Checked-In** appointment inside the same window. |
+| Care refuses to create the encounter for a user with the Staff role. | Ask a Doctor, Nurse, Facility Admin or Admin to create it. The Staff role does not have Can Create encounter. |
+| **Create Encounter** stays disabled, or "At least one department is required" shows. | Select a department in **Select Department**. |
+| "Future date is only allowed for planned encounters" shows. | Set **Date and Time** to now or earlier, or set **Status** to **Planned**. |
+| Care refuses a new encounter because the patient already has the maximum number of active encounters. | Complete the patient's other active encounters first. The limit is 5 unless your deployment sets another. |
+| Care refuses a second encounter for the same appointment. | Open the existing encounter with **View Encounter** on the appointment page. |
+| **Serve Next Patient** does not show at a service point. | Finish the token that is being served there first, for example with **Mark as Complete** in its menu (**Actions**). |
+| Care finds no token after **Serve Next Patient**. | No token in the queue is waiting or called, or none has your service point's category. Check the **Date** and **Selected practitioner**. |
+| A form is missing from **Forms**. | Ask your Care administrator to share the form with an organization where you hold a role with Can Read Questionnaires. |
+| "You've reached the limit. Only 5 forms can be favourited." shows. | Remove a star with **Remove from favorites**, then star the new form. |
+| **Forms**, **Add Medication** or **Service Request** is missing from the **Overview**. | Check that the encounter is still open, and that you can read clinical data. |
+| The encounter list is empty. | Search with **Filter by Identifier**. By default, the list starts with only today's encounters. |
+| An encounter card in the **Completed** tab has no gear icon. | Only an encounter with the completed status can be restarted from its card. A cancelled or discharged encounter cannot. |
+| "Failed to restart encounter" shows. | Ask your Care administrator about the time limit for restarting an encounter. With the default of 0 hours, every restart fails. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Payment before the doctor sees the patient | The example hospital confirms that the patient has paid before **Check-In** and **Start Consultation**. |
+| Patient search | QR code, or a facility patient ID, phone number, name or Aadhaar number. |
+| Encounter type for outpatients | **Ambulatory** |
+| Service point in the practitioner's queue | OP room |
+| Outpatient form | OP consultation form, filled in the active encounter. |
+
+## Related
+
+Concepts:
+
+- [Appointment Booking](/3.0/concepts/scheduling/booking)
+- [Token](/3.0/concepts/scheduling/token)
+- [Encounter](/3.0/concepts/clinical/encounter)
+- [Questionnaire](/3.0/concepts/definitions/questionnaire)
+- [Medication Request](/3.0/concepts/medications/medication-request)
+- [Service Request](/3.0/concepts/clinical/service-request)
+- [Diagnostic Report](/3.0/concepts/clinical/diagnostic-report)
+- [Roles & Permissions](/3.0/concepts/access-governance/access-control)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Reception and front-office billing](./reception.mdx)
+- [Casualty](./casualty.mdx)
+- [Pharmacy](./pharmacy.mdx)
+- [Laboratory and imaging](./laboratory-and-imaging.mdx)

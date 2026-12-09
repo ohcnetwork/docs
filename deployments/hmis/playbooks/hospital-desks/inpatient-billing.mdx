@@ -1,0 +1,240 @@
+---
+sidebar_position: 9
+description: "How the nursing station and the billing team settle an inpatient stay in Care 3.0: charges and packages, billing status, invoices, payments, rebalancing and closing the account."
+---
+
+# Inpatient billing
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The nursing station and the billing team use this page to settle a patient's inpatient stay.
+
+In Care, the stay is settled through the patient's [account](/3.0/concepts/billing/account): [charge items](/3.0/concepts/billing/charge-item) collect on it, [invoices](/3.0/concepts/billing/invoice) are made from its charge items, and [payments](/3.0/concepts/billing/payment-reconciliation) are recorded against it.
+
+[Reception](./reception.mdx) creates the account at admission, and the [Inpatient ward](./inpatient-ward.mdx) desk discharges the patient.
+
+## Before you start
+
+- The patient has an account. [Reception](./reception.mdx) creates it at admission.
+- Charge item definitions and **Quick Add** packages are set up, as in [Hospital setup](./hospital-setup.mdx). Groups are top-level charge item definition tags, and packages are their child tags.
+- A location is set up for payments, because a payment needs a location by default. This depends on a deployment setting; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Go to the patient's account | Can Read Account, in any department of the facility | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| Add charges and packages | Can Create Charge Item, in any department of the facility | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Move the billing status | Can Update Account, in any department of the facility | Facility Admin, Admin |
+| Move the billing status (create invoices) | Can Write Invoice, in any department of the facility | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Move charges that arrive after Care Completed | Can Create Charge Item, in any department of the facility | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Print the charge items | Can Read Charge Item, in any department of the facility | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| Print the charge items, when an item is on a locked invoice | Can Manage Locked Invoice | Facility Admin, Admin |
+| Record an advance or a payment | Can Write Payment Reconciliation, in any department of the facility | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Record an advance or a payment (the payment's location) | Can List Facility Locations, in a department the location belongs to | Admin, Doctor, Facility Admin, Administrator, Nurse, Staff, Pharmacist |
+| Rebalance the account | Can Update Account, in any department of the facility | Facility Admin, Admin |
+| Settle and close the account | Can Update Account, in any department of the facility | Facility Admin, Admin |
+
+Note: Moving the billing status, **Rebalance** and closing the account need Can Update Account. By default only Facility Admin and Admin hold it.
+
+Note: Charges, invoices and payments are open to Staff and the clinical roles.
+
+Note: **Settle & Close** also shows to users without Can Update Account, but Care refuses the close for them.
+
+## Go to the patient's account
+
+Open the account when you start to settle the stay.
+
+1. In the sidebar, select **Billing**, then **Accounts**.
+2. Find the patient with **Filter by Identifier**, or select **Scan** to read the patient's QR code.
+3. On the patient's row, select **Go to account**.
+
+The account page opens, with the tabs **Invoices**, **Charge Items**, **Payments**, **Reports** and **Bed Charge Items**.
+
+The accounts list shows Active accounts by default; filter by account status, billing status, period, encounter type or tags to see others.
+
+You can also open the account from the encounter: the **Details** tab of the encounter's summary panel links to its account, or else to the patient's Active and Open account.
+
+Discharging or completing the encounter does not change the account's billing status.
+
+The account summary shows **Amount Due**, **Total Paid**, **Billed (Gross)** and **Total Billable**; **Amount Due** is **Billed (Gross)** less **Total Paid**.
+
+## Add charges and packages
+
+Charges from service requests and medicine dispenses arrive on the patient's Active and Open account by themselves. Add the other charges, such as packages, here.
+
+1. Select the **Charge Items** tab. Keyboard shortcut: `shift+2`.
+2. Select **Quick Add**.
+3. In the **Quick Add** sheet, open a group and choose a package. Care puts all the package's items in the cart.
+4. Select **Add Items**. The button shows the number of items in the cart.
+
+Care shows that the charge items were added.
+
+**Add Charge Items** is the other way to add charges on this tab.
+
+**Quick Add** and **Add Charge Items** show only while the account is Active and its billing status is not closed.
+
+Adding charges does not recalculate the account totals; see [Rebalance the account](#rebalance-the-account).
+
+## Move the billing status
+
+The **Billing Status** stepper on the account page shows Open, Care Completed, Billing and Closed.
+
+1. On the account page, find **Billing Status**.
+2. Select **Care Completed**.
+3. Select **Billing**.
+4. Create and issue the invoice:
+   1. Select **Create Invoice**.
+   2. Select the charge items to invoice. **Create Invoice** stays disabled until you select at least one.
+   3. Select **Create Invoice**. Care creates a draft invoice and opens it.
+   4. Select **Issue Invoice**. The payment sheet opens.
+5. To close the account, select **Closed**. See [Settle and close the account](#settle-and-close-the-account).
+
+The account moves to the billing status you selected.
+
+Only users with Can Update Account can move the stepper, and only forward, while the account is Active and not closed.
+
+Care Completed does not stop you adding charges to this account: Care does not check the billing status when you add charges on the **Charge Items** tab.
+
+Charges from service requests and medicine dispenses are different: they go only to an Active and Open account.
+
+On screens narrower than 1024 px, **Create Invoice** reads **Invoice**.
+
+## Move charges that arrive after Care Completed
+
+Charges from service requests and medicine dispenses go only to an Active and Open account. If the patient has none, Care creates a new account for them, named after the patient and the date.
+
+So once the account moves past Open, these charges go to another account. Move them back to the first account.
+
+1. Select **Billing**, then **Accounts**, and open the new account with **Go to account**.
+2. Select the **Charge Items** tab.
+3. Select the charge items to move.
+4. Select **Change Account**, and choose the patient's first account.
+
+Care moves the items and recalculates the totals of both accounts.
+
+Only billable items that are not on an invoice can move.
+
+## Print the charge items
+
+Print the charge items when the patient or the team needs a printed list.
+
+1. On the **Charge Items** tab, select **Print Charge Items**.
+2. Choose the print options.
+
+| Option | What to know |
+| --- | --- |
+| **Summary** | Always shown. If any item is not on an issued or balanced invoice, only a warning prints. |
+| **Hide Header** | Always shown. |
+| **Preserve Header Space** | Shown when **Hide Header** is on. |
+| **Hide Category Grouping** | Shown when **Summary** is off. |
+| **Group by Parent Category** | Shown when **Summary** is off and categories are not hidden. |
+| **Hide Payment Type Grouping** | Shown when **Summary** is off and the account has payments. |
+| **Sort by Title**, **Show Created By**, **Show Status** | Shown when **Summary** is off. |
+| **Include Cancelled** | Shown when **Summary** is off. It adds items that are Entered in Error, Not Billable or Aborted. |
+| **Filter by category** | It starts at **All Categories**. |
+
+3. Select **Print**.
+
+In the itemised print, items that are not on an issued or balanced invoice print in red with a warning icon.
+
+## Record an advance or a payment
+
+Record money from the patient as an advance on the account, or as a payment.
+
+1. On the account page, select **Advance/Receipt**. On screens narrower than 1024 px, it reads **Credit**.
+2. Fill in the **Collect Payment** sheet.
+
+| Field | What to enter |
+| --- | --- |
+| **Payment Method** | Cash, Direct Deposit, Credit Card, Debit Card, Check or Credit Account. |
+| **Payment Type** | **Advance** is preselected when you open the sheet from the account. The other choice is **Payment**. |
+| **Issuer Type** | Patient or Insurer. Patient is the default. |
+| **Location** | Required by default; this depends on a deployment setting. Care preselects the location you last chose on this browser. |
+| **Amount Paid** | The amount of this payment. |
+| **Amount Received** | For cash only. It cannot be less than the payment amount; Care shows the change to return. |
+| **Reference Number** | Optional. Shown only for methods other than cash. |
+| **Payment Date** | It cannot be in the future. |
+| **Notes** | Optional. |
+
+3. Select **Record Payment**.
+
+Care shows "Payment Recorded Successfully!" and recalculates the account totals.
+
+To pay an issued invoice, open it from the **Invoices** tab with **See Invoice**, and select **Record Payment**; **Payment Type** then starts at **Payment**.
+
+When the payments equal the invoice total, Care marks the invoice balanced.
+
+## Rebalance the account
+
+Rebalance after you add charges, because adding charges does not recalculate the totals.
+
+1. On the account page, select **Rebalance**.
+
+Care recalculates the totals and shows when it last calculated them.
+
+Recording a payment, and creating or changing an invoice, recalculate the totals automatically.
+
+Only users with Can Update Account see **Rebalance**.
+
+## Settle and close the account
+
+Close the account when the stay is invoiced and paid.
+
+1. Check **Amount Due**. It is red when money is still due.
+2. Select **Settle & Close**. On screens narrower than 1024 px, it is in the ⋮ menu. You can also select **Closed** on the **Billing Status** stepper.
+3. In the **Close Account** dialog, choose **Closed Completed**, **Closed Bad Debt**, **Closed Voided** or **Closed Combined**. It starts on **Closed Completed** when **Amount Due** is zero, and on **Closed Bad Debt** otherwise.
+4. Read any warning. Care warns when charge items are still pending and when an amount is still due.
+5. Select **Close Account**.
+
+The account becomes Inactive, with the chosen closed status and an end date of now.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| The steps of **Billing Status** do not respond | Moving the billing status needs Can Update Account. Ask a Facility Admin or Admin. |
+| Care refuses to close the account from **Settle & Close** | Closing needs Can Update Account. Ask a Facility Admin or Admin. |
+| **Rebalance** is missing | Only users with Can Update Account see it. Recording a payment or changing an invoice also recalculates the totals. |
+| **Total Billable** does not include charges you just added | Adding charges does not recalculate the totals. Select **Rebalance**, or record a payment or an invoice. |
+| New charges appear on a second account after Care Completed | Move them to the first account with **Change Account**. |
+| **Change Account** does not move an item | Only billable items that are not on an invoice can move. |
+| **Quick Add** and **Add Charge Items** are missing | The account is not Active, or its billing status is closed. |
+| The print shows only "There are unbilled items in this account, turn off summary mode to review them." | Turn off **Summary**, or issue invoices for all the items. |
+| "You do not have access to print the charge items" | An item is on a locked invoice. Ask a Facility Admin or Admin to print. |
+| "Payment date cannot be in the future" | Enter today's date or an earlier date. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| When billing starts | The nursing station tells the billing team about the discharge. The billing team first checks that the encounter shows Discharged. |
+| Open | Add all charge items: services, medicines and procedures, with **Quick Add** for predefined packages |
+| Care Completed | All charge items are in; as the example hospital's own rule, the team adds no more |
+| Billing | Create invoices for all charge items that are not yet invoiced |
+| Closed | Record the final payment with **Advance/Receipt**, then move the billing status to Closed |
+
+## Related
+
+Concepts:
+
+- [Account](/3.0/concepts/billing/account)
+- [Charge Item](/3.0/concepts/billing/charge-item)
+- [Invoice](/3.0/concepts/billing/invoice)
+- [Payment Reconciliation](/3.0/concepts/billing/payment-reconciliation)
+- [Charge Item Definition](/3.0/concepts/definitions/charge-item-definition)
+- [Tagging](/3.0/concepts/platform/tagging)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Reception and front-office billing](./reception.mdx)
+- [Hospital setup](./hospital-setup.mdx)
+- [Inpatient ward](./inpatient-ward.mdx)

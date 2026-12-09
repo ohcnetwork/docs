@@ -1,0 +1,465 @@
+---
+sidebar_position: 3
+description: "How the reception desk finds and registers patients, books appointments and tokens, bills consultations and services, records payments and refunds, admits inpatients and runs cash counter sessions in Care 3.0."
+---
+
+# Reception and front-office billing
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The reception desk is the front office of the facility. It finds or registers each [patient](/3.0/concepts/clinical/patient), books the [appointment](/3.0/concepts/scheduling/booking) and gives a [token](/3.0/concepts/scheduling/token). It bills consultations and services: it creates an [invoice](/3.0/concepts/billing/invoice) from the [charge items](/3.0/concepts/billing/charge-item) on the patient's [account](/3.0/concepts/billing/account) and records the [payment](/3.0/concepts/billing/payment-reconciliation).
+
+From here, patients go to the [Outpatient consultation](./outpatient.mdx) or [Laboratory and imaging](./laboratory-and-imaging.mdx) desk, and admitted patients go on to the [Inpatient ward](./inpatient-ward.mdx) and [Inpatient billing](./inpatient-billing.mdx) desks.
+
+## Before you start
+
+- The facility's patient identifier types, token categories and payment locations are set up.
+- Practitioner schedules and their charges are set up. See [Create a practitioner schedule with consultation charges](./hospital-setup.mdx#create-a-practitioner-schedule-with-consultation-charges).
+- Discounts for tagged patients are price components with a **Patient Tags** condition. See [Set up discounts](./hospital-setup.mdx#set-up-discounts).
+- Some tasks depend on deployment settings. See [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+  - Cancelling an invoice or a payment depends on the time limits for cancelling.
+  - Creating an encounter depends on the encounter types offered.
+  - **Generate Token** on Patient Home depends on a setting.
+- The cash counter task needs the Cash Management plugin.
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Run a cash counter session | Can List Facility Locations for the counter's location | Admin, Doctor, Facility Admin, Administrator, Nurse, Staff, Pharmacist |
+| Find a patient | Can update bookings on Object, Can list encounters or Can Create encounter (any one of them shows **Patients** in the sidebar); Can Read Patient Identifier Config, to search by a facility identifier | Admin, Facility Admin, Staff, Doctor, Nurse |
+| Register a new patient | Can Create Patient | Staff, Doctor, Nurse, Administrator, Admin, Facility Admin |
+| Add a tag to a patient | Can Update a Patient's data, held through a role on the patient | Staff, Doctor, Nurse, Administrator, Admin, Facility Admin |
+| Book an appointment and give a token | Can update bookings on Object; Can Create on Token, to see **Generate Token** | Admin, Staff, Facility Admin, Doctor, Nurse |
+| Bill a consultation | Can list bookings on Object, to open the appointment; Can Write Invoice; Can Write Payment Reconciliation; Can List Facility Locations for the payment location | Facility Admin, Admin, Staff, Doctor, Nurse |
+| Bill services a practitioner requested | Can Read Account; Can Write Invoice; Can Write Payment Reconciliation; Can List Facility Locations for the payment location | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Bill services for a walk-in patient | Can Create encounter; Can Write Service Request on Facility; the permissions to bill services above | Admin, Doctor, Nurse, Facility Admin |
+| Give a refund | Can Read Account; Can Write Payment Reconciliation; Can List Facility Locations for the payment location | Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist |
+| Correct a wrong payment method | Inside the time limits: Can Write Payment Reconciliation and Can Write Invoice. After them: Can Destroy Payment Reconciliation and Can Destroy Invoice | Inside the time limits: Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist. After them: Facility Admin, Admin |
+| Cancel an invoice | Inside the time limit: Can Write Invoice. After it: Can Destroy Invoice | Inside the time limit: Facility Admin, Admin, Staff, Doctor, Nurse, Pharmacist. After it: Facility Admin, Admin |
+| Admit a patient for inpatient care | Can Update Account; Can Create Account; Can Create encounter; Update Encounter non clinical; Can Write Payment Reconciliation; Can List Facility Locations for the bed and the payment location | Facility Admin, Admin |
+| Look up a patient's account | Can Read Account | Facility Admin, Administrator, Admin, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+
+Note: Staff does not hold Can Create encounter, so a Staff user cannot bill services for a walk-in patient or admit a patient.
+
+Note: Closing, creating or re-linking an account needs Can Create Account or Can Update Account, which by default only Facility Admin and Admin hold.
+
+Note: Both cancel time limits are 0 minutes by default, so by default only Facility Admin and Admin can cancel a payment or an invoice.
+
+Note: Adding a tag needs a role on the patient, such as through a department of the patient's active encounter.
+
+Note: A deployment setting, global patient edit access, removes that need; it is off by default.
+
+Note: The location, care team and departments sections of an active encounter show their pen buttons to every user, but saving a change needs Update Encounter non clinical.
+
+## Run a cash counter session
+
+This task needs the Cash Management plugin, which is not part of core Care.
+
+1. Start a session.
+   1. Go to **Billing** > **Cash Management**.
+   2. Select **Start Session**.
+   3. In **Select Counter**, choose your counter.
+   4. Enter the **Opening Balance**.
+   5. Select **Start Session**.
+2. To move cash to another cashier's counter, transfer it.
+   1. Select **Transfer cash**.
+   2. In **Transfer To**, choose the counter and cashier to receive the cash.
+   3. Enter the **Transfer Amount**, or the cash by denomination under **Enter Denominations**.
+   4. Select **Create transfer**.
+3. Close the session.
+   1. Transfer the cash in the session to another open session, as in step 2.
+   2. Wait until the receiving cashier accepts the transfer.
+   3. Select **Close Session**.
+   4. In the sheet, select **Close Session**.
+
+An open session shows the counter, **Opening Balance**, **Current Balance**, **Opened At** and **Cashier**, with the buttons **Transfer cash** and **Close Session**.
+
+The receiving cashier sees each transfer under **Incoming Transfers** and selects **Accept** or **Reject**.
+
+A transfer to a counter marked **Main Cash** needs the cash by denomination.
+
+If the session still holds cash when you close it, the sheet offers **Transfer Balance First** or **Close with Outstanding Balance**.
+
+**Close with Outstanding Balance** works only after you acknowledge that you are personally liable for the cash.
+
+The plugin adds **Cash Management** to the **Billing** menu, and a separate backend plugin handles its sessions and transfers.
+
+Core Care does not check for an open session when you record a payment.
+
+Each counter is a location in the facility, and the backend plugin uses a payment's **Location** as its counter.
+
+## Find a patient
+
+Do this first when a patient arrives at the desk, before you register anyone new.
+
+1. In the sidebar, go to **Patients** > **Search patients**.
+2. On the **Patient Identifiers** tab, choose the identifier to search by. The phone number comes first.
+3. Type the patient's identifier value.
+4. Select the patient in the results.
+5. If **Verify Patient Identity** opens, enter the patient's year of birth.
+
+Patient Home opens for the patient.
+
+Care matches the value exactly, unless the identifier type allows partial search.
+
+A phone number search returns partial results, so Care asks for the year of birth before it opens Patient Home.
+
+The **Patient Identifiers** tab has no name search; the **Encounters** tab searches encounters with **Search by patient name** or **Search by external ID**.
+
+This page has no **Scan**; to scan a patient's QR code, use **Filter by Identifier** on **Billing** > **Accounts**.
+
+## Register a new patient
+
+Do this when the search finds no match.
+
+1. On **Search patients**, select **Add New Patient**. Keyboard shortcut: `shift+enter`.
+2. On **Register New Patient**, fill in **Patient Basics**.
+3. To give the patient a tag now, choose it in **Patient Tags**.
+4. Fill in **Additional Details**.
+5. Select **Register Patient**. Keyboard shortcut: `shift+enter`.
+
+Patient Home opens for the new patient.
+
+If you searched by phone number first, Care carries the number into the form.
+
+If the phone number matches existing patients, Care opens a duplicate-patient dialog; check whether the patient is already registered.
+
+If your deployment uses minimal registration, **Additional Details** is optional and starts collapsed.
+
+## Add a tag to a patient
+
+Do this when a registered patient qualifies for a discount, before you book the appointment or bill a service.
+
+1. Find the patient and open Patient Home. See [Find a patient](#find-a-patient).
+2. On the patient card, select **Add Tags**. If the patient already has tags, select **Manage Tags**.
+3. Choose the tag.
+
+Charge items raised after this get the discounts that are set up for the tag.
+
+Care applies the discount conditions once, when it raises a charge item, so a tag added later does not change the charge items the patient already has.
+
+To tag a new patient, use **Patient Tags** when you register the patient.
+
+## Book an appointment and give a token
+
+Do this from Patient Home, after you find or register the patient.
+
+1. On Patient Home, select **Schedule Appointment**. Keyboard shortcut: `s`.
+2. In **Book Appointment**, under **Select resource type**, choose **Practitioner**, **Location** or **Healthcare Service**.
+3. Choose the practitioner, location or service.
+4. If needed, add tags and a **Reason for visit**.
+5. Choose the date and the slot.
+6. Select **Confirm Appointment**.
+7. On the appointment page, under **Token not generated**, select **Generate Token**. Keyboard shortcut: `t`.
+8. Check the **Token Category**. Care preselects the default category.
+9. Select **Generate Token**. Keyboard shortcut: `shift+enter`.
+
+The appointment page lists the charge item for the appointment, ready to bill.
+
+Care takes the consultation charge from the schedule.
+
+If the patient paid a consultation charge on the same schedule within the schedule's **Re-visit allowed days**, Care takes the re-visit charge instead.
+
+Only a paid consultation charge counts, so a paid re-visit does not restart the window, and cancelled or rescheduled appointments do not count.
+
+A schedule with no consultation charge raises no charge item, and neither does a re-visit when the schedule has no re-visit charge.
+
+**Generate Token** shows only to users who can write tokens, and only while the appointment is not in a final status.
+
+Whether **Generate Token** also shows on Patient Home depends on a deployment setting; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+
+## Bill a consultation
+
+Do this on the appointment page, after you book the appointment.
+
+1. Select **Create Invoice**. Keyboard shortcut: `i`.
+2. Select the charge items to bill.
+3. Select **Create Invoice**. Keyboard shortcut: `shift+enter`.
+4. On the invoice page, select **Issue Invoice**. Keyboard shortcut: `i`.
+5. In **Collect Payment**, fill in the fields below.
+
+| Field | What to enter |
+| --- | --- |
+| **Payment Method** | Choose **Cash**, **Direct Deposit**, **Credit Card**, **Debit Card**, **Check** or **Credit Account**. Your deployment can preselect one. |
+| **Payment Type** | **Payment** is the default when you open the sheet from an invoice. **Advance** is the default from the account. |
+| **Issuer Type** | **Patient**, the default, or **Insurer**. |
+| **Location** | The facility location where you record the payment. It is required unless your deployment turns this off. Care preselects your last choice in this browser. |
+| **Amount Paid** | The amount paid. Care fills in the invoice total. |
+| **Amount Received** | For **Cash** only: the cash received. Care shows the **Change to return**. |
+| **Reference Number** | For methods other than **Cash** only: the payment reference, if there is one. |
+| **Payment Date** | The date of the payment. It cannot be in the future. |
+| **Notes** | Any notes, if needed. |
+
+6. Select **Record Payment**. Keyboard shortcut: `shift+enter`.
+7. To print the invoice, select **Print Receipt** in the success view, or **Print** on the invoice page.
+8. In the **Invoice Created** banner, select **Back to Appointment**. Keyboard shortcut: `s`.
+9. To print the appointment, select **Print Appointment**. Keyboard shortcut: `3`.
+
+When the net payments equal the invoice total, the payment sheet marks the invoice balanced.
+
+**Print Receipt** in the success view opens the invoice print, not a separate payment receipt.
+
+If the patient pays only part of the invoice, you can select **Mark as balanced** on the invoice page. Keyboard shortcut: `b`.
+
+**Mark as balanced** is also offered when the invoice is fully paid but still issued.
+
+Care asks you to confirm; for a part payment, it warns that the unpaid amount moves to the account balance.
+
+## Bill services a practitioner requested
+
+Do this when the patient pays for services that a practitioner requested; saving the service request raised their charge items.
+
+1. Go to **Billing** > **Accounts**.
+2. Find the patient with **Filter by Identifier**, or select **Scan** and scan the patient's QR code. Keyboard shortcut: `shift+f`.
+3. In the patient's account row, select **Go to account**.
+4. Select **Create Invoice**. On narrower screens, the button is **Invoice**. Keyboard shortcut: `i`.
+5. Select the charge items to bill.
+6. Select **Create Invoice**. Keyboard shortcut: `shift+enter`.
+7. Select **Issue Invoice**. Keyboard shortcut: `i`.
+8. In **Collect Payment**, fill in the fields as in [Bill a consultation](#bill-a-consultation).
+9. Select **Record Payment**. Keyboard shortcut: `shift+enter`.
+10. To print the invoice, select **Print**. Keyboard shortcut: `p`.
+
+When the net payments equal the invoice total, the payment sheet marks the invoice balanced.
+
+## Bill services for a walk-in patient
+
+The example hospital does this only for a walk-in patient who asks for a test without a consultation.
+
+1. Find the patient and open Patient Home. See [Find a patient](#find-a-patient).
+2. Select **Create Encounter**. Keyboard shortcut: `e`.
+3. In **Initiate Patient Encounter**, fill in the fields below.
+
+| Field | What to enter |
+| --- | --- |
+| **Date and Time** | When the encounter starts. A future time is allowed only with the status **Planned**. |
+| **Type of Encounter** | The type of encounter. The types listed depend on a deployment setting; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check). |
+| **Status** | **In Progress**, **Planned** or **On Hold**. |
+| Priority | The priority of the encounter. |
+| **Tags** | Tags for the encounter. |
+| Departments | At least one department. This field is required. |
+
+4. Select **Create Encounter**. Keyboard shortcut: `shift+enter`.
+5. On the encounter overview, select **Service Request**. Keyboard shortcut: `r`.
+6. Choose the services the patient asks for.
+7. Select **Submit**.
+
+Saving the service request raises its charge items on the patient's account, linked to the encounter.
+
+Then bill the charge items as in [Bill services a practitioner requested](#bill-services-a-practitioner-requested).
+
+The Staff default role cannot do this task, because it holds neither Can Create encounter nor Can Write Service Request on Facility.
+
+## Give a refund
+
+Do this when you return money to a patient; Care records the refund as a credit note on the account.
+
+1. Open the patient's account. See [Look up a patient's account](#look-up-a-patients-account).
+2. Open the ⋮ menu.
+3. Select **Record Credit Note**.
+4. Choose the **Payment Method**.
+5. Choose the **Payment Type**: **Payment** or **Advance**. It has no default for a credit note.
+6. Choose the **Location**.
+7. Enter the **Refund Amount**.
+8. Check the **Payment Date**.
+9. If needed, add **Notes**.
+10. Select **Record Credit Note**. Keyboard shortcut: `shift+enter`.
+
+**Record Credit Note** is in the menu only while the account is active and its billing is not closed.
+
+**Issuer Type** does not appear for a credit note.
+
+## Correct a wrong payment method
+
+Do this when a payment was recorded with the wrong **Payment Method**: cancel the payment and its invoice, then bill the charge items again.
+
+1. Open the patient's account. See [Look up a patient's account](#look-up-a-patients-account).
+2. Open the **Payments** tab. Keyboard shortcut: `shift+3`.
+3. Select **View** on the wrong payment.
+4. Select **Mark as Cancelled**. Keyboard shortcut: `c`.
+5. In **Confirm Cancel Payment**, type **Cancel Payment**.
+6. Select **Proceed**.
+7. Select **View Invoice**. Keyboard shortcut: `v`.
+8. Open the ⋮ menu beside **Print**.
+9. Select **Mark as Cancelled**.
+10. Select **Confirm**. Keyboard shortcut: `shift+enter`.
+11. Open the patient's account again. See [Look up a patient's account](#look-up-a-patients-account).
+12. Bill the charge items again, as in steps 4 to 10 of [Bill services a practitioner requested](#bill-services-a-practitioner-requested). Choose the right **Payment Method**.
+
+Cancelling the invoice returns its charge items to billable, so you can invoice them again.
+
+**Confirm Cancel Payment** warns that cancelling the payment cannot be undone.
+
+Whether you can cancel depends on two deployment settings, the time limits for cancelling a payment and an invoice; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+
+Each time limit counts from when the payment or the invoice was created.
+
+## Cancel an invoice
+
+Do this when an issued invoice is wrong and must be withdrawn.
+
+1. Open the patient's account. See [Look up a patient's account](#look-up-a-patients-account).
+2. Open the **Invoices** tab. Keyboard shortcut: `shift+1`.
+3. Select **See Invoice** on the invoice.
+4. Open the ⋮ menu beside **Print**.
+5. Select **Mark as Cancelled**.
+6. If the warning **Cancel Invoice with Active Payments** appears, select **Proceed**.
+7. Select **Confirm**. Keyboard shortcut: `shift+enter`.
+
+Care cancels the invoice and returns its charge items to billable, so you can invoice them again.
+
+Cancelling an invoice does not cancel its payments or credit notes; cancel those or give a refund as needed.
+
+Whether you can cancel depends on a deployment setting, the time limit for cancelling an invoice; see [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+
+The time limit counts from when the invoice was created, not when it was issued.
+
+The default time limit is 0 minutes; after the time limit, only users with Can Destroy Invoice can cancel, which by default means Facility Admin and Admin.
+
+## Admit a patient for inpatient care
+
+Do this when a patient is to be admitted for inpatient care.
+
+1. If the patient's old account is still open, close it. A patient can have only one active, open account in the facility.
+   1. Open the patient's account. See [Look up a patient's account](#look-up-a-patients-account).
+   2. If an invoice is unpaid, open it with **See Invoice** on the **Invoices** tab.
+   3. Record the payment with **Record Payment**.
+   4. Select **Settle & Close**. On narrower screens, it is in the ⋮ menu. Keyboard shortcut: `s`.
+   5. In **Close Account**, check the status. Care selects **Closed Completed** at a zero balance, and **Closed Bad Debt** otherwise.
+   6. Select **Close Account**.
+2. Open Patient Home.
+   1. On the account page, open the down arrow beside the patient's name.
+   2. Select **Patient Home**.
+3. Create the inpatient encounter.
+   1. Select **Create Encounter**. Keyboard shortcut: `e`.
+   2. In **Type of Encounter**, choose **Inpatient**.
+   3. Fill in the other fields as in [Bill services for a walk-in patient](#bill-services-for-a-walk-in-patient).
+   4. Select **Create Encounter**. Keyboard shortcut: `shift+enter`.
+4. Assign a bed.
+   1. In the Details panel of the encounter overview, select the pen button in the location section. Keyboard shortcut: `l`.
+   2. Choose the bed.
+   3. Select **Assign Bed Now**.
+   4. Select **Save**.
+5. Add the practitioner to the care team.
+   1. In the Details panel, select the pen button beside **Manage Care Team**.
+   2. Choose the department.
+   3. In **Select Member**, choose the practitioner.
+   4. In **Select Role**, choose the role.
+   5. Select **Add**.
+6. To add other departments or teams to the encounter, select the pen button beside **Departments and Teams**.
+7. Create the inpatient account.
+   1. In the Details panel, select the pen button in the account section.
+   2. Select **Create Account**.
+   3. Enter the **Name** and, if needed, a **Description**.
+   4. Check that **Status** is **Active** and **Billing Status** is **Open**. These are the defaults.
+   5. Select **Create**.
+   6. In the account section, select **Assign This Encounter**, because the new account has no primary encounter yet.
+8. Record the advance payment.
+   1. In the account section, select the pen button.
+   2. Select **More details**. The account page opens.
+   3. Select **Advance/Receipt**. Keyboard shortcut: `c`. On narrower screens, the button is **Credit**, and the shortcut is `r`.
+   4. In **Collect Payment**, fill in the fields as in [Bill a consultation](#bill-a-consultation). **Payment Type** is **Advance** by default here.
+   5. Select **Record Payment**. Keyboard shortcut: `shift+enter`.
+   6. Open the **Payments** tab. Keyboard shortcut: `shift+3`.
+   7. Select **View** on the payment.
+   8. Select **Print Receipt**. Keyboard shortcut: `p`.
+
+The patient has an inpatient encounter with a bed and a care team, and a new account that holds the advance payment.
+
+## Look up a patient's account
+
+Do this to see a patient's invoices, charge items and payments.
+
+1. Go to **Billing** > **Accounts**.
+2. Find the patient with **Filter by Identifier**, or select **Scan** and scan the patient's QR code. Keyboard shortcut: `shift+f`.
+3. To narrow the list, use the filters **Account Status**, **Period**, **Billing Status**, **Encounter Class** and tags.
+4. In the patient's account row, select **Go to account**.
+5. Use the tabs **Invoices**, **Charge Items**, **Payments**, **Reports** and **Bed Charge Items**. Keyboard shortcuts: `shift+1` to `shift+5`.
+
+From Patient Home, **View Accounts** opens the same list, filtered to the patient's active accounts. Keyboard shortcut: `a`.
+
+**Filter by Identifier** also takes a patient QR code from an external scanner while no dialog is open.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| The counter you want is not in **Transfer To** | **Transfer To** lists only other cashiers' open sessions. Ask the receiving cashier to start a session first. |
+| **Close Session** in the sheet stays disabled | A transfer is still pending. Wait until your transfer is accepted or rejected, and accept or reject your own **Incoming Transfers**. If you chose **Close with Outstanding Balance**, acknowledge the liability. |
+| "You do not have access to location" followed by the counter's name | You cannot use that counter. Ask a Facility Admin for a role with Can List Facility Locations in the counter's department. |
+| The patient is not found by name on the **Patient Identifiers** tab | That tab has no name search. Use the **Encounters** tab and **Search by patient name**. |
+| **Add New Patient** is not on the search page | Only users with Can Create Patient see it. Ask a Facility Admin for a role that has it. |
+| **Register Patient** stays disabled | The button stays disabled until you change the form. Fill in the fields. |
+| Care refuses to add a tag | Tagging needs a role on the patient, for example through a department of the patient's active encounter. Ask a user who has one. |
+| "Patient already has maximum number of appointments (10)" | The patient already has the most upcoming appointments allowed; 10 is the default limit. Check the patient's appointments first. |
+| "Token already generated" | The appointment already has a token. You cannot generate a second one. |
+| **Create Invoice** on the invoice form stays disabled | Select at least one charge item. |
+| "Payment date cannot be in the future" | Set the **Payment Date** to now or earlier. |
+| "You do not have permission to given location" | You cannot use that payment **Location**. Choose a location where you hold Can List Facility Locations. |
+| A second payment on a part-paid invoice starts at the full invoice total | Care fills in **Amount Paid** with the invoice total. Change it to the **Amount Due**. |
+| After a full payment, the success view shows **Mark as balanced** | It shows while Care balances the invoice, or when the invoice is fully paid but still issued. Select it. Keyboard shortcut: `enter`. |
+| "User does not have permission to cancel payment reconciliation" | The time limit for cancelling a payment has passed. Ask a Facility Admin or Admin to cancel it. |
+| Care refuses to cancel an invoice | The time limit for cancelling an invoice has passed. Ask a Facility Admin or Admin to cancel it. |
+| "You do not have permission to create encounter" | Your role does not hold Can Create encounter; the Staff default role does not have it. Ask a Doctor, Nurse, Facility Admin or Admin. |
+| "Patient already has maximum number of active encounters (5) in the facility" | The patient has the most active encounters allowed in the facility; 5 is the default limit. Check the patient's active encounters first. |
+| "You do not have permission to update encounter" | Assigning a bed, the care team or a department needs Update Encounter non clinical. Ask a Doctor, Nurse, Facility Admin or Admin. |
+| "Active account already exists for this patient" | The patient still has an active, open account. Close it first, or use it. |
+| "You are not authorized to update accounts" | **Settle & Close** shows to every user, but closing or changing an account needs Can Update Account. Ask a Facility Admin or Admin. |
+| The account sheet shows "No active account found" and no **Create Account** | Only users with Can Create Account see that button. By default, these are Facility Admin and Admin. |
+| **Close Account** warns about pending charge items or a balance | Bill the pending charge items and record the payments before you close the account. |
+| **Advance/Receipt**, **Create Invoice** or **Settle & Close** is not on the account page | On narrower screens, use **Credit**, **Invoice** and the ⋮ menu. These buttons show only while the account is active and its billing is not closed. |
+| The Details panel of the encounter shows only a short summary | The location, care team, account and departments sections show only on extra-wide screens. Widen the browser window. |
+| With the backend cash plugin: "Account must have insurance tag for insurance payments" | An **Insurer** payment needs the deployment's insurance tag on the account. Ask your Care administrator. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| Identifiers used to find a patient | The facility's own patient ID, the phone number and the Aadhaar number |
+| Resource types for appointments | **Practitioner** for doctor appointments, and **Healthcare Service** for services such as Casualty |
+| Use of **Direct Deposit** | Payments by mobile payment app or bank transfer |
+| Use of **Credit Account** | Credit payments on a care-of basis |
+| Payment **Location** | The cash counter |
+| **Payment Type** for a refund | **Payment** |
+| Time limit for cancelling an invoice | 10 minutes |
+| Care team role for the admitting doctor | Primary Care Physician |
+| Advance payment for an inpatient | Recorded on the new inpatient account when the patient is admitted |
+| Service requests raised at reception | Only for walk-in patients who ask for tests without a consultation |
+| Cash counter sessions | A session is started before any payment is recorded |
+| End of a session | The cash goes to a counter marked **Main Cash**, then the session is closed |
+
+## Related
+
+Concepts:
+
+- [Patient](/3.0/concepts/clinical/patient)
+- [Encounter](/3.0/concepts/clinical/encounter)
+- [Care team](/3.0/concepts/clinical/care-team)
+- [Service Request](/3.0/concepts/clinical/service-request)
+- [Appointment Booking](/3.0/concepts/scheduling/booking)
+- [Token](/3.0/concepts/scheduling/token)
+- [Schedule & Availability](/3.0/concepts/scheduling/schedule)
+- [Account](/3.0/concepts/billing/account)
+- [Charge Item](/3.0/concepts/billing/charge-item)
+- [Invoice](/3.0/concepts/billing/invoice)
+- [Payment Reconciliation](/3.0/concepts/billing/payment-reconciliation)
+- [Charge Item Definition](/3.0/concepts/definitions/charge-item-definition)
+- [Location](/3.0/concepts/facility/location)
+- [Tagging](/3.0/concepts/platform/tagging)
+
+Playbooks:
+
+- [Running a hospital on Care 3.0](./overview.mdx)
+- [Hospital setup](./hospital-setup.mdx)
+- [Outpatient consultation](./outpatient.mdx)
+- [Laboratory and imaging](./laboratory-and-imaging.mdx)
+- [Inpatient ward](./inpatient-ward.mdx)
+- [Inpatient billing](./inpatient-billing.mdx)

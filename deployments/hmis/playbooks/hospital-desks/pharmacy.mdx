@@ -1,0 +1,209 @@
+---
+sidebar_position: 7
+description: "How the pharmacy desk finds prescriptions, bills and dispenses medicines, records payments, and takes back returned medicines with a refund in Care 3.0."
+---
+
+# Pharmacy
+
+:::info Care 3.0
+This playbook is written for Care 3.0. Labels and steps can differ in other versions.
+:::
+
+## Overview
+
+The pharmacy desk bills and dispenses prescribed medicines, records the patient's payment, and takes back medicines that a patient returns. The desk works from the prescription queue of its pharmacy location. The queue shows prescriptions from every encounter in the facility, including those from the [Outpatient](./outpatient.mdx), [Casualty](./casualty.mdx) and [Inpatient ward](./inpatient-ward.mdx) desks.
+
+Each prescription is a [medication request](/3.0/concepts/medications/medication-request). Billing creates a [medication dispense](/3.0/concepts/medications/medication-dispense) for each stock lot, takes the lot's stock at once, and creates an [invoice](/3.0/concepts/billing/invoice) for the charges on the patient's [account](/3.0/concepts/billing/account). The payment is recorded as a [payment reconciliation](/3.0/concepts/billing/payment-reconciliation). The medicines come from the pharmacy location's [inventory](/3.0/concepts/supply/inventory-item); for stock levels and transfers, see [Stores and inventory](./stores-and-inventory.mdx).
+
+## Before you start
+
+- The pharmacy is a location in Care, listed under a healthcare service of the pharmacy type. The location's inventory usage is not None.
+- The medicines are in stock at the pharmacy location. A dispense gets a charge only if its product has a charge item definition.
+- The payment sheet asks for the payment's location unless a deployment setting turns this off. See [Deployment settings to check](./overview.mdx#deployment-settings-to-check).
+- You have the permissions listed below.
+
+## Permissions
+
+| Task | Permission | Default roles with this permission |
+| --- | --- | --- |
+| Open the prescription queue | Pharmacist in Care | Pharmacist, Facility Admin, Admin, held in any department of the facility |
+| Open the prescription queue | Can List Facility Locations | Pharmacist, Staff, Doctor, Nurse, Administrator, Facility Admin, Admin, held at the pharmacy location |
+| Open the prescription queue (search by the facility's own identifier) | Can Read Patient Identifier Config | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held in any department of the facility |
+| Bill prescriptions (open the prescriptions and the dispense order) | Pharmacist in Care | Pharmacist, Facility Admin, Admin, held in any department of the facility |
+| Bill prescriptions | Can Read Account | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held in any department of the facility |
+| Bill prescriptions (choose stock lots) | Can Read Inventory Item | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held at the pharmacy location |
+| Bill prescriptions | Write Medication Dispense | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held at the pharmacy location |
+| Bill prescriptions (create the invoice) | Can Write Invoice | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held in any department of the facility |
+| Record the payment | Can Write Payment Reconciliation | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held in any department of the facility |
+| Record the payment (the payment's location) | Can List Facility Locations | Pharmacist, Staff, Doctor, Nurse, Administrator, Facility Admin, Admin, held at the payment location |
+| Record the payment (balance the invoice) | Can Write Invoice | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held in any department of the facility |
+| Complete the dispense | Pharmacist in Care, or Can Create Supply Delivery on Facility | Pharmacist, Facility Admin and Admin hold the first, in any department of the facility; Facility Admin and Admin hold the second, at the pharmacy location |
+| Complete the dispense | Write Medication Dispense | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held at the pharmacy location |
+| Take back a medication return (list dispense orders) | Pharmacist in Care, or Can Read Supply Delivery | Pharmacist, Facility Admin and Admin hold the first, in any department of the facility; Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin and Admin hold the second, at the pharmacy location |
+| Take back a medication return | Can Create External Supply Delivery on Facility | Facility Admin, Admin, held at the pharmacy location |
+| Refund the return with a credit note | Can Read Invoice | Pharmacist, Staff, Doctor, Nurse, Volunteer, Administrator, Facility Admin, Admin, held in any department of the facility |
+| Refund the return with a credit note | Can Write Payment Reconciliation | Pharmacist, Staff, Doctor, Nurse, Facility Admin, Admin, held in any department of the facility |
+| Refund the return with a credit note (the payment's location) | Can List Facility Locations | Pharmacist, Staff, Doctor, Nurse, Administrator, Facility Admin, Admin, held at the payment location |
+
+A permission held at a location is held in a department linked to that location or to its parent location. It can also be held in a parent of that department, or in the facility's root department, Administration.
+
+Note: Staff, Doctor and Nurse cannot open the prescription queue, because they do not hold Pharmacist in Care.
+
+Note: The default Pharmacist role cannot create, approve, receive or complete a medication return, because by default only Facility Admin and Admin hold Can Create External Supply Delivery on Facility.
+
+## Open the prescription queue
+
+Open the queue to find the prescriptions of the patient at the counter.
+
+1. In the facility sidebar, select **Services**.
+2. Select the card of the pharmacy service.
+3. Under **Available Locations**, select the card of your pharmacy location. The card reads **View Prescriptions**.
+4. In the queue, select the **Billing Pending** tab.
+5. Find the patient in one of these ways:
+   - Select **Scan**. Scan the patient's QR code. Keyboard shortcut: `shift+f`.
+   - Or select **OR Search by ID**. Choose the identifier type. Type the value. Select the patient in the results.
+6. To narrow the list, use **Encounter Class** or **Filters**.
+7. To see a prescription, select **View Rx** on its row.
+
+The queue shows prescriptions from every encounter in the facility, not only those for your pharmacy location.
+
+## Bill prescriptions
+
+Billing takes the medicines from stock and creates an invoice for the charges in one action.
+
+1. Start billing in one of these ways:
+   - For one prescription, select **Bill Now** on its row. **Bill Now** is not shown when the queue is filtered to one patient.
+   - Or select **View Rx** on its row. Then select **Start Billing**. Keyboard shortcut: `b`.
+   - For several prescriptions of one patient, find the patient on **Billing Pending**. Care shows **Select prescriptions to bill** and selects every listed prescription. Select **Bill Selected Rx**.
+2. If Care shows **No active account found**, select **Create Account** to continue. Care creates an account for the patient when billing applies a charge.
+3. On **Bill Medications**, select each medicine to bill.
+4. For each medicine, choose the stock lot in **Select Lot**.
+5. Enter the **Quantity** of each medicine.
+6. Tick **Mark Complete** for each prescription that you want Care to set to completed. Care ticks it while every medicine of the prescription is selected.
+7. If the page says that the patient has other unbilled prescriptions, select **Include all** to add them.
+8. Select **Bill Selected**. Keyboard shortcut: `enter`.
+
+In this one action, Care takes the stock, completes the ticked prescriptions, and creates and issues the invoice.
+
+## Record the payment
+
+After billing, Care opens the dispense order on **Dispense Medicines** with the payment sheet open.
+
+1. If the payment sheet is not open, select **Collect Payment**. Keyboard shortcut: `enter`.
+2. Fill in the payment sheet.
+
+| Field | What to enter |
+| --- | --- |
+| **Payment Method** | **Cash**, **Direct Deposit**, **Credit Card**, **Debit Card**, **Check** or **Credit Account**. |
+| **Payment Type** | **Payment** or **Advance**. |
+| **Issuer Type** | The default is the patient. |
+| **Location** | The location where you take the payment. The list starts with the locations linked to your departments. Required, unless a deployment setting turns this off. |
+| **Amount Paid** | The amount that the patient pays. |
+| **Reference Number** | The payment's reference. This field is shown for every method except **Cash**. |
+| **Payment Date** | The date of the payment. It cannot be in the future. |
+| **Notes** | Any notes about the payment. |
+
+3. Select **Record Payment**. Keyboard shortcut: `shift+enter`. The payment sheet balances the invoice when the net payments equal the invoice total.
+4. If the invoice is not balanced yet, balance it in one of these ways:
+   - If nothing is due and the payment sheet or the payment banner shows **Mark as balanced**, select it. Keyboard shortcut: `enter`.
+   - If the patient paid only part of the invoice, select **Mark as balanced** in the menu beside **Collect Payment**. Care warns that it moves the unpaid amount to the account balance. Select **Confirm**.
+
+When the invoice is balanced, the footer says **Payment has been collected.**
+
+Note: Until the invoice is balanced, **Complete Dispense** stays disabled.
+
+## Complete the dispense
+
+Completing the dispense order also completes its open dispenses.
+
+1. Check that the footer says **Payment has been collected.**
+2. Select **Complete Dispense**. Keyboard shortcut: `shift+enter`.
+
+The footer reads **Dispense Completed!**
+
+Note: The screen holds back **Complete Dispense** until every billed item is on a balanced invoice, but the server does not check payment.
+
+## Take back a medication return
+
+Take back medicines that a patient returns after a completed dispense.
+
+1. In the location's sidebar, select ℞ **Dispense**.
+2. Select the **History** tab.
+3. Start the return in one of these ways:
+   - Select **View Order** on the completed dispense order. Then select **Medication Return**.
+   - Or filter the list to the patient. Tick the completed orders. Select **Return Medicines**, which shows the number of ticked orders.
+4. In **Create Medication Return**, check the name. Care fills it in as "Medication Return - " and the patient's name.
+5. Select **Create Return**. Care opens the new return.
+6. Select **Load from order**. The button shows the number of items.
+7. In **Select Items to Add**, select the medicines that the patient returns.
+8. Select **Done**. Keyboard shortcut: `enter`.
+9. Check the **Stock Lot** and **Quantity** of each item.
+10. Select **Save**. Keyboard shortcut: `shift+enter`.
+11. Select **Mark as Approved**.
+12. Select the items.
+13. Select **Receive & Update Stock**. Keyboard shortcut: `enter`.
+14. Choose the **Receiving Status**.
+15. If the status is **Completed**, choose an answer to **Item Condition?** as well.
+16. Select **Confirm**. Keyboard shortcut: `shift+enter`. Care adds the items received as **Completed** to the pharmacy location's stock.
+17. Select **Mark as Completed**.
+
+Care issues a refund invoice on the patient's account for the items received as **Completed**.
+
+Note: You cannot abandon a return after you create it.
+
+## Refund the return with a credit note
+
+Refund the patient from the completed return.
+
+1. On the completed return, select **View Invoice**.
+2. On the invoice, select **Record Credit Note**. Keyboard shortcut: `r`.
+3. Choose the **Payment Type**. A credit note has no default.
+4. Fill in the other fields as for a payment. The sheet has no **Issuer Type**, and the amount field is **Refund Amount**.
+5. Select **Record Credit Note**. Keyboard shortcut: `shift+enter`.
+
+Note: Care prices the refund invoice from the product's charge item definition at the time of the return, not from the original invoice.
+
+## When things go wrong
+
+| Situation | What to do |
+| --- | --- |
+| Care refuses to create the dispense with "Inventory item does not have enough stock". | Choose another stock lot, or enter a smaller quantity. |
+| **Bill Selected** is disabled. | The selection makes more than 100 dispenses. Select fewer medicines at a time. |
+| The payment banner says **Invoice Not Generated**. | Select **Issue Invoice**. Keyboard shortcut: `enter`. |
+| **Complete Dispense** is disabled, and the footer says **Settle all pending invoices before completing the dispense.** | Record the payment. If the banner then shows **Mark as balanced**, select it. If the patient paid only part, select **Mark as balanced** in the menu beside **Collect Payment**. |
+| Care shows "Error creating medication return" when you select **Create Return**. | Check that you hold Can Create External Supply Delivery on Facility at the pharmacy location. By default, only Facility Admin and Admin hold it. |
+| **Mark as Completed** on a return is disabled. | Clear the item selection. |
+| Care refuses to complete the return with "Finalise Deliveries before completing order". | Receive every item of the return first. |
+
+## Example configuration
+
+The example hospital set up the desk like this. Use it as a starting point.
+
+| What | Example |
+| --- | --- |
+| How staff find a patient | Scan the patient's QR code, or search by the facility's own patient ID, phone number or Aadhaar number. |
+| Payment before dispensing | Staff complete the dispense only after the payment is received. |
+| Payment location | The cash counter. |
+| Payment methods | Direct Deposit for UPI or bank transfers, and Check for cheques. |
+| Payment Type on a refund | Payment. |
+
+## Related
+
+Concepts:
+
+- [Medication Request](/3.0/concepts/medications/medication-request)
+- [Medication Dispense](/3.0/concepts/medications/medication-dispense)
+- [Account](/3.0/concepts/billing/account)
+- [Invoice](/3.0/concepts/billing/invoice)
+- [Payment Reconciliation](/3.0/concepts/billing/payment-reconciliation)
+- [Inventory Item](/3.0/concepts/supply/inventory-item)
+- [Supply Delivery](/3.0/concepts/supply/supply-delivery)
+- [Location](/3.0/concepts/facility/location)
+- [Healthcare Service](/3.0/concepts/facility/healthcare-service)
+
+Playbooks:
+
+- [Outpatient consultation](./outpatient.mdx)
+- [Casualty](./casualty.mdx)
+- [Inpatient ward](./inpatient-ward.mdx)
+- [Stores and inventory](./stores-and-inventory.mdx)
