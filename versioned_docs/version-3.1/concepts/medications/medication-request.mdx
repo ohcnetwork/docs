@@ -30,15 +30,19 @@ A **[medication request](https://build.fhir.org/medicationrequest.html)** in Car
 
 ### Where Care shows medication requests
 
-Care shows medication requests in the encounter's **Medications** tab. The **Prescriptions** sub-tab lists the prescriptions of the encounter, and **All Prescriptions** shows the medicines of all of them together.
+Care shows medication requests in the encounter's **Medications** tab. It has six sub-tabs: **Prescriptions**, **Active**, **Statements**, **Administration**, **Nutrition** and **Dispense History**.
 
-The **Medicine Administration** sub-tab shows the same medicines in a chart of the doses that staff give. The other two sub-tabs are **Medication Statements** and **Dispense History**.
+On **Prescriptions**, each prescription of the encounter is a card that lists its own medicines. **Active** lists the medicines of all the encounter's prescriptions together, and shows the Active and On Hold ones unless you filter by status.
+
+**Administration** shows the same medicines in a chart of the doses that staff give, and **Nutrition** shows that chart for nutritional products. **Statements** lists the patient's medication statements, and **Dispense History** lists the medicines dispensed in the encounter.
+
+To see a patient's medicines across encounters, open **Past Medications** in the patient's **Clinical History**. Its **Prescriptions** tab lists the patient's active medicines from every encounter. See [View prescriptions and medicines for an encounter](../../flows/medications/medication-request/view-encounter-medications.mdx).
 
 ### Prescription
 
 A prescription groups the medicines that you save together. Each time you save the "Medication Request" form, Care puts all the new medicines of that save into one new prescription. An encounter therefore has one prescription for each save that adds medicines.
 
-The form does not give a prescription a name. Care lists it by the date and time it was created, with **Prescribed by** and the name of the prescriber, and its tags. The prescriber is the requester of the medicines.
+The form does not give a prescription a name. Care shows each prescription as a card headed **Prescribed by** and the name of the prescriber, with the date and time it was created and its tags. The prescriber is the requester of the first medicine that Care saves.
 
 You cannot add medicines to a saved prescription, because the form does not show the medicine picker when you edit a prescription. To order more medicines, you save the form again, and Care makes a new prescription.
 
@@ -64,29 +68,37 @@ After you save a medicine, the form shows its dosage, frequency, duration and ot
 
 When you remove a saved medicine with **Remove**, Care does not delete it. Care sets its status to Entered in Error and keeps the record.
 
-### Stopping a medicine
+### Holding, completing and stopping a medicine
 
-You stop a medicine on the **Medicine Administration** sub-tab, not on the prescription. That sub-tab shows all the medication requests for the same medicine in one row.
+You change the status of a medicine on the **Active** or **Administration** sub-tab, not on the prescription. The ⋮ menu of an Active medicine offers **Put on hold**, and the ⋮ menu of a medicine on hold offers **Resume**. Both offer **Mark as Completed** and **Discontinue**.
 
-**Discontinue** on the row ends every active medication request in the row. **Stop**, on one medication request in the expanded row, ends only that one. Care sets the status of each to Ended and keeps the record.
+**Put on hold** and **Resume** change the status at once. **Mark as Completed** and **Discontinue** ask you to confirm first. The confirmation says "This cannot be undone here."
 
-Care does not offer **Administer** for an ended medication request, so staff cannot record a dose of it from the chart.
+The **Administration** sub-tab shows all the medication requests for the same medicine in one row. The ⋮ menu of the row acts on every Active and On Hold request in it. Expand the row to see each medication request as an entry. The ⋮ menu of an entry acts on that medication request only.
+
+**Mark as Completed** sets the status to Completed, and **Discontinue** sets it to Ended. A medicine on hold can be completed or discontinued without resuming it first. Care keeps the record in every case.
+
+Care does not offer **Administer** for a medication request that is On Hold or inactive, so staff cannot record a dose of it from the chart.
+
+For the steps, see [Hold, resume, complete or stop a medicine](../../flows/medications/medication-request/stop-a-medicine.mdx).
 
 ### Status
 
-Care treats Active, On Hold, Draft and Unknown as current statuses. It treats Ended, Completed, Cancelled and Entered in Error as inactive: the **Prescriptions** sub-tab hides inactive medicines until you show them, and then shows them dimmed.
+Care treats Active, On Hold, Draft and Unknown as current statuses, and Ended, Completed, Cancelled and Entered in Error as inactive.
+
+On the **Prescriptions** sub-tab, a medicine that is not Active shows its status as a badge. Care hides only the medicines entered in error, until you show them from the ⋮ menu of the prescription. The **Active** sub-tab shows the Active and On Hold medicines unless you filter by status. The **Administration** chart hides a medicine with no current request until you select **Show discontinued**.
 
 | Status | Description |
 | --- | --- |
 | Active | Current. Every medicine that you prescribe starts with this status. |
-| On Hold | Current. |
+| On Hold | Current. **Put on hold** sets this status, and **Resume** sets the medicine back to Active. Care does not offer **Administer** while a medicine is on hold. |
 | Draft | Current. |
 | Unknown | Current. |
-| Ended | Inactive. **Stop** and **Discontinue** set this status. |
-| Completed | Inactive. Care shows the medicine struck through. |
-| Cancelled | Inactive. Care shows the medicine struck through. |
-| Entered in Error | Inactive. **Remove** sets this status. Care keeps the record, shows it struck through, and leaves it out of **Medication History**. |
-| Stopped | Care accepts this status, but the screens set Ended, not Stopped, when you stop a medicine. |
+| Ended | Inactive. **Discontinue** sets this status. |
+| Completed | Inactive. **Mark as Completed** sets this status. |
+| Cancelled | Inactive. Care leaves a cancelled medicine out of the print of a prescription. |
+| Entered in Error | Inactive. **Remove** sets this status. Care keeps the record and shows it struck through. Care hides it on the **Prescriptions** sub-tab until you show it, and leaves it out of the print and of **Medication History**. |
+| Stopped | Care accepts this status, but **Discontinue** sets Ended, not Stopped. The **Administration** chart shows the badge **Stopped** on a medicine that has no current request, such as a medicine that is Completed or Ended. |
 
 ### Dispense Status
 
@@ -105,14 +117,14 @@ Care gives permissions through the roles that a user holds in departments. The r
 
 | Permission | What it allows |
 | --- | --- |
-| Update Encounter related clinical data | Prescribe medicines, change the note of a saved medicine, remove a medicine, stop or discontinue a medicine, and cancel a prescription. You must hold it in one of the encounter's departments or a department of its current location. The encounter must not be Completed, Cancelled, Discontinued or Entered in Error. A requester that you choose must hold it too. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Update Encounter related clinical data | Prescribe medicines, change the note of a saved medicine, remove a medicine, put a medicine on hold, resume it, mark it as completed or discontinue it, and cancel a prescription. You must hold it in one of the encounter's departments or a department of its current location. The encounter must not be Completed, Cancelled, Discontinued or Entered in Error. A requester that you choose must hold it too. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can view clinical data about patients | See the patient's medication requests and prescriptions in lists, and use **Medication History** in the form. It counts through the patient: through a department of one of the patient's open encounters, through the patient's own organizations, or through a direct link to the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
-| Can Read encounter related clinical data | See the medication requests and prescriptions of one encounter in the **Medications** tab, which asks for them by encounter. You must hold it in one of the encounter's departments or a department of its current location. It still works after the encounter is closed. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
-| Can Read encounter | Open one prescription. The screens open the prescription before you edit or print it. To edit it, you also need "Update Encounter related clinical data". You must hold it in one of the encounter's departments or a department of its current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter related clinical data | List the prescriptions of one encounter in the **Medications** tab, and see its medicines on the **Active** and **Administration** sub-tabs. You must hold it in one of the encounter's departments or a department of its current location. It still works after the encounter is closed. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Open a prescription. The **Prescriptions** sub-tab opens each prescription to show its medicines on the card. The edit form and the print page also open the prescription. To edit it, you also need "Update Encounter related clinical data". You must hold it in one of the encounter's departments or a department of its current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Pharmacist in Care | Work with prescriptions from a pharmacy location: see the **Prescription Queue** of the facility, open a prescription, mark it as completed and reactivate it. It does not allow cancelling a prescription. You must hold it in any department of the facility. By default, the Facility Admin and Pharmacist roles hold this permission. |
 | Can Read Product Knowledge | Pick a medicine from the **Product** tab of the medicine picker. You must hold it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
 
-By default, the Staff role holds "Can view clinical data about patients" but not "Update Encounter related clinical data" or "Can Read encounter". So Staff can see a patient's medicines in lists, but cannot prescribe or open a prescription.
+By default, the Staff role holds "Can view clinical data about patients" but not "Update Encounter related clinical data" or "Can Read encounter". So Staff cannot prescribe or open a prescription. Care opens a prescription, and loads its medicines, only for a user with "Can Read encounter" in the encounter or "Pharmacist in Care" in the facility.
 
 By default, the Pharmacist role holds "Pharmacist in Care". It does not hold "Can view clinical data about patients", "Can Read encounter related clinical data" or "Can Read encounter". A pharmacist therefore works with medication requests from the pharmacy screens, not from the encounter.
 
@@ -122,7 +134,7 @@ By default, the Pharmacist role holds "Pharmacist in Care". It does not hold "Ca
 - Flow: [Add medicines from past records](../../flows/medications/medication-request/add-medications-from-past-records.mdx)
 - Flow: [View prescriptions and medicines for an encounter](../../flows/medications/medication-request/view-encounter-medications.mdx)
 - Flow: [Edit a prescription](../../flows/medications/medication-request/update-prescription.mdx)
-- Flow: [Stop a medicine](../../flows/medications/medication-request/stop-a-medicine.mdx)
+- Flow: [Hold, resume, complete or stop a medicine](../../flows/medications/medication-request/stop-a-medicine.mdx)
 - Flow: [Print a prescription](../../flows/medications/medication-request/print-prescription.mdx)
 - Flow: [Preview a patient's prescriptions](../../flows/medications/medication-dispense/preview-prescriptions.mdx)
 - Concept: [Medication administration](./medication-administration.mdx)
