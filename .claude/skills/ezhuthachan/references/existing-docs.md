@@ -39,6 +39,14 @@ Then open the page. For the module itself, and for each thing the module touches
 
 Record in `plan.md` which of your pages already exist and which are new. An existing page is an update. Read it before you replace it.
 
+Then look for open pull requests that touch the same pages: another session, or a person, may be rewriting one of them.
+
+```bash
+gh pr list --repo ohcnetwork/docs --state open --json number,title,files --jq '.[] | "\(.number) \(.title): \([.files[].path] | join(" "))"' | grep -F '<module folder or page slug>'
+```
+
+Leave a page that another open pull request rewrites, and name the overlap in your pull request body (28 November 2026).
+
 ## Domains
 
 List the folders rather than remembering them:
@@ -51,7 +59,7 @@ ls versioned_docs/version-3.1/references
 
 On 21 Nov 2026 the concept folders were `clinical`, `definitions`, `facility`, `medications`, `scheduling`, `billing`, `supply`, `access-governance` and `platform`. References also has `foundation`. Put the module beside the existing concept it most resembles, and link that concept. Read the folder's `_category_.json` for the label readers see. Ask the user only when two existing sections fit equally well.
 
-`.claude/skills/care-concept-doc/references/conventions.md` explains the grouping. The folders win when that file is stale. One known case: it says the versions are kept byte-identical and authored in 3.0. They are not. `publishing.md` is the rule for versions.
+`.claude/skills/care-concept-doc/references/conventions.md` explains the grouping. The folders win when that file is stale. `publishing.md` is the rule for versions: write in 3.1 only.
 
 ## Links
 
@@ -64,7 +72,7 @@ A link is a relative path with `.mdx`. From a flow at `flows/<domain>/<module>/<
 | A concept in another domain | `../../../concepts/<other>/<concept>.mdx` |
 | A reference | `../../../references/<domain>/<concept>.mdx` |
 
-Check the file exists before you link it. Never invent a path.
+Check the file exists before you link it. Never invent a path. A page that exists only in another open pull request does not exist for this build: a link to it fails it. Leave the link out and list it under "Links after merge" in the pull request body (`publishing.md`).
 
 Pages that have a Malayalam translation are linked without `.mdx`. The list is whoever has a file under `i18n/ml/docusaurus-plugin-content-docs/version-<v>/`. List that folder. Do not trust a remembered list. On 21 Nov 2026, version 3.1 had translations for `intro`, `concepts/clinical/patient` and `references/clinical/patient` only.
 

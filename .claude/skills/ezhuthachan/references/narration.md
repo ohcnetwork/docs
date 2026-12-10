@@ -15,7 +15,7 @@ The script is spoken to someone watching, not read off a numbered list:
 - The first line says what the whole flow achieves, in one sentence from the page's Overview, then does the first step. The last line says the result and where it shows.
 - A caption is a label for the eye. Say it as a sentence ("Open the question editor" becomes "Select Edit Questions to open the question editor"), and say screen labels exactly as the screen shows them.
 - The context comes only from the page's own text for that step (its explanation, a note, the result it describes) or from a fact in `facts.md`. A spoken sentence is a statement about Care like a written one, and nothing in it may go beyond what is verified.
-- Keep each line to about 15 to 35 words. A line longer than its step on screen makes the video hold a frame until the voice finishes; a few short holds are fine, long ones feel stuck.
+- Keep each line to about 15 to 35 words. A line longer than its step on screen makes the video hold a frame until the voice finishes; a few short holds are fine, long ones feel stuck. "Stitch" below says when a script must be shortened.
 - Speak to the viewer as "you".
 - Read the whole script aloud, top to bottom, before you send it to the user. It should sound like one person showing a colleague how it is done.
 
@@ -102,9 +102,13 @@ It saves `audio/<voice>/<file>.mp3` and prints each clip's length. `stitch.py --
 
 ```bash
 python3 stitch.py --dry       # which steps hold a frame, for how long, and which frame
-python3 stitch.py --frames    # check/<slug>-holds.png for each flow
-python3 stitch.py             # out/<slug>.mp4 and out/<slug>.vtt
+"$EZ/bin/withheavy.sh" <session id> python3 stitch.py --frames    # check/<slug>-holds.png for each flow
+"$EZ/bin/withheavy.sh" <session id> python3 stitch.py             # out/<slug>.mp4 and out/<slug>.vtt
 ```
+
+The frame sheets and the stitch are ffmpeg renders, so they take their turn on the machine (`media.md`, "One heavy job at a time on the machine").
+
+Read the `--dry` output for the length of each video. If the held frames make a video longer than about 2.5 times its recording, shorten that flow's script: each line becomes the step plus one short sentence. Then make the clips of the changed lines and run `--dry` again (the user, 28 November 2026).
 
 How the voice is fitted to the video:
 
@@ -132,17 +136,11 @@ For each video it checks that the sound and the picture are the same length, tha
 
 Then send the user one finished video per voice. Their ear is the last check: a wrong stress or a mispronounced label is not something the scripts can catch.
 
-## Put it in the pages
+## Where the narrated videos go
 
-The narrated video replaces the recorded one under the same name, and its subtitles replace the step captions in the same `.vtt`, so the `<track>` in the page needs no change; the pages do not change.
+The narrated videos stay in `$S/media/narration/out/`, `<slug>.mp4` with its `<slug>.vtt`: the subtitles of the spoken words replace the step captions. They never go into the docs checkout. The page keeps its hidden video marker, and `manifest.py` takes the video from this folder for the upload (`youtube.md`, "Build the list"). When you change the voice, keep the earlier result in `out-<voice>/`, so the user can compare the two or go back.
 
-```bash
-cp out/*.mp4 out/*.vtt "$S/src/docs/static/media/<domain>/<module>/"
-```
-
-Before you copy over files that are already committed, compare them with what you expect them to be. When you change the voice, keep the earlier result in `out-<voice>/`, so the user can compare the two or go back.
-
-Build again ("Validate" in `publishing.md`) and commit the narration in its own commit. In the pull request body, under the differences from the house style, add a Narration item: the voice reads a short spoken script, each step with a sentence or two of context from the page, and the subtitles show what it says; it is AI-generated, with the service and model; whose voice it is (a premade voice by its name, a cloned voice by the person it was cloned from); and that frames are held and subtitles timed to match where a line is longer than its step.
+In the pull request body, under the differences from the house style, add a Narration item: the voice reads a short spoken script, each step with a sentence or two of context from the page, and the subtitles show what it says; it is AI-generated, with the service and model; whose voice it is (a premade voice by its name, a cloned voice by the person it was cloned from); and that frames are held and subtitles timed to match where a line is longer than its step.
 
 ## Tools
 

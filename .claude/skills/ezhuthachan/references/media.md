@@ -16,7 +16,7 @@ The options:
 - **A stack they already run locally.**
 - **A provisioned instance**, a hosted Care kept for demos and testing.
 
-A plugin may need a key that the local stack lacks. Then record those flows on demo.ohc.network, with the user signing in there themselves, and say in the pull request body which videos come from it (29 November 2026).
+A plugin may need a key that the local stack lacks. Then record those flows on demo.ohc.network, with the user signing in there themselves, and say in the pull request body which videos come from it (29 November 2026). demo.ohc.network rotates its refresh tokens: each use of a saved sign-in replaces the token in it. So every script that uses the saved sign-in there saves the session back when it finishes (`await context.storageState({ path: ".auth/<user>.json" })`), or the next run starts signed out (December 2026).
 
 For any instance you did not start yourself, settle two things before you open it.
 
@@ -37,7 +37,7 @@ The frontend never reports its commit, and the backend does only when the deploy
   - **Create allowed.** You may create records, and you list them in `session.md` so you can tell yours apart; their names still look real (see "Own your data"). You do not change or delete anything you did not create.
   - **Read only.** You save nothing. Only flows that end before a save can be recorded; say which flows that excludes.
 
-Also ask for an account to sign in with, and what role it has. Pass the credentials as environment variables for the run. Do not write them down anywhere.
+Also ask for an account to sign in with, and what role it has. Each flow is recorded as an account with a real role that can do the task. A page about a task that only a superuser can do is recorded as the superuser, because no role can do it (3 December 2026). Pass the credentials as environment variables for the run. Do not write them down anywhere.
 
 Write the environment into `session.md`: the kind, both URLs, the commit it runs and how you know, the data policy, and who approved it and when. At wrap-up, offer to remember the instance and its policy, never the credentials.
 
@@ -59,6 +59,8 @@ One trap to check every time: the frontend decides which backend to call from it
 Record from a production build of the frontend, not the dev server: build it at the pin with the backend set (`REACT_CARE_API_URL=<backend> npm run build`) and serve `build/` with `npx vite preview --port <port> --strictPort`, on a port no other session uses. The dev server is slow to open a page under load, and it draws TanStack devtools buttons over the app; the kit hides those, but only as a safety net (November 2026).
 
 `manage.py load_fixtures` prints the fixture users' password. Send its output to `/dev/null`; never keep it in a session file.
+
+To pass a secret into a container, export it and name it with no value: `docker exec -e EZ_PASSWORD <container> ...`. Docker then takes the value from your environment. `-e EZ_PASSWORD=<value>` puts the value on the command line, where `ps` shows it to anyone on the machine (December 2026).
 
 A second dependency sits outside the stack. Searches for coded values, such as diagnoses, medicines and the codes in a value set, go from the backend to a SNOMED terminology server, set by `SNOWSTORM_DEPLOYMENT_URL` (`config/settings/base.py` in `care`; read the default at your pin, which in November 2026 was a public server). When that server is down, those searches fail and every flow that uses one breaks, which looks like a product bug. Before you report one, or change a spec, check that it answers:
 
@@ -83,12 +85,23 @@ It holds the stack's lock, `$EZ/locks/<host>-<port>`, named from `EZ_API_URL`, f
 
 Note in the stack owner's `session.md` every session that uses the stack. The owner never stops, resets or rebuilds a stack while another session is noted there; it asks in that session first, or leaves the stack running and says so at wrap-up.
 
+### One heavy job at a time on the machine
+
+Many sessions share one Mac, and on 30 November 2026 they overloaded it until Docker stopped answering. The user's rule since then is to take turns:
+
+- Every heavy job runs through `withheavy.sh`: a recording run, an ffmpeg render, a narration stitch, a docs build, a bulk seed. It holds one lock for the whole machine, `$EZ/locks/heavy`, and first waits for the load to drop. Every session uses the one copy in `$EZ/bin/`; install it from `assets/finishing/` if it is missing (`mkdir -p "$EZ/bin" && cp "<this skill>/assets/finishing/withheavy.sh" "$EZ/bin/"`).
+- A take needs both locks. The machine lock goes outside and the stack lock inside, so no session holds a stack while it waits for the machine: `"$EZ/bin/withheavy.sh" <session id> ./withlock.sh npx playwright test <spec>`.
+- Run one helper at a time per session.
+- Start the frontend (`vite preview`) only while you record, and stop it after.
+- Never restart Docker or a container that another session may use. If a stack stops answering, tell the user.
+
 ## Set up the recording kit
 
 Copy the kit into the session and install Playwright at the version the product uses, so the two agree on browser builds:
 
 ```bash
 cp "<this skill>/assets/recording/"* "<this skill>/assets/finishing/withlock.sh" "$S/media/"
+[ -x "$EZ/bin/withheavy.sh" ] || { mkdir -p "$EZ/bin" && cp "<this skill>/assets/finishing/withheavy.sh" "$EZ/bin/"; }
 cd "$S/media"
 node -p "require('$S/src/care_fe/package-lock.json').packages['node_modules/@playwright/test'].version"   # the version to install
 npm init -y >/dev/null && npm install --save-dev @playwright/test@<that version>
@@ -104,29 +117,30 @@ export EZ_FE_URL=<frontend URL>
 export EZ_API_URL=<backend URL>            # exactly the URL the frontend calls
 export EZ_LOCALE_FILE="$S/src/care_fe/public/locale/en.json"
 export EZ_USERNAME=<account>  EZ_PASSWORD=<password>   # per run; each account keeps its own sign-in
-export EZ_BLUR_NAMES="<the cast's patient names, comma-separated>"   # or one per line in cast.txt
 ```
 
 What is in the kit:
 
-- `kit.ts`: `startRecording(page, slug)` returns a recording with `step()`, `shot()`, `ready()`, `pointer` and `finish()`. `t(key)` gives the text of a label from the pinned locale file and fails on an unknown key. `package.json` gives only a version range; the lock file gives the version care_fe really installs, which is the one the command above reads. `startRecording` also turns on the blur and hides the dev server's devtools buttons.
-- `blur.ts`: blurs what identifies a person; see the next section.
+- `kit.ts`: `startRecording(page, slug)` returns a recording with `step()`, `shot()`, `ready()`, `pointer` and `finish()`. `t(key)` gives the text of a label from the pinned locale file and fails on an unknown key. `package.json` gives only a version range; the lock file gives the version care_fe really installs, which is the one the command above reads. `startRecording` also hides the dev server's devtools buttons.
+- `blur.ts`: blurs what identifies a person, only with `EZ_BLUR=1`; see "No blur" below.
 - `pointer.ts`: a visible cursor that moves along eased paths, clicks with a ripple, and types at human speed. `pointer.type(field, text, { clear: true })` replaces a value.
 - `capture.ts`: with `EZ_CAPTURE=1`, the kit records through the browser's screencast at device pixels (2x, so 2880 by 1800 at the default window) instead of Playwright's own video, and logs every mouse move, click, key and page change to `<slug>.events.json`. Playwright's video is too soft to zoom into. Use this when the video will be zoomed or shown large, as deck videos are. It writes no poster and the files are large, so a docs page keeps Playwright's video.
 - `login.setup.ts`: signs in through the login page and saves the sign-in as `.auth/<EZ_USERNAME>.json`, so one session can record some flows as a facility admin and others as a nurse. Compare its selectors with `tests/setup/auth.setup.ts` in the pinned `care_fe` before the first run.
-- `playwright.config.ts`: 1440 by 900, video on, one worker.
+- `playwright.config.ts`: 1440 by 900 at device scale 2, video on, one worker. A flow that shows a PDF overrides the scale; see "Report templates and PDFs".
 - `example.demo.ts`: the shape of a flow spec. Its keys and URL are placeholders.
 - `fakecam.js`: a camera for flows that use one; see "A flow that uses the camera".
 - `withlock.sh`: runs one command under the stack's lock; see "One take at a time per stack".
 
-## Blur what identifies a person
+## No blur
 
-Documentation videos go to YouTube, so the kit blurs, in the browser while it records: patient names; contact details (phone numbers, e-mail addresses, addresses); IDs and birth dates (ABHA and Aadhaar numbers, MRNs and record IDs, dates of birth, QR codes, passwords and tokens); and photos and clinical images (uploaded photos, document previews, a camera view). Decided on 30 November 2026.
+Videos, screenshots and thumbnails are not blurred. Every name, number and address on camera is invented, so there is nothing to hide (the user's decision of 4 December 2026, which replaced the "blur everything" rule of 30 November). What keeps a video safe is the data itself: see "Data on camera" below. The one number that is not invented is a fixture user's phone number, which is random and may belong to someone: keep it off screen.
 
-- It is on unless `EZ_BLUR=0`. Deck videos record with `EZ_BLUR=0`. A documentation video recorded without it goes through `blur.py` before upload (`youtube.md`).
-- Names come from `EZ_BLUR_NAMES`, or from `cast.txt` in the media folder, one name per line: list every cast patient. Add a patient a spec creates off camera with `startRecording(page, slug, { blur: { names: [name] } })`.
-- It names no Care component, so it survives UI changes. It judges each text, field and image as it appears, before it is painted: number and e-mail patterns, the cast's names, and the value next to a label such as "Date of Birth", "Address" or "MRN". It reads labels in English; add other label words, such as an identifier your facility names its own way, with `{ blur: { labels: [...] } }`.
-- Screenshots from `rec.shot()` and the poster come from the same page, so they are blurred too, also for the docs site: un-blurring the page for a screenshot would put clear frames into the video, and a thumbnail cut from a screenshot stays safe. A clear screenshot needs a separate `EZ_SHOTS_ONLY=1 EZ_BLUR=0` run: no video, but the flow saves again, so only on a disposable stack or for a flow that saves nothing.
+The blur tooling stays for one case. When YouTube removes a video and keeps it removed after an appeal, the user decides what happens to it; if they want it published again blurred, re-record it with `EZ_BLUR=1`, or blur the finished video with `blur.py` (`youtube.md`, "When YouTube removes a video"). Never blur a video before that happens. With `EZ_BLUR=1`:
+
+- The kit blurs, in the browser while it records: patient names; contact details (phone numbers, e-mail addresses, addresses); IDs and birth dates (ABHA and Aadhaar numbers, MRNs and record IDs, dates of birth, QR codes, passwords and tokens); and photos and clinical images (uploaded photos, document previews, a camera view).
+- Names come from `EZ_BLUR_NAMES` (comma-separated), or from `cast.txt` in the media folder, one name per line: list every cast patient. Add a patient a spec creates off camera with `startRecording(page, slug, { blur: { names: [name] } })`.
+- It names no Care component, so it survives UI changes. It judges each text, field and image as it appears, before it is painted: number and e-mail patterns, the cast's names, and the value next to a label such as "Date of Birth", "Address" or "MRN". It reads labels in English; add other label words with `{ blur: { labels: [...] } }`.
+- Screenshots from `rec.shot()` and the poster come from the same page, so they are blurred too.
 - The blur is a safety net, not a check. A name missing from the list, or a value in a layout the rules miss, stays readable: look at the frames.
 
 ## Write one spec per flow
@@ -141,6 +155,7 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 
 **Record only what a person can do.** A viewer must be able to repeat everything they see.
 
+- Sign in as an account with a real role that can do the task. Only a page about a task that only a superuser can do is recorded as the superuser, and its page opens with "Only a superuser can …" (3 December 2026).
 - One `page.goto`, at the start, to the screen where the flow begins. Reach every later screen by clicking: the sidebar, a tab, a row, a breadcrumb.
 - Call `rec.ready()` once that first screen has loaded, before the first pointer move. The video and the captions then start there, not on the app's loading screen. Wait for `networkidle` first: the app refreshes its sign-in after the first paint and shows the loading screen again for about a second (29 November 2026).
 - Use `pointer.click()` and `pointer.type()`, so the cursor travels and text appears as typed. Plain `click()` and `fill()` are for setup the camera never sees.
@@ -168,8 +183,17 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 **Data on camera.** Viewers anywhere should read it as real, and nothing in it may point at a real person.
 
 - Every name a viewer can see looks real and is easy to read anywhere: patients, staff, the facility, and usernames, which show in the sidebar. Fixtures too: rename them off camera with a script in `$S/probes/`. Never "Demo" or "Test"; the product team had a set of videos re-recorded for that (27 November 2026).
-- Leave phone numbers empty rather than invent one that may belong to someone. Invent addresses down to the town: a real street, town or PIN code can still point at someone's house.
+- Fixture users' phone numbers are random and may be real. Keep them off screen: when a flow shows a user's profile, contact details or a member list with numbers, record as, or show, an invented staff member instead of a fixture user (4 December 2026).
+- A phone number you enter is one of the placeholders in `personas.md` (`+91 90000 000NN`), which look reserved; otherwise leave the field empty. Never invent another number: it may belong to someone. Invent addresses down to the town: a real street, town or PIN code can still point at someone's house.
+- Never type an Aadhaar or ABHA number, or another government identifier, even an invented one. Leave the field empty, or leave that step out of the recording.
 - Do not tag demo patients with the module's name. Tags show in the patient header.
+
+**Report templates and PDFs** (3 December 2026):
+
+- A report template on camera looks like Care's own printouts, with data in every section: facility name and logo, the document title, a label and value block for the patient, sections under rules, tables, and a footer. An empty section reads as a broken template.
+- The report renderer loads fonts and images only as `data:` URIs: a font or logo from a URL does not load. Embed them in the template.
+- A PDF must fill the report viewer. At device scale 2 the headless PDF viewer lays the page out at half size in a corner. Record a flow that shows a PDF at scale 1, in the full Chromium, which has the PDF viewer (the default headless shell shows "PDF Preview Not Available"): `test.use({ channel: "chromium", deviceScaleFactor: 1 })` in that spec.
+- A print preview may start from the patient list.
 
 **The cast.**
 
@@ -194,18 +218,26 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 - Render an invented, realistic document from HTML, such as a referral letter for a cast patient photographed on a desk, and save it as JPEG.
 - Inject it before the first page loads: `page.addInitScript({ content: fs.readFileSync("fakecam.js", "utf8").replace("__IMG__", "data:image/jpeg;base64," + jpg) })`. The page then has two cameras that film the image with a slight drift.
 - Care shows the camera picker only when there is more than one camera, so a step that chooses a camera can now be shown.
-- Name the photo after what it shows. The blur hides the camera view in documentation videos; the document still shows in deck videos.
+- Name the photo after what it shows.
+
+**A flow that uses the microphone.** Give the browser a spoken WAV file as its fake microphone, with an invented line in a synthetic voice, such as a dictated set of vitals for a cast patient. In that spec: `test.use({ permissions: ["microphone"], launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=<absolute path>.wav%noloop"] } })`. `%noloop` plays the file once (Filly, 29 November 2026).
+
+**A video call on camera** (3 December 2026):
+
+- A face on camera comes only from a generic photo the user provides, shown through `fakecam.js`. Never generate a face, and never show a patient's.
+- Leave the call page through `about:blank` before the page closes, or the next take shows ghost participants. `rec.finish()` does this; do the same in any helper that opens a call off camera.
 
 **Keep it watchable.** Aim for under a minute: record the essential path and leave optional steps out. Never split a flow into two pages to shorten its video; the user's goal sets where a flow ends ("Finding the flows" in `research.md`). Assert only what you need in order to wait for the screen to settle.
 
 ## Run and inspect
 
 ```bash
-./withlock.sh npx playwright test create-a-workspace                  # one flow, one take
-EZ_SHOTS_ONLY=1 ./withlock.sh npx playwright test create-a-workspace  # screenshots only, no video, faster
+H="$EZ/bin/withheavy.sh $(basename "$S")"
+$H ./withlock.sh npx playwright test create-a-workspace                  # one flow, one take
+EZ_SHOTS_ONLY=1 $H ./withlock.sh npx playwright test create-a-workspace  # screenshots only, no video, faster
 ```
 
-Before a final take, check `uptime`. A loaded machine slows the app and stretches the video: flows of about 50 seconds took 80 to 110 at a load average of 30 to 70 (27 November 2026). Retake long videos when the load has dropped.
+Before a final take, check `uptime`; `withheavy.sh` also waits for the load to drop. A loaded machine slows the app and stretches the video: flows of about 50 seconds took 80 to 110 at a load average of 30 to 70 (27 November 2026). Retake long videos when the load has dropped.
 
 Each flow writes to `$S/media/out/`:
 
@@ -223,7 +255,9 @@ Look at the results before you call them done. Open every screenshot. Pull frame
 ffmpeg -loglevel error -y -ss 4 -i out/<slug>.mp4 -frames:v 1 out/check.png
 ```
 
-Check that the cursor is visible, the right element is outlined, nothing is half-loaded, and the blur covers every name, number and photo in the frame.
+Check that the cursor is visible, the right element is outlined, nothing is half-loaded, and no fixture user's phone number or other real detail is in the frame.
+
+An error toast that has nothing to do with the flow, such as a "Not Found" from a request in the background, can be cut from a documentation video: cut its frames as for magnified frames below, and move the later captions back. A toast the page describes, such as the message after a save, stays (27 November 2026).
 
 Two traps when a live video, such as a camera view, is on screen:
 
@@ -239,15 +273,15 @@ A deck video, or any video the user wants with the zoom-in look, is finished fro
 ```bash
 cp "<this skill>/assets/finishing/"* "$S/media/"
 cd "$S/media"
-./finish.sh out/<slug>.mp4                       # or out/<slug>.mp4:<final name>, several at once
+"$EZ/bin/withheavy.sh" <session id> ./finish.sh out/<slug>.mp4   # or out/<slug>.mp4:<final name>, several at once
 ```
 
-Each step runs through `withlock.sh`, so a render waits for a take on the same stack and never slows one down. Set `EZ_API_URL` as you did for recording.
+Each step runs through `withlock.sh`, so a render waits for a take on the same stack and never slows one down; `withheavy.sh` around it keeps it from running beside another session's heavy job. Set `EZ_API_URL` as you did for recording.
 
-- `retime.py` speeds the recording up. Movement plays 1.8 times faster, a stretch where nothing changes is cut to 0.8 seconds, and the last screen holds 1.5 seconds. Pass `--speed`, `--still` or `--end` after a second colon: `out/x.mp4:x:--speed 1.5`.
+- `retime.py` speeds the recording up. Movement plays 1.8 times faster, a stretch where nothing changes is cut to 0.8 seconds, and the last screen holds 1.5 seconds. Pass `--speed`, `--still` or `--end` after a second colon: `out/x.mp4:x:--speed 1.5`. Each applies to the whole video: `--still` cannot shorten one stretch and leave the others; cut that one stretch from the finished file instead. When the user asks for a brisker cut, `--speed 2.4 --still 0.65 --end 1.2` is the one they approved for deck videos (December 2026).
 - `zoom.py` puts the app in a rounded window with a light shadow, 1920 by 1304, over the deck slide's own grey (#f2f2f2), so on a slide only the window and its shadow show. Any window is scaled to leave 48 px around it; 1600 by 1000 shows at 1822 by 1140. `--theme` picks another background: `white` for a white slide, or the wallpapers `care` (Care UI's emerald) and `blue`. It zooms in where the clicks, the typing and a resting cursor are, follows the cursor, and zooms back out when the screen is replaced. `--plan-only` prints the zoom shots, `--skip N` leaves out a shot that looks wrong, and `--plain` frames without zooming.
 - `frame.py` frames a 1x video the same way (it takes the look from `zoom.py`, so copy both), and scales a phone recording (taller than wide) to 884 by 1920 without a frame.
-- `cut_blank.sh` cuts, from a finished plain video, the frames where the page is blank or a loading skeleton: `./cut_blank.sh final-plain/<name>.mp4`. It keeps the uncut file in `out/fast/` and prints the frames it cut. Check that list: an empty state meant to be on screen would be cut too. `CROP` sets the area it measures for a layout other than an encounter or history page. It cuts the finished file, so run it again after a re-render.
+- `cut_blank.sh` cuts, from a finished plain video, the frames where the page is blank or a loading skeleton: `./cut_blank.sh final-plain/<name>.mp4`. It keeps the uncut file in `out/fast/` and prints the frames it cut. Check that list: an empty state meant to be on screen would be cut too. `CROP` sets the area it measures for a layout other than an encounter or history page. It cuts the finished file, so run it again after a re-render. It merges each run of frames into one cut, `between(n,a,b)`: one cut per frame ran out of memory at about 100 cuts (December 2026).
 
 `finish.sh` writes `final-zoom/<name>.mp4` and `final-plain/<name>.mp4`, and a contact sheet, `out/fast/<name>-sheet.png`. `MODE=plain` renders only the plain one, as deck videos need now. A phone recording gets only the plain one. Look at the sheet and at a few full frames before you call a video done: it opens on a settled screen, shows no error toast or spinner, and each result stays on screen for about a second.
 
@@ -259,10 +293,10 @@ If you change these scripts, three ffmpeg traps:
 
 ## Several recorders at once
 
-When many videos are wanted, hand them to helpers (subagents) that prepare and record in parallel on the one environment:
+When many videos are wanted, hand them to helpers (subagents), each with a batch of videos. Since 30 November 2026 a session runs one helper at a time ("One heavy job at a time on the machine"), so a helper starts when the one before it has finished:
 
 - Write a brief in `$S/media/` that every helper reads first: the URLs, the accounts by role (credentials stay in the environment), the cast and the standing rules about names and addresses, the story of each video, the data rules in "Own your data", how to check the result, and what to report. A helper knows nothing else.
-- Record one at a time. Browsers recording at once make one another's videos stutter. Every take, off-camera write and render goes through `./withlock.sh`, which also queues the helpers behind one another: `EZ_OUT=out/<run> ./withlock.sh npx playwright test <spec>`. Tell helpers that waiting for the lock is expected, and that they never remove it.
+- Record one at a time. Browsers recording at once make one another's videos stutter. Every take, off-camera write and render goes through `withheavy.sh` and `./withlock.sh`, which also queue other sessions' helpers behind one another: `EZ_OUT=out/<run> "$EZ/bin/withheavy.sh" <session id> ./withlock.sh npx playwright test <spec>`. Tell helpers that waiting for a lock is expected, and that they never remove one.
 - Give each run its own output folder (`EZ_OUT=out/<run>`), so runs do not overwrite one another's files.
 - Each helper uses cast patients it has checked are free on the stack, creates their encounters off camera, and changes nothing it did not create.
 - Anything created on camera gets a real-sounding name, the kind a hospital would use for a form, a workspace, a schedule or a value set.
@@ -286,17 +320,15 @@ Documentation videos are narrated and subtitled, and stay plain (no zoom). Do it
 
 ## Put the media in the pages
 
-Decide the domain and module folder first; they are set in `publishing.md`. Media files are published under `/media/<domain>/<module>/`.
+Decide the domain and module folder first; they are set in `publishing.md`. Screenshots are published under `/media/<domain>/<module>/`.
 
-The video goes directly under the Overview heading, the way existing flow pages have it:
+Videos are never committed (the user's decision, 2 and 9 December 2026): every file ever committed stays in every clone. The page gets a hidden marker where its video will play, directly under the Overview heading, where existing flow pages have their embed:
 
 ```mdx
-<video src="/media/<domain>/<module>/<slug>.mp4" poster="/media/<domain>/<module>/<slug>.poster.png" controls width="720">
-  <track kind="captions" src="/media/<domain>/<module>/<slug>.vtt" srcLang="en" label="English" default />
-</video>
+{/* video: /media/<domain>/<module>/<slug>.mp4 (YouTube embed follows in a later PR) */}
 ```
 
-This `<video>` form is for review: the pull request carries the files so reviewers can watch them. The video ends as a YouTube embed, and its files leave the pull request in a later commit; `youtube.md` says how, and when.
+It is an MDX comment, so the built page shows nothing there. The path ends in the video's slug: the finished video stays in the session, in `$S/media/narration/out/<slug>.mp4` with its `.vtt` once it is narrated, and `manifest.py` finds it there by that name. The video is uploaded to YouTube, and a follow-up pull request swaps each marker for its embed; `youtube.md` says how, and when. Leave the poster out: YouTube shows the thumbnail.
 
 A screenshot goes right after the step it shows:
 
@@ -308,7 +340,7 @@ The draft links the PNG the kit wrote. The published page links a `.webp`; `scri
 
 Write alt text that says what the image shows, for readers who cannot see it. Leave quote marks (' and ") out of it: the build escapes them twice, and the page shows the escape codes (Questionnaire Response session, 28 November 2026).
 
-The captions track and the screenshots are new to the docs site; before this, pages had a video and nothing else. This markup passed the docs build for every language on 20 November 2026. The build is still the judge each time: if it rejects something here, fix or remove it and say so in the pull request.
+The screenshot markup passed the docs build for every language on 20 November 2026, and the marker on 3 December 2026. The build is still the judge each time: if it rejects something here, fix or remove it and say so in the pull request.
 
 Set each recorded flow to `recorded` in `plan.md`.
 
@@ -317,9 +349,9 @@ Set each recorded flow to `recorded` in `plan.md`.
 When the session's job is videos for the deck at deck.ohc.network, the same kit records them. The user set these rules between 24 and 27 November 2026; follow all of them:
 
 - **What to make.** The deck's existing videos, remade on the current Care screens (ask which slides; in November 2026 they were slide 16 onward of the Canva deck), and one video for each main new feature of the release when asked. Each tells one small story that shows what a feature is for, to hospital decision makers. When the user asks for a comparison, show the variants first: for workspaces, two or three different workspaces before the work in one of them.
-- **Data that looks real.** Realistic invented names for people, patients and everything created on camera; no real hospital or person, and never "Test" or "Demo". Record with `EZ_BLUR=0`: deck videos are not uploaded, and blurred names would spoil them.
+- **Data that looks real.** Realistic invented names for people, patients and everything created on camera; no real hospital or person, and never "Test" or "Demo". Nothing is blurred.
 - **Silent.** No voice and no captions, unless the user asks for them (`narration.md`).
-- **Sped up like the originals.** About 15 to 30 seconds after the speed-up; the raw recording is usually 1.5 to 2.5 times longer. `retime.py` does this.
+- **Sped up like the originals.** About 15 to 30 seconds after the speed-up; the raw recording is usually 1.5 to 2.5 times longer. `retime.py` does this; the brisker settings above are for when the user asks for a faster video.
 - **Sharp.** Record with `EZ_CAPTURE=1` and a 1600 by 1000 viewport (set `viewport` in `playwright.config.ts`).
 - **On the slide's grey.** The app in a window with rounded corners (28 px, `CORNER` in `zoom.py`) and a light shadow, as large as the frame allows, over the slide's own background colour, 1920 by 1304: no coloured border or wallpaper. The slides were #f2f2f2 in November 2026; check the slide in Canva before rendering (sample a screenshot), and use `--theme white` for a white slide. The shadow must fade out inside the frame, or the video's edge shows on the slide. `zoom.py` does all this by default. Coloured wallpapers (a blue-to-mint gradient, Care emerald, muted blue) were tried and set aside on 27 November.
 - **Plain only.** No zoom version unless the user asks for one again: render with `MODE=plain` into `final-plain/`. A phone video (a phone-sized viewport, 442 by 960 worked, with `isMobile: true`) is a plain screen recording with no frame, like the deck's original.

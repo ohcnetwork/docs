@@ -7,16 +7,17 @@ and the flow's result screen on the right with rounded corners and a soft shadow
 right edge. It is rendered from HTML by the system Chrome, headless; nothing is installed.
 
 The screen is a settled frame near the end of the video (the result of the flow), taken from the
-BLURRED video, so it shows nothing the video does not. The kit's cursor is found and removed: it is
-patched from an earlier frame where the same spot shows without it, or filled in from around it.
+video that is uploaded, so it shows nothing the video does not: the blurred video when one was
+blurred after YouTube removed it. The kit's cursor is found and removed: it is patched from an
+earlier frame where the same spot shows without it, or filled in from around it.
 
 Usage:
-  thumbnail.py <blurred.mp4> -o <out.jpg> --title "Register a patient" --module "Patient"
+  thumbnail.py <video.mp4> -o <out.jpg> --title "Register a patient" --module "Patient"
                [--at 55.2] [--frame shot.png] [--version 3.1] [--chrome <path>] [--keep]
   thumbnail.py --uploads uploads.json --order 2 -o <out.jpg>      title, module and video from the list
 
   --at       take the frame at this time (seconds) instead of the last settled screen
-  --frame    use this image instead of a video frame (it must be blurred already)
+  --frame    use this image instead of a video frame (blurred already when the video is)
 """
 import argparse
 import html
@@ -239,7 +240,7 @@ def main():
 
     if a.uploads:
         entry = next(o for o in json.load(open(a.uploads)) if o["order"] == a.order)
-        a.video = a.video or entry.get("blurred_file")
+        a.video = a.video or (entry.get("blurred_file") if entry.get("blur") else entry.get("src_mp4"))
         a.title = a.title or entry.get("thumb_title") or entry["title"].rsplit(" | ", 1)[0]
         a.module = a.module or entry.get("module", "")
         a.version = entry.get("version", a.version)

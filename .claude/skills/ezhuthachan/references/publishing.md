@@ -18,13 +18,14 @@ Read `$S/src/docs/.claude/skills/care-concept-doc/references/conventions.md` aga
 
 Write a page only into the docs versions whose code you verified it against. `versions.json` in the docs checkout lists the versions the site has.
 
-- The usual case is one version: the one the session is pinned to.
+- The usual case is one version: the one the session is pinned to. Since 3 December 2026 that is 3.1. Version 3.0 is unmaintained: leave its pages alone unless the user says otherwise.
 - If the module also exists on another version's branch, the page is not automatically true there. Either pin that branch too and verify each fact against it, or leave that version out and say so. Never copy a page into a version you did not verify.
-- The docs conventions say that all versions are kept identical. That rule cannot hold for a module that exists in only one version. Follow this file, and say in the pull request that you did.
+
+The page skills (`care-concept-doc`, `care-flow-doc`, `care-reference-doc`) follow the same rule.
 
 ## Where files go
 
-Choose the domain by the lookup in `existing-docs.md`: the folder of the existing concept this module most resembles. Ask only when two sections fit equally well. The conventions file lists the domains too, and its versioning rule is stale.
+Choose the domain by the lookup in `existing-docs.md`: the folder of the existing concept this module most resembles. Ask only when two sections fit equally well. The conventions file lists the domains too.
 
 ```text
 versioned_docs/version-<v>/concepts/<domain>/<slug>.mdx
@@ -43,16 +44,16 @@ Remove the evidence markers as you copy. They are working notes, not content. A 
 ```bash
 sed -E 's/ ?\[\[(none|[A-Z][0-9]+(, ?[A-Z][0-9]+)*)\]\]//g' "$S/drafts/<slug>.mdx" > "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/<slug>.mdx"
 mkdir -p "$S/src/docs/static/media/<domain>/<module>"
-cp "$S/media/out/<slug>".mp4 "$S/media/out/<slug>".poster.png "$S/media/out/<slug>".vtt "$S/media/out/<slug>"-*.png "$S/src/docs/static/media/<domain>/<module>/"
+cp "$S/media/out/<slug>"-*.png "$S/src/docs/static/media/<domain>/<module>/"
 grep -rn '\[\[' "$S/src/docs/versioned_docs/version-<v>/flows/<domain>/<module>/"   # must print nothing
 cd "$S/src/docs" && python3 -I scripts/webp.py static/media/<domain>/<module>
 ```
 
-Screenshots are committed only as WebP, at most 1440 pixels wide. `scripts/webp.py` converts every PNG in the folder (the step screenshots and the poster), deletes the PNGs, and changes the pages' `/media/...png` links to `.webp`. Write the drafts with `.png` links as before; the script fixes them. For a re-shot screenshot, copy the new PNG in and run the script again; it replaces the WebP of the same name. It needs `cwebp` (`brew install webp`). A 2x screenshot comes to about 40% of its PNG size this way, and the text stays sharp. Every image ever committed stays in every clone of the repository, so a PNG must not reach a commit, not even one that a later commit fixes: the Media guard check refuses a pull request that adds one (December 2026).
+Screenshots are committed only as WebP, at most 1440 pixels wide. `scripts/webp.py` converts every PNG in the folder, deletes the PNGs, and changes the pages' `/media/...png` links to `.webp`. Write the drafts with `.png` links as before; the script fixes them. For a re-shot screenshot, copy the new PNG in and run the script again; it replaces the WebP of the same name. It needs `cwebp` (`brew install webp`). A 2x screenshot comes to about 40% of its PNG size this way, and the text stays sharp. Every image ever committed stays in every clone of the repository, so a PNG must not reach a commit, not even one that a later commit fixes: the Media guard check refuses a pull request that adds one (December 2026).
 
 The `.api.json` files stay in the session. They are evidence, not content.
 
-The videos go into the pull request as files for now, so reviewers can watch them. They move to YouTube later; see "Videos on YouTube" below.
+Videos never go into the pull request. Each page that has one carries its hidden marker instead (`media.md`, "Put the media in the pages"); the video stays in the session until it is uploaded. See "Videos on YouTube" below.
 
 ## The flow sidebar
 
@@ -76,14 +77,15 @@ Add the module category if it is new, and list the flows in the order of `plan.m
 ```bash
 cd "$S/src/docs"
 grep -rlE '</?(content|invoke|parameter)\b|antml:|\{#' versioned_docs --include='*.mdx'    # must print nothing
-find static/media -iname '*.png' -o -iname '*.jp*g'                                      # must print nothing
+find static/media -iname '*.png' -o -iname '*.jp*g' -o -iname '*.mp4' -o -iname '*.webm'   # must print nothing
 npm ci
-npm run build
+"$EZ/bin/withheavy.sh" <session id> npm run build
+rm -rf node_modules/.cache/rspack
 ```
 
 The build is the judge. It builds every language the site has and fails on broken links, broken anchors and MDX errors. Require success for every language. Fix what it reports and build again. Never open a pull request on a failing build, and never validate with a single language.
 
-`npm ci` installs about 1 GB into the docs checkout; tell the user before the first run. The build itself takes under a minute.
+`npm ci` installs about 1 GB into the docs checkout; tell the user before the first run. The build itself takes under a minute. It runs through `withheavy.sh`, like every heavy job (`media.md`, "One heavy job at a time on the machine"). Clear the rspack cache after each build: it grew to about 6 GB in each docs worktree and filled the disk on 30 November 2026.
 
 When another docs worktree on this Mac already has `node_modules` and the same `package-lock.json`, a copy-on-write clone skips `npm ci` and takes almost no disk. Check first that `./node_modules` does not exist: if it does, `cp` puts the copy inside it, as `node_modules/node_modules`, two copies of Docusaurus load, and every page fails with `ReactContextError at useNavbarMobileSidebar` (Service Request session, 28 November 2026).
 
@@ -99,7 +101,7 @@ That folder is on this machine only. Ask the user once whether the docs reposito
 
 ## Open the pull request
 
-This is a gate. Show the user the list of files and the summary below, and open the pull request when they say so.
+This is a gate. Show the user the list of files and the summary below, and push and open the pull request only when they say so.
 
 ```bash
 cd "$S/src/docs"
@@ -115,23 +117,28 @@ The pull request body says:
 - Which pages were added and which replaced an existing page, for which versions.
 - The pinned commits of `care` and `care_fe` the pages were verified against.
 - How they were verified: from code, by recording against which environment, and which permission paths were confirmed by execution.
-- Where the pages differ from the house style on purpose: the language tiers, the version rule, the full permission path, and any media markup that is new.
+- Where the pages differ from the house style on purpose: the language tiers, the full permission path, and any media markup that is new.
+- If the pages carry video markers: that the videos are not in the pull request, and that a follow-up pull request adds the embeds once they are on YouTube.
 - If the videos are narrated: that the voice is AI-generated, with which service and model, and whose voice it is (see the end of `narration.md`).
 - What was left out because it could not be verified, and the questions still open.
-- Suspected product bugs found on the way. A security finding never goes in a pull request body, which anyone can read: it is reported privately, as `issues.md` says.
+- Suspected product bugs found on the way, and flows a defect stops (`writing.md`, "Drafting"). A security finding never goes in a pull request body, which anyone can read: it is reported privately, as `issues.md` says.
+- Other open pull requests that touch the same pages, and how they overlap (`existing-docs.md`). When the user asked for several modules at once, the sibling pull requests of the other modules.
+- **Links after merge.** A link to a page that exists only in another open pull request breaks this build. Leave the link out, and list it here, with the page and the pull request it waits for, so it is added once both are merged (December 2026).
 
 Then set the pages to `published` in `plan.md`, note the pull request in `session.md`, and go to wrap-up.
 
 When a reviewer asks for changes on the pull request, treat each request like a redo in `writing.md`: check it against the pinned code, change only what it needs, and re-verify any fact you touch. A request that would make the page say something the code does not support is not followed; explain why in the reply.
 
+A pull request branch can be shared: the user, a reviewer or another session may push to it too. Before every push, fetch and rebase on the branch (`git pull --rebase`). Never force-push. Re-read the pull request body just before you edit it (`gh pr view <n> --json body`), and change only your part: another session may have changed the rest since you last read it (December 2026).
+
 ## Videos on YouTube
 
-Documentation videos end on the Open Healthcare Network YouTube channel, embedded in the pages; `youtube.md` has the whole procedure. The order the team used in November 2026:
+Documentation videos end on the Open Healthcare Network YouTube channel, embedded in the pages; `youtube.md` has the whole procedure. The user's order of work (2 December 2026, confirmed 9 December):
 
-1. The draft pull request carries each video as `<video>` with its `.mp4`, `.vtt` and poster, so reviewers can watch it.
-2. When the user agrees to publish them, each video goes through the blur pass, gets a thumbnail and is uploaded.
-3. A later commit on the same branch swaps each `<video>` for its YouTube embed and removes the video files. Build every language before you push it.
-4. Mark the pull request ready for review only after that commit. A page that still embeds a removed or wrong video must not be merged.
+1. The pull request carries the pages with a hidden marker for each video, and no video files.
+2. When the user agrees to publish them, each video gets its thumbnail and is uploaded, with the thumbnail set during the upload.
+3. A follow-up pull request swaps each marker for its YouTube embed. Build every language before you push it, and push only when the user asks.
+4. A page that embeds a removed or wrong video must not be merged.
 
 The upload can come days after the pull request opens, in a later session. Until it does, keep a line in `session.md` saying which videos still wait.
 

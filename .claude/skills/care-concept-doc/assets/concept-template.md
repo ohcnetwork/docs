@@ -25,6 +25,15 @@ A clear and concise definition of the resource.
 - Link the FHIR page, but never narrate the mapping. Do not write "as per FHIR" or
   "this maps to the FHIR X resource". The link is enough.
 - 2-4 sentences. STE rules apply.
+- No separate section on FHIR alignment: the link is enough.
+*/}
+
+## Where to find it
+
+{/*
+Where the reader meets this resource in Care: the pages, tabs or lists that show or
+open it, named with their labels from public/locale/en.json. One short paragraph.
+Omit the section when the resource has no screen of its own.
 */}
 
 ## Key Attributes
@@ -33,6 +42,9 @@ A clear and concise definition of the resource.
 The key attributes the resource stores. Source them from the backend resource spec
 (care/emr/resources/<domain>/spec.py) and the frontend form.
 Use user-facing names from public/locale/en.json, never code field names.
+List only what a reader can see or set on a screen. Fields that only the API uses, and
+scopes that no screen shows, belong in the reference page. Something the reader cannot
+change gets one neutral sentence, not a row or a section.
 */}
 
 | Components | What it captures |
@@ -55,6 +67,16 @@ codebase literals. Example: "In Progress", not `in_progress`.
 | Status | Description |
 | --- | --- |
 | {Status label} | {What the status means} |
+
+## How it connects
+
+{/*
+How the resource relates to its neighbours: what it belongs to, what it links to, and
+what it is not linked to where readers might expect a link. Example: "A dispense order
+belongs to a patient and a pharmacy location, not to an encounter or a prescription."
+One or two short paragraphs or a short list. Link each neighbour's concept page.
+Omit the section when the Definition already says it.
+*/}
 
 ## Permissions
 

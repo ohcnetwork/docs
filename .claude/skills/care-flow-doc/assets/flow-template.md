@@ -20,12 +20,15 @@ November 2026.
 {/*
 One or two sentences. Say what the flow does and link the concept.
 Example: This flow describes how to register a new
-[patient](../../concepts/clinical/patient.mdx) in Care manually.
+[patient](../../../concepts/clinical/patient) in Care manually.
+(A flow sits at flows/<domain>/<module>/<slug>.mdx, so a concept is three folders up.
+The patient concept has a Malayalam translation, so its link has no .mdx.)
 */}
 
 {/*
 Optional demo video, added later by the recorder agent. Writers leave this out.
-See .github/references/flow-recording.md.
+The recorder adds a hidden marker here first, and a later pull request replaces it
+with the YouTube embed. See .github/references/flow-recording.md.
 */}
 
 ## Pre-requisites
@@ -98,7 +101,7 @@ Omit any line with no target.
 
 Concepts:
 
-- [{Resource}](../../concepts/{domain}/{slug}.mdx)
+- [{Resource}](../../../concepts/{domain}/{slug}.mdx)
 
 Flows:
 

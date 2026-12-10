@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
-"""Swap a pull request's videos for their YouTube embeds, in a checkout of the PR's branch.
+"""Swap the hidden video markers in a docs checkout for their YouTube embeds.
 
-For every video of that PR that has a YouTube id in uploads.json, it replaces the page's
-<video>...</video> block with a youtube-nocookie iframe (16:10, full width on a phone), and
-removes the .mp4, the .vtt and the poster image with git rm (the poster only when no other page
-uses it). It stages the pages and prints what it changed. It does not commit, build or push.
+A page that will play a video carries a marker where the embed goes (see manifest.py):
+
+  {/* video: /media/<domain>/<module>/<slug>.mp4 (YouTube embed follows in a later PR) */}
+
+For every marker whose video has a YouTube id in uploads.json, this replaces the marker with a
+youtube-nocookie iframe (16:10, full width on a phone), titled with the page title, the same
+markup as the pages on main. It skips a video YouTube removed, and lists markers that still wait for
+an upload. It stages the pages it changed and prints what it did. It does not commit, build or push.
+Videos are never in the repository, so there are no video files to remove.
 
 Usage:
-  embed.py <uploads.json> <checkout> <pr> [--fake-ids]     --fake-ids tries it before any upload
-  embed.py --replace <old id> <new id> <checkout>           point the one embed of a video at its
-                                                            new upload (a re-recorded video)
+  embed.py <uploads.json> <checkout> [--pr N] [--fake-ids] [--dry]
+                                       --pr N     only the videos manifest.py found in pull request N
+                                       --fake-ids try it before any upload, in a throwaway worktree
+                                       --dry      change nothing; print what it would do
+  embed.py --replace <old id> <new id> <checkout>
+                                       point the one embed of a video at its new upload
+                                       (a re-recorded video)
 """
+import argparse
 import json
 import os
 import re
 import subprocess
 import sys
-import urllib.parse
 
-ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+ID =re.compile(r"^[A-Za-z0-9_-]{11}$")
+MARKER = re.compile(r"\{/\*\s*video:\s*(/\S+?\.mp4)(?:\s[^*]*)?\*/\}")
 
 
 def iframe(vid, title):
@@ -53,47 +63,59 @@ def replace(old, new, co):
 
 
 def main():
-    if len(sys.argv) == 5 and sys.argv[1] == "--replace":
-        return replace(sys.argv[2], sys.argv[3], sys.argv[4])
-    if len(sys.argv) < 4:
-        sys.exit(__doc__)
-    uploads, co, pr = sys.argv[1], sys.argv[2], int(sys.argv[3])
-    fake = "--fake-ids" in sys.argv
-    items = [u for u in json.load(open(uploads)) if u["pr"] == pr]
-    removed, changed, skipped = [], set(), []
-    for u in items:
-        vid = u.get("youtube_id") or (f"FAKEID{u['order']:05d}" if fake else None)
-        if not vid:
-            skipped.append(u["mp4"])
+    argv = sys.argv[1:]
+    if argv and argv[0] == "--replace":
+        if len(argv) != 4:
+            sys.exit(__doc__)
+        return replace(argv[1], argv[2], argv[3])
+    ap = argparse.ArgumentParser(usage=__doc__)
+    ap.add_argument("uploads")
+    ap.add_argument("checkout")
+    ap.add_argument("--pr", type=int)
+    ap.add_argument("--fake-ids", action="store_true")
+    ap.add_argument("--dry", action="store_true")
+    a = ap.parse_args(argv)
+    uploads, co, pr, fake, dry = a.uploads, a.checkout, a.pr, a.fake_ids, a.dry
+    entries = {}
+    for u in json.load(open(uploads)):
+        web = u.get("marker") or ("/" + u["mp4"][len("static/"):] if u["mp4"].startswith("static/") else "/" + u["mp4"])
+        if pr is None or u.get("pr") == pr:
+            entries[web] = u
+
+    files = subprocess.run(["git", "-C", co, "ls-files", "--", "versioned_docs", "docs"], check=True, capture_output=True, text=True).stdout.split()
+    embedded, waiting, removed, unknown, changed = [], [], [], [], []
+    for rel in files:
+        if not rel.endswith((".md", ".mdx")):
             continue
-        page = os.path.join(co, u["page"])
+        page = os.path.join(co, rel)
         text = open(page).read()
-        web = "/" + u["mp4"][len("static/"):] if u["mp4"].startswith("static/") else "/" + u["mp4"]
-        forms = (web, urllib.parse.quote(web))
-        blocks = [b for b in re.findall(r"<video\b.*?</video>", text, re.S) if any(f in b for f in forms)]
-        if len(blocks) != 1:
-            sys.exit(f"{u['page']}: expected one <video> block for {web}, found {len(blocks)}")
-        block = blocks[0]
-        poster = re.search(r'\bposter="([^"]+)"', block)
-        title = u["title"].rsplit(" | ", 1)[0]
-        text = text.replace(block, iframe(vid, title))
-        open(page, "w").write(text)
-        changed.add(u["page"])
-        for f in (u["mp4"], u.get("vtt")):
-            if f and os.path.exists(os.path.join(co, f)):
-                subprocess.run(["git", "-C", co, "rm", "-q", f], check=True)
-                removed.append(f)
-        if poster:
-            pweb = urllib.parse.unquote(poster.group(1))
-            pfile = "static" + pweb
-            refs = subprocess.run(["git", "-C", co, "grep", "-l", "-F", "-e", pweb, "-e", poster.group(1), "--", "versioned_docs", "docs", "src"],
-                                  capture_output=True, text=True).stdout.split()
-            if not refs and os.path.exists(os.path.join(co, pfile)):
-                subprocess.run(["git", "-C", co, "rm", "-q", pfile], check=True)
-                removed.append(pfile)
-    if changed:
-        subprocess.run(["git", "-C", co, "add", *sorted(changed)], check=True)
-    print(json.dumps({"pr": pr, "pages": len(changed), "removed": len(removed), "skipped": skipped}))
+        if "video:" not in text:
+            continue
+        new = text
+        for mk in MARKER.finditer(text):
+            web = mk.group(1)
+            u = entries.get(web)
+            if not u:
+                if pr is None:
+                    unknown.append(f"{rel}: {web}")
+                continue
+            if u.get("removed_at"):
+                removed.append(f"{rel}: {web} ({u.get('youtube_id')}, removed {u['removed_at']})")
+                continue
+            vid = u.get("youtube_id") or (f"FAKEID{u['order']:05d}" if fake else None)
+            if not vid:
+                waiting.append(f"{rel}: {web}")
+                continue
+            new = new.replace(mk.group(0), iframe(vid, u["title"].rsplit(" | ", 1)[0]), 1)
+            embedded.append(f"{rel}: {web} -> {vid}")
+        if new != text:
+            changed.append(rel)
+            if not dry:
+                open(page, "w").write(new)
+    if changed and not dry:
+        subprocess.run(["git", "-C", co, "add", *changed], check=True)
+    print(json.dumps({"pr": pr, "dry": dry, "pages": len(changed), "embedded": len(embedded), "waiting_for_upload": waiting,
+                      "removed_by_youtube": removed, "no_entry_in_uploads_json": unknown}, indent=1))
 
 
 if __name__ == "__main__":

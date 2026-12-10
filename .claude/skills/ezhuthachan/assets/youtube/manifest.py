@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""Build the list of videos to upload to YouTube from documentation pull requests.
+"""Build the list of videos to upload to YouTube from the hidden video markers in docs pages.
 
-For each pull request it lists the .mp4 files the PR adds, finds the page that shows each one,
-and writes one entry per video: the YouTube title and description, the module (for the
-thumbnail), the page, its subtitles and poster, and its place in the version's sidebar, which
-is the playlist order. It reads the docs mirror only; nothing is changed there.
+Videos are never committed (9 December 2026). A page that will play a video carries a hidden
+marker where the embed goes, directly under its Overview heading:
+
+  {/* video: /media/<domain>/<module>/<slug>.mp4 (YouTube embed follows in a later PR) */}
+
+The video itself stays in the session that made it. For each marker in the pages a pull request
+(or a branch) changes, this finds the video and its subtitles by file name in the --videos folders,
+and writes one entry: the YouTube title and description, the module (for the thumbnail), the page,
+and its place in the version's sidebar, which is the playlist order. It reads git only; nothing is
+changed there. embed.py later swaps each marker for its YouTube embed.
 
 Usage:
-  manifest.py --pr 113 --pr 120 [--pr ...] -o <work>/uploads.json [--stage <work>]
+  manifest.py --pr 150 [--pr ...] [--branch REF ...] --videos DIR [--videos DIR ...]
+              -o <work>/uploads.json [--stage <work>] [--all-markers]
               [--mirror ~/.ezhuthachan/repos/docs.git] [--ref 'refs/ez/pr/{pr}']
               [--base refs/remotes/origin/main] [--version 3.1] [--site https://docs.ohc.network]
-              [--version-path ''] [--hold static/media/x/y.mp4]
+              [--version-path ''] [--hold /media/x/y.mp4]
 
-  --ref       where each PR's head is in the mirror. Fetch it first, for example
-              git -C <mirror> fetch origin +refs/pull/113/head:refs/ez/pr/113
-  --stage     copy each video and its subtitles out of git into <work>/src/NNN.mp4 and NNN.vtt.
-              Put <work> in a folder the uploading session can read (its scratchpad), because the
-              browser upload only reads files from there.
-  --version-path  the version's part of the site URL; empty for the site's current version.
-  --hold      leave a video out of the queue (repeatable); it stays in the list with held: true.
+  --pr        a pull request; its head is read from --ref in the mirror. Fetch it first, for example
+              git -C <mirror> fetch origin +refs/pull/150/head:refs/ez/pr/150
+  --branch    a branch or commit with no pull request yet. --mirror can be any clone or worktree of
+              the docs repository, such as the session's own checkout, with --base set to a ref it has
+  --videos    where the finished videos are, such as $S/media/narration/out: <slug>.mp4 and
+              <slug>.vtt, or <domain>/<module>/<slug>.mp4 and .vtt (repeatable; the first match wins)
+  --stage     copy each video and its subtitles into <work>/src/NNN.mp4 and NNN.vtt. Put <work> in a
+              folder the uploading session can read (its scratchpad), because the browser upload only
+              reads files from there. Without it, the entries point at the files in --videos
+  --all-markers  take every marker in the version at that ref, not only those in the pages it
+              changes: for markers that are already on main, waiting for their embeds
+  --version-path  the version's part of the site URL; empty for the site's current version
+  --hold      leave a video out of the queue (repeatable); it stays in the list with held: true
 
 Running it again keeps what earlier runs recorded (YouTube ids, files, checks) and the numbers
 already given; new videos get the next numbers. "order" is that stable number (the file names);
@@ -29,16 +42,19 @@ heading above the video> | Care <version>". Description: the page's first paragr
 the page, and a line saying Care is from the Open Healthcare Network and the voice is AI-generated.
 """
 import argparse
+import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
-import urllib.parse
 
 SIDEBAR = "versioned_sidebars/version-{v}-sidebars.json"
 FOOTER = ("Care is the open-source hospital management system from the Open Healthcare Network (ohc.network). "
           "The narration voice is AI-generated.")
+# {/* video: /media/<domain>/<module>/<slug>.mp4 (anything) */}
+MARKER = re.compile(r"\{/\*\s*video:\s*(/\S+?\.mp4)(?:\s[^*]*)?\*/\}")
 
 
 def git(m, *a):
@@ -111,20 +127,42 @@ def plain(s):
 
 def first_paragraph(text):
     body = re.sub(r"^---\n.*?\n---\n", "", text, count=1, flags=re.S)
-    body = re.sub(r"<video\b.*?</video>|<iframe\b.*?</iframe>", "", body, flags=re.S)
+    body = re.sub(r"<video\b.*?</video>|<iframe\b.*?</iframe>|\{/\*.*?\*/\}", "", body, flags=re.S)
     for para in re.split(r"\n\s*\n", body):
         p = para.strip()
-        if not p or p.startswith(("#", "import ", "export ", ":::", "<", "![", "|", "-", "*", "```", ">")) or re.match(r"^\d+\.", p):
+        if not p or p.startswith(("#", "import ", "export ", ":::", "<", "![", "|", "-", "*", "```", ">", "{")) or re.match(r"^\d+\.", p):
             continue
         return plain(p)
     return ""
 
 
+def find_video(web, dirs):
+    """The finished video for a marker's path, and its subtitles, from the first --videos folder that has it."""
+    rel = web.split("/media/", 1)[-1]
+    slug = os.path.basename(rel)[:-4]
+    for d in dirs:
+        for mp4 in (os.path.join(d, rel), os.path.join(d, slug + ".mp4")):
+            if os.path.isfile(mp4):
+                vtt = mp4[:-4] + ".vtt"
+                return os.path.abspath(mp4), os.path.abspath(vtt) if os.path.isfile(vtt) else None
+    return None, None
+
+
+def stage(src, dst):
+    """Copy src to dst unless dst is already the same file (same size and time)."""
+    if not os.path.exists(dst) or (os.path.getsize(dst), int(os.path.getmtime(dst))) != (os.path.getsize(src), int(os.path.getmtime(src))):
+        shutil.copy2(src, dst)
+    return dst
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--pr", type=int, action="append", required=True)
+    ap.add_argument("--pr", type=int, action="append", default=[])
+    ap.add_argument("--branch", action="append", default=[])
+    ap.add_argument("--videos", action="append", default=[], required=True)
     ap.add_argument("-o", "--out", required=True)
     ap.add_argument("--stage")
+    ap.add_argument("--all-markers", action="store_true")
     ap.add_argument("--mirror", default=os.path.expanduser("~/.ezhuthachan/repos/docs.git"))
     ap.add_argument("--ref", default="refs/ez/pr/{pr}")
     ap.add_argument("--base", default="refs/remotes/origin/main")
@@ -133,68 +171,82 @@ def main():
     ap.add_argument("--version-path", default="")
     ap.add_argument("--hold", action="append", default=[])
     a = ap.parse_args()
+    if not a.pr and not a.branch:
+        sys.exit("give at least one --pr or --branch")
     m, v = os.path.expanduser(a.mirror), a.version
     sidebar = SIDEBAR.format(v=v)
+    root = f"versioned_docs/version-{v}/"
 
     order, labels = [], {}
     walk(json.loads(show(m, a.base, sidebar) or "[]"), order, labels)
-    found = []
-    for n in a.pr:
-        ref = a.ref.format(pr=n)
+    found, seen = [], set()
+    for n, ref in [(n, a.ref.format(pr=n)) for n in a.pr] + [(None, b) for b in a.branch]:
+        name = f"#{n}" if n else ref
         commit = git(m, "rev-parse", ref).strip()
-        base = git(m, "merge-base", ref, a.base).strip()
-        added = [l.split("\t", 1)[1] for l in git(m, "diff", "--name-status", "--diff-filter=A", base, ref, "--", "*.mp4").splitlines()]
         sb = show(m, ref, sidebar)
         pr_order, pr_labels = [], {}
         if sb:
             walk(json.loads(sb), pr_order, pr_labels)
-        for i, d in enumerate(pr_order):  # merge this PR's sidebar into the overall order
+        for i, d in enumerate(pr_order):  # merge this ref's sidebar into the overall order
             labels.setdefault(d, pr_labels.get(d, ""))
             if d in order:
                 continue
             prev = next((pr_order[j] for j in range(i - 1, -1, -1) if pr_order[j] in order), None)
             order.insert(order.index(prev) + 1 if prev else len(order), d)
-        pages = [p for p in git(m, "ls-tree", "-r", "--name-only", ref, f"versioned_docs/version-{v}").split() if p.endswith((".md", ".mdx"))]
-        texts = {}
-        for mp4 in added:
-            web = "/" + mp4[len("static/"):] if mp4.startswith("static/") else "/" + mp4
-            forms = {web, urllib.parse.quote(web)}
-            hits = []
-            for p in pages:
-                if p not in texts:
-                    texts[p] = show(m, ref, p) or ""
-                if any(f in texts[p] for f in forms):
-                    hits.append(p)
-            if not hits:
-                print(f"#{n}: {mp4} is on no {v} page; left out", file=sys.stderr)
-                continue
-            if len(hits) > 1:
-                print(f"#{n}: {mp4} is on {len(hits)} pages; using {hits[0]}", file=sys.stderr)
-            p = hits[0]
-            t = texts[p]
-            blocks = [b for b in re.findall(r"<video\b.*?</video>", t, re.S) if any(f in b for f in forms)]
-            block = blocks[0] if blocks else ""
-            track = re.search(r"<track\b[^>]*\bsrc=\"([^\"]+)\"", block)
-            poster = re.search(r"\bposter=\"([^\"]+)\"", block)
-            pos = t.find(block) if block else -1
-            heads = re.findall(r"^#{2,4}\s+(.+)$", t[:pos], re.M) if pos > 0 else []
-            heading = plain(heads[-1]) if heads else ""
-            ptitle = plain(page_title(t) or os.path.basename(p))
-            several = len(re.findall(r"<video\b", t)) > 1 and heading and heading.lower() != "overview"
-            did = doc_id(p, t, v)
-            url = doc_url(a.site, a.version_path, did, t)
-            desc = first_paragraph(t)
-            found.append({
-                "pr": n, "commit": commit, "mp4": mp4,
-                "vtt": ("static" + urllib.parse.unquote(track.group(1))) if track else None,
-                "poster": ("static" + urllib.parse.unquote(poster.group(1))) if poster else None,
-                "page": p, "doc_id": did, "doc_url": url, "version": v,
-                "title": (f"{ptitle}: {heading}" if several else ptitle) + f" | Care {v}",
-                "thumb_title": heading if several else ptitle,
-                "module": labels.get(did, ""),
-                "description": (desc + "\n\n" if desc else "") + f"Step-by-step guide with screenshots: {url}\n\n" + FOOTER,
-            })
+        if a.all_markers:
+            pages = git(m, "ls-tree", "-r", "--name-only", ref, root).split()
+        else:
+            base = git(m, "merge-base", ref, a.base).strip()
+            pages = git(m, "diff", "--name-only", "--diff-filter=AM", base, ref, "--", root).split()
+        for p in sorted(x for x in pages if x.endswith((".md", ".mdx"))):
+            t = show(m, ref, p) or ""
+            marks = list(MARKER.finditer(t))
+            for mk in marks:
+                web = mk.group(1)
+                if web in seen:
+                    print(f"{name}: {web} is marked on more than one page; using the first", file=sys.stderr)
+                    continue
+                seen.add(web)
+                heads = re.findall(r"^#{2,4}\s+(.+)$", t[:mk.start()], re.M)
+                heading = plain(heads[-1]) if heads else ""
+                ptitle = plain(page_title(t) or os.path.basename(p))
+                several = len(marks) + len(re.findall(r"<iframe\b", t)) > 1 and heading and heading.lower() != "overview"
+                did = doc_id(p, t, v)
+                url = doc_url(a.site, a.version_path, did, t)
+                desc = first_paragraph(t)
+                mp4, vtt = find_video(web, a.videos)
+                if not mp4:
+                    print(f"{name}: no video for {web} in {', '.join(a.videos)}", file=sys.stderr)
+                elif not vtt:
+                    print(f"{name}: no subtitles beside {mp4}", file=sys.stderr)
+                found.append({
+                    "pr": n, "ref": ref, "commit": commit, "marker": web, "mp4": "static" + web,
+                    "video_file": mp4, "vtt_file": vtt,
+                    "page": p, "doc_id": did, "doc_url": url, "version": v,
+                    "title": (f"{ptitle}: {heading}" if several else ptitle) + f" | Care {v}",
+                    "thumb_title": heading if several else ptitle,
+                    "module": labels.get(did, ""),
+                    "description": (desc + "\n\n" if desc else "") + f"Step-by-step guide with screenshots: {url}\n\n" + FOOTER,
+                })
 
+    # The same lock as upload_queue.py, so an id another session records meanwhile is not lost.
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "uploads.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        out, new = merge(a, found, order)
+    print(json.dumps({
+        "videos": len(out), "new": new,
+        "held": sum(1 for e in out if e.get("held")),
+        "uploaded": sum(1 for e in out if e.get("youtube_id")),
+        "not_in_sidebar": sum(1 for e in out if e["position"] == 10**6),
+        "without_video_file": sum(1 for e in out if "video_file" in e and not e["video_file"]),
+        "without_subtitles": sum(1 for e in out if "video_file" in e and not e.get("vtt_file")),
+    }))
+
+
+def merge(a, found, order):
+    """Merge the markers found into uploads.json, stage the files, and write it. Call under the lock."""
+    hold = {"/" + h[len("static/"):] if h.startswith("static/") else h for h in a.hold}
     old = {}
     if os.path.exists(a.out):
         old = {e["mp4"]: e for e in json.load(open(a.out))}
@@ -206,10 +258,10 @@ def main():
             keep = {k: prev[k] for k in prev if k not in e}
             e = {**e, **keep, "order": prev["order"]}
         else:
-            e = {**e, "order": next_no, "youtube_id": None, "blur_checked": False, "held": False}
+            e = {**e, "order": next_no, "youtube_id": None, "held": False}
             next_no += 1
             new += 1
-        if e["mp4"] in a.hold:
+        if e["marker"] in hold:
             e["held"] = True
         out.append(e)
     out += list(old.values())  # entries from PRs not listed this time are kept as they were
@@ -217,29 +269,23 @@ def main():
         e["position"] = order.index(e["doc_id"]) if e.get("doc_id") in order else 10**6
     out.sort(key=lambda e: (e["position"], e["order"]))
 
-    if a.stage:
-        src = os.path.join(a.stage, "src")
+    this_run = {e["mp4"] for e in found}
+    for e in out:
+        if e["mp4"] not in this_run or e.get("youtube_id"):
+            continue  # kept as it was: from another PR, or already uploaded
+        if not a.stage:
+            e["src_mp4"], e["src_vtt"] = e["video_file"], e["vtt_file"]
+            continue
+        src = os.path.join(os.path.abspath(a.stage), "src")
         os.makedirs(src, exist_ok=True)
-        for e in out:
-            for key, path, ext in (("src_mp4", e["mp4"], "mp4"), ("src_vtt", e.get("vtt"), "vtt")):
-                if not path:
-                    continue
-                dst = os.path.join(os.path.abspath(src), f"{e['order']:03d}.{ext}")
-                if not os.path.exists(dst):
-                    data = subprocess.run(["git", "-C", m, "show", f"{e['commit']}:{path}"], check=True, capture_output=True).stdout
-                    open(dst, "wb").write(data)
-                e[key] = dst
+        for key, path, ext in (("src_mp4", e["video_file"], "mp4"), ("src_vtt", e["vtt_file"], "vtt")):
+            e[key] = stage(path, os.path.join(src, f"{e['order']:03d}.{ext}")) if path else None
 
     tmp = a.out + ".tmp"
-    json.dump(out, open(tmp, "w"), indent=1, ensure_ascii=False)
+    with open(tmp, "w") as f:
+        json.dump(out, f, indent=1, ensure_ascii=False)
     os.replace(tmp, a.out)
-    print(json.dumps({
-        "videos": len(out), "new": new,
-        "held": sum(1 for e in out if e.get("held")),
-        "uploaded": sum(1 for e in out if e.get("youtube_id")),
-        "not_in_sidebar": sum(1 for e in out if e["position"] == 10**6),
-        "without_subtitles": sum(1 for e in out if not e.get("vtt")),
-    }))
+    return out, new
 
 
 if __name__ == "__main__":

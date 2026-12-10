@@ -45,6 +45,7 @@ Rules for writing to memory:
 
 - Write only at wrap-up, and only lines the user approved after seeing them.
 - End each line with the date, for example `- Uses managed sources. (2026-11-20)`.
+- Read `memory.md` again just before you add to it, and add to the file as it is then: other sessions write to it too, and an edit made from an older read would undo theirs.
 - Before adding, run `wc -l "$EZ/memory.md"`. If the file would pass 200 lines, first merge duplicates, remove entries that a newer one replaces, and move module-specific lines to `answers/`. Tell the user what you removed.
 - A memory entry about how the code behaves is always wrong to add. Code facts go stale; they belong in `facts.md` with a commit.
 

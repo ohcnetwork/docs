@@ -10,8 +10,11 @@ import { startRecording, t } from "./kit";
 //   the written page then say the same thing.
 // - Find elements by translation key with t(), never by typed-in English text.
 // - One page.goto, at the start. After that, reach every screen the way a person does.
-// - Names, contact details, IDs and photos are blurred unless EZ_BLUR=0 (blur.ts). A patient the
-//   spec creates off camera can be added: startRecording(page, slug, { blur: { names: [name] } }).
+// - Nothing is blurred: every name and number on camera is invented. Keep fixture users' phone
+//   numbers off screen. To re-record a video that YouTube removed, run with EZ_BLUR=1 (blur.ts); a
+//   patient the spec creates off camera is added with startRecording(page, slug, { blur: { names: [name] } }).
+// - A flow that shows a PDF records at deviceScaleFactor 1, in the full Chromium, which has the PDF
+//   viewer: test.use({ channel: "chromium", deviceScaleFactor: 1 }).
 test("Create a workspace", async ({ page }) => {
   const rec = await startRecording(page, "create-a-workspace");
   const { pointer } = rec;

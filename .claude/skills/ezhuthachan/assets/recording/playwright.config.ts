@@ -29,6 +29,10 @@ export default defineConfig({
     // 16:10. The video size must equal the viewport: Playwright captures the viewport at CSS
     // pixel size and pads a larger frame with grey instead of sharpening it.
     viewport: { width: 1440, height: 900 },
+    // A flow that shows a PDF overrides this in its spec: at 2 the headless PDF viewer lays the page
+    // out at half size in a corner, and at 1 the PDF fills the report viewer (3 December 2026). Such
+    // a spec also needs the full Chromium, which has the PDF viewer:
+    //   test.use({ channel: "chromium", deviceScaleFactor: 1 });
     deviceScaleFactor: 2,
     video,
     // No slowMo: it would delay every step of an eased mouse path. The pointer helper sets the pace.
