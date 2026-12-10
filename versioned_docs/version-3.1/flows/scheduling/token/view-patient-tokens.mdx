@@ -1,24 +1,17 @@
 ---
-sidebar_position: 10
-description: "How to see the tokens of a patient in a facility, and how to print a token."
+sidebar_position: 11
+description: "How to see the tokens of a patient in a facility, for a practitioner, a location or a healthcare service, and how to print a token."
 ---
 
 # View and print a patient's tokens
 
 ## Overview
 
-<iframe
-  src="https://www.youtube-nocookie.com/embed/CWbRRK5eo5A"
-  title="View and print a patient's tokens"
-  width="720"
-  height="450"
-  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
-  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-  referrerPolicy="strict-origin-when-cross-origin"
-  allowFullScreen
-></iframe>
+<video src="/media/scheduling/token/view-patient-tokens.mp4" poster="/media/scheduling/token/view-patient-tokens.poster.webp" controls width="720">
+  <track kind="captions" src="/media/scheduling/token/view-patient-tokens.vtt" srcLang="en" label="English" default />
+</video>
 
-This flow describes how to see the [tokens](../../../concepts/scheduling/token.mdx) of a patient in a facility, and how to print a token.
+This flow describes how to see the [tokens](../../../concepts/scheduling/token.mdx) of a patient in a facility, and how to print a token. The list shows the patient's tokens for practitioners, locations and healthcare services together.
 
 ## Pre-requisites
 
@@ -34,11 +27,17 @@ This flow describes how to see the [tokens](../../../concepts/scheduling/token.m
 | Can list encounters | Shows **Search patients** in the facility sidebar. You need this permission, "Can Create encounter" or "Can update bookings on Object". Hold it in the Administration organization, or in a department or team of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 | Can Create encounter | Shows **Search patients** in the facility sidebar, like "Can list encounters". Hold it in the Administration organization, or in a department or team of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 | Can update bookings on Object | Shows **Search patients** in the facility sidebar, like "Can list encounters". Hold it in the Administration organization, or in a department or team of the facility. By default, the Staff, Facility Admin, Doctor and Nurse roles hold it. |
+| Can Read Tag Config | Lets you open the patient's page in the facility. Hold it in any organization of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
 | Can Read Patient Identifier Config | Lets you search for the patient by an identifier type that belongs to the facility. Hold it in any organization of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
 
 For steps 1 to 5, the Staff, Facility Admin, Doctor and Nurse roles give all the access by default. They count when held in the Administration organization, or in a department or team. The Administrator role holds "Can list token on Object", but by default it does not see **Search patients**.
 
-To open the queue board from a token, you also need "Can list token on Object" for the practitioner, location or healthcare service of the queue. See [Serve patients from a token queue](./manage-token-queue.mdx).
+To open the queue board from a token, you also need "Can list token on Object" for the practitioner, location or healthcare service of the queue. Where you must hold it depends on that resource:
+
+- For a practitioner: the Administration organization, which every facility has, an organization the practitioner belongs to, or one above it.
+- For a location: an organization linked to the location or one above it, an organization of its parent location, or the Administration organization.
+- For a healthcare service that a department or team manages: that department or team, or one above it. A role in the Administration organization alone does not count for such a service.
+- For a healthcare service that no organization manages: the Administration organization.
 
 ## Steps
 
@@ -53,7 +52,7 @@ To open the queue board from a token, you also need "Can list token on Object" f
 - On a small screen, select the **Tokens** tab.
 - The heading shows the number of tokens in the list.
 
-![The Tokens list on the patient page of Fathima Rasheed with the token REV-001 labelled Created](/media/scheduling/token/view-patient-tokens-1.webp)
+![The patient page of Fathima Rasheed with the Tokens list outlined, showing three tokens for 11 Dec 2026: GEN-001 for Dr. Meera Iyer, RV-001 for the location OPD Room 1 in Main Block and OPD-001 for the healthcare service General OPD, each Created](/media/scheduling/token/view-patient-tokens-1.webp)
 
 ### 3. Choose a date
 
@@ -62,31 +61,39 @@ To open the queue board from a token, you also need "Can list token on Object" f
 - The list shows up to 50 tokens.
 - If the patient has no tokens on that date, the list shows "No tokens available".
 
-![The date picker of the Tokens list set to Today, outlined](/media/scheduling/token/view-patient-tokens-2.webp)
+![The patient page of Fathima Rasheed with the date picker of the Tokens list outlined, reading Today (Dec 10, 2026), and six tokens listed for that day](/media/scheduling/token/view-patient-tokens-2.webp)
 
 ### 4. Open a token
 
 - Each token shows its number, its practitioner, location or healthcare service, and a status badge.
+- For a location, the list shows the location's path: the locations above it first, then the location, joined with " > ". For a healthcare service, the list shows the service's name.
 - The status badge shows statuses such as **Created**, **In Progress**, **Awaiting Re-Call**, **Fulfilled**, **Cancelled** or **Entered in Error**. **Awaiting Re-Call** marks a token that waits for re-call.
 - Select a token to open its token card.
+- The token card names the resource under its type: **Practitioner**, **Location** or **Healthcare Service**.
+- For a location's token, the card shows the location's path, and the location's **Description** if it has one. For a healthcare service's token, the card shows the service's name, and its **Extra Details** if it has them.
 - The token card shows a QR code. It holds the IDs of the token and of its queue, not the patient's ID.
 - No screen in Care reads this QR code. The token card on the appointment page has a QR code with the patient's ID.
 
-![The open token card REV-001 with the category Review, the practitioner, a QR code, Queue Board and Print](/media/scheduling/token/view-patient-tokens-3.webp)
+![The open token card GEN-001 of Fathima Rasheed, outlined, with the category General Consultation, the practitioner Dr. Meera Iyer, a QR code, Queue Board and Print](/media/scheduling/token/view-patient-tokens-3.webp)
+
+![The open token card RV-001 of Fathima Rasheed in the category Room Visit, with the Location label, the location path of OPD Room 1 in Main Block and its description outlined](/media/scheduling/token/view-patient-tokens-6.webp)
+
+![The open token card OPD-001 of Fathima Rasheed in the category OPD Visit, with the Healthcare Service label, the service General OPD and its extra details outlined](/media/scheduling/token/view-patient-tokens-7.webp)
 
 ### 5. Print the token
 
 - On the token card, select **Print**.
 - Your browser prints the token card.
 
-![The Print button on the token card outlined](/media/scheduling/token/view-patient-tokens-4.webp)
+![The open token card RV-001 of Fathima Rasheed for the location OPD Room 1 in Main Block, with the Print button outlined](/media/scheduling/token/view-patient-tokens-4.webp)
 
 ### 6. Open the queue board
 
 - If you want to see the queue of the token, select **Queue board** on the token card.
 - Care opens the board of the queue that holds the token.
+- For a location's or a healthcare service's token, Care opens the board of that location or service. If you can read that location or service, the heading of the board names it.
 
-![The queue board of OPD Morning opened from the token card](/media/scheduling/token/view-patient-tokens-5.webp)
+![The queue board of the location OPD Room 1 in Main Block, opened from its token card, with its heading, the Primary badge and the date outlined and the token RV-001 of Fathima Rasheed waiting](/media/scheduling/token/view-patient-tokens-5.webp)
 
 ## Expected Outcome
 

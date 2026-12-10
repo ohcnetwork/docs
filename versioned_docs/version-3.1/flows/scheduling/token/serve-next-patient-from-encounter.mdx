@@ -1,0 +1,181 @@
+---
+sidebar_position: 8
+description: "How to serve the next patient of a token queue from the encounter's appointment bar, without going back to the queue board."
+---
+
+# Serve the next patient from the encounter
+
+## Overview
+
+<video src="/media/scheduling/token/serve-next-patient-from-encounter.mp4" poster="/media/scheduling/token/serve-next-patient-from-encounter.poster.webp" controls width="720">
+  <track kind="captions" src="/media/scheduling/token/serve-next-patient-from-encounter.vtt" srcLang="en" label="English" default />
+</video>
+
+This flow describes how to serve the next patient of a [token queue](../../../concepts/scheduling/token.mdx) from the [encounter](../../../concepts/clinical/encounter.mdx) of the patient you are seeing. You finish with the current patient. Care then moves the next token to your service point and opens the next patient's encounter, or the page where you start it. You do not go back to the queue board.
+
+It works the same for the queue of a practitioner, a location or a healthcare service.
+
+## Pre-requisites
+
+- The encounter that you open came from an appointment, and the appointment has a token.
+- The token's queue is for today.
+- You open the encounter from within the facility.
+- The token is at a service point, or the resource of the appointment has at least one active service point. See [Set up service points](./set-up-service-points.mdx).
+- At least one more patient waits in the same queue.
+- You have the permissions listed below.
+
+## Permissions
+
+| Permission | Access |
+| --- | --- |
+| Can Create on Token | Shows **Serve Next Patient**. For this, hold it in the Administration organization or in a department or team of the facility. Care also checks it when it closes the token in step 2 and when it moves the tokens. There, Care checks it for the queue's resource, in the place that the list below the table gives. By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
+| Can list token on Object | Lets Care count the waiting patients, find the next token and list the service points. Hold it in the same place as "Can Create on Token" for the queue's resource. By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
+| Can Read encounter | Lets you open the encounter. The encounter actions of the appointment bar also show only if you hold it: **Complete** and the menu next to it, or the **Encounter** group of the **More Actions** menu on narrow screens. Hold it in one of the encounter's departments, a department above it, the Administration organization, or a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Update Encounter non clinical | Needed only to complete the encounter in step 2. Hold it in the same place as "Can Read encounter". By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can update bookings on Object | Lets Care close the appointment in step 2. Without it, Care saves none of the step 2 changes, and the encounter stays open. It also lets Care set the next patient's appointment to In-Consultation when Care creates the encounter. Without it, Care shows an error there, and the encounter still opens. Hold it in the same place as "Can Create on Token", for the resource of the appointment. By default, the Staff, Facility Admin, Doctor and Nurse roles hold it. |
+| Can list bookings on Object | Lets Care read the next patient's appointment, to create the encounter from it. Hold it in the same place as "Can Create on Token". By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
+| Can Create encounter | Needed to create the next patient's encounter, whether Care creates it from the schedule's **Encounter defaults** or you save the **Start Consultation** or **Create Encounter** form that opens. Hold it in any organization of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+
+Where you must hold "Can Create on Token" and "Can list token on Object" depends on the resource of the queue:
+
+- For a practitioner: the Administration organization, which every facility has, an organization the practitioner belongs to, or one above it.
+- For a location: an organization linked to the location or one above it, an organization of its parent location, or the Administration organization.
+- For a healthcare service that a department or team manages: that department or team, or one above it. A role in the Administration organization alone does not count for such a service.
+- For a healthcare service that no organization manages: the Administration organization.
+
+Care shows **Serve Next Patient** if you hold "Can Create on Token" in the Administration organization or in any department or team of the facility. When Care moves the tokens, it accepts the permission only in the place for the queue's resource.
+
+## Steps
+
+### 1. Open the encounter of the current patient
+
+Open the encounter of the patient whom you serve now. For example, select **Encounter** on the token card on the queue board. See [Serve patients from a token queue](./manage-token-queue.mdx).
+
+The appointment bar is right under the patient's details, at the top of the encounter page. It shows only on an encounter that came from an appointment.
+
+On screens narrower than 768 pixels, such as phones, the bar puts its actions in one **More Actions** menu.
+
+![The encounter of Anjali Nair, In Progress, with the appointment bar outlined: Scan QR, Appointments board, Queue board, the token RV-001, Complete and the More Actions button](/media/scheduling/token/serve-next-patient-from-encounter-1.webp)
+
+### 2. Finish with the current patient
+
+Select **Complete** on the appointment bar. Care completes the encounter and closes the appointment and the token at once.
+
+![The encounter of Anjali Nair, In Progress, with Complete outlined on the appointment bar beside the token RV-001](/media/scheduling/token/serve-next-patient-from-encounter-2.webp)
+
+To close only the appointment and the token, open **More Actions** next to **Complete**. Select **Close Appointment**.
+
+On screens narrower than 768 pixels, open **More Actions**. Under **Encounter**, select **Complete** or **Close Appointment**.
+
+Care sends the encounter, appointment and token changes in one request. If Care refuses one of them, it saves none of them, and the encounter stays open.
+
+For an inpatient encounter that is not discharged yet, the bar shows **Mark for discharge** instead of **Complete**. It opens the encounter form to discharge the patient and does not close the token. **Serve Next Patient** then does not show.
+
+**Serve Next Patient** shows after Care closes the token. It also shows for a token that was cancelled or entered in error, once the appointment is closed.
+
+For the other ways to complete an encounter, see [Complete an encounter](../../clinical/encounter/complete-encounter.mdx). To serve the next patient before you complete the encounter, see step 6.
+
+### 3. Select Serve Next Patient
+
+On wider screens, select **Serve Next Patient** at the end of the appointment bar. It stays there after the encounter is complete.
+
+![The encounter of Anjali Nair, now Completed, after the messages Appointment closed successfully and Encounter Completed, with Serve Next Patient and 2 waiting outlined at the end of the appointment bar](/media/scheduling/token/serve-next-patient-from-encounter-3.webp)
+
+On screens narrower than 768 pixels, open **More Actions**. Under **Appointment**, select **Serve Next Patient**.
+
+![The encounter of Anjali Nair at phone width with the More Actions menu open, showing Appointments board, Queue board and View Appointment RV-001 under Appointment, and Serve Next Patient with 2 waiting outlined](/media/scheduling/token/serve-next-patient-from-encounter-4.webp)
+
+**Serve Next Patient** shows how many patients wait, for example "3 waiting". It is not available when the number is 0.
+
+With one service point, the number counts the tokens called to that service point and the waiting tokens. If a category is set for the service point with **Set Category**, it counts only the waiting tokens of that category.
+
+The number updates at the refresh interval that your deployment sets.
+
+### 4. Choose the service point
+
+Care uses the service point of the current token. If the token had no service point, Care offers every active service point of the resource.
+
+With one service point, Care acts at once, and you skip this step.
+
+With several service points, **Serve Next Patient** has a down arrow. Select a service point under **Service Points**.
+
+![The completed encounter of Rahul Menon with the token RV-002, where Serve Next Patient with 1 waiting has a down arrow and its outlined menu lists Counter 2 and Counter 1 under Service Points](/media/scheduling/token/serve-next-patient-from-encounter-5.webp)
+
+### 5. Continue in the next patient's encounter
+
+Care takes the next token in this order:
+
+1. A token already called to the service point, which the queue board labels **Call Next**.
+2. Otherwise, the waiting token that was created first. If a category is set for the service point with **Set Category** on the queue board in this browser, Care takes only waiting tokens of that category.
+
+Care does not take a token called to another service point.
+
+Care moves the token to the service point, where the queue board labels it **Serving**. Care shows a message such as "Now serving GEN-002 at Room 1".
+
+Care then opens the next patient's encounter, as **Encounter** on the queue board does:
+
+- If the token has an encounter, Care opens its **Overview** tab.
+- If the token has an appointment without an encounter, Care can create the encounter itself. The appointment must be Booked or Checked-In, and its slot must start within one day of now. The schedule's **Encounter defaults** must also name an encounter type and a department.
+- When Care creates the encounter, it shows "Encounter created successfully" and sets the appointment to In-Consultation. It then opens the schedule's **Form to open**, or the **Overview** tab if the schedule names no form.
+- If Care cannot create the encounter, it opens the appointment page. For a Booked or Checked-In appointment, the **Start Consultation** form opens by itself.
+- If the token has no appointment, Care opens the patient's page. The **Create Encounter** form opens by itself.
+
+![The encounter of Rahul Menon, In Progress with the token RV-002, with the outlined messages Encounter created successfully and Now serving RV-002 at Counter 1](/media/scheduling/token/serve-next-patient-from-encounter-6.webp)
+
+While Care works, it shows "Opening encounter...".
+
+If no token qualifies, Care shows "No patient is waiting in this queue" and stays on the encounter.
+
+Note: The **Serve Next Patient** of the queue board picks in a different way. It takes the token that was created first, also when that token is called to another service point. See [Serve patients from a token queue](./manage-token-queue.mdx).
+
+### 6. Serve the next patient before you complete the encounter
+
+This step is another way to do steps 2 to 5. It sets the current patient aside for re-call and serves the next patient, while the encounter stays open.
+
+Open **More Actions** next to **Complete** on the appointment bar. On screens narrower than 768 pixels, open **More Actions** and look under **Encounter**.
+
+Select **Serve Next Patient**. Its description is "Moves this token to Awaiting Re-Call".
+
+![The encounter of Rahul Menon, In Progress with the token RV-002, with the menu next to Complete open and Serve Next Patient, 1 waiting, outlined with the description Moves this token to Awaiting Re-Call](/media/scheduling/token/serve-next-patient-from-encounter-7.webp)
+
+If Care offers several service points, select one under **Service Points**.
+
+Care moves the current token to **Awaiting Re-Call** on the queue board, with no service point. In the same request, Care serves the next token as step 5 describes.
+
+![The Awaiting Re-Call dialog over the queue board, with the outlined token card of Rahul Menon labelled Recall with RV-002](/media/scheduling/token/serve-next-patient-from-encounter-8.webp)
+
+Care saves both changes together. If one of them fails, Care saves neither.
+
+The item shows while the token is labelled **Serving** or **Recall** and the encounter is not complete.
+
+If the current token is already labelled **Recall**, the item has no description. Care then serves the next token and does not change the current one.
+
+While the encounter is Planned or On Hold, the bar shows **Start Encounter** and does not have this item.
+
+To serve the patient who waits for re-call, open **Awaiting Re-Call** on the queue board. See [Move a token in the queue](./move-token.mdx).
+
+## Expected Outcome
+
+- The token of the patient you finished with is closed, and it is on the **Finished** tab of the queue board.
+- If you used step 6, that token waits under **Awaiting Re-Call** instead.
+- The next token is labelled **Serving** at your service point.
+- The next patient's encounter is open, or the appointment page or the patient's page where you start it.
+
+## Related
+
+Concepts:
+
+- [Token](../../../concepts/scheduling/token.mdx)
+- [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Booking](../../../concepts/scheduling/booking.mdx)
+
+Flows:
+
+- [Serve patients from a token queue](./manage-token-queue.mdx)
+- [Move a token in the queue](./move-token.mdx)
+- [Set up service points](./set-up-service-points.mdx)
+- [Generate a token for an appointment](./generate-token-for-appointment.mdx)
+- [Create a schedule template](../schedule/create-schedule-template.mdx)
+- [Complete an encounter](../../clinical/encounter/complete-encounter.mdx)
+- [Run token queues for a healthcare service](./run-token-queues-for-a-healthcare-service.mdx)
+- [Run token queues for a location](./run-token-queues-for-a-location.mdx)
