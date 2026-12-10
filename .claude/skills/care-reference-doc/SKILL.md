@@ -8,7 +8,7 @@ description: >-
   reference page for a new model. Use it even if the user just says "the docs are
   out of date", "update the reference for X", "a field changed in Care", or pastes
   a Care diff/PR. Covers reading the Django model + resource specs as the source of
-  truth, the exact page structure, link/MDX conventions, 3.0≡3.1 versioning, and
+  truth, the exact page structure, link/MDX conventions, writing in 3.1 only, and
   build validation.
 ---
 
@@ -16,7 +16,7 @@ description: >-
 
 A **reference** answers _"How is it built?"_ for developers and integrators: the models, fields, types, relationships, enums, JSON-field shapes, API schemas, and save/serialization behaviour of one Care EMR module.
 
-References live at `versioned_docs/version-3.0/references/<domain>/<slug>.mdx` (mirrored to `version-3.1`). One reference page documents one backend **model file** and its resource specs.
+References live at `versioned_docs/version-3.1/references/<domain>/<slug>.mdx`. Write in 3.1 only: 3.0 is unmaintained, so leave its pages alone unless the user says otherwise (see the conventions). One reference page documents one backend **model file** and its resource specs.
 
 ## The two-layer rule (this is the whole point)
 
@@ -36,21 +36,21 @@ The local **Care backend checkout** (a sibling of the docs repo — typically `.
 ### Creating a new reference
 
 1. **Read the gold examples** in this repo to internalize structure, depth, and tone — do this every time, they are the living template:
-   - `versioned_docs/version-3.0/references/clinical/patient.mdx`
-   - `versioned_docs/version-3.0/references/clinical/encounter.mdx` (enums + nested JSON shapes)
-   - `versioned_docs/version-3.0/references/facility/organization.mdx` (tree model + multiple related models + specs)
+   - `versioned_docs/version-3.1/references/clinical/patient.mdx`
+   - `versioned_docs/version-3.1/references/clinical/encounter.mdx` (enums + nested JSON shapes)
+   - `versioned_docs/version-3.1/references/access-governance/organization.mdx` (tree model + multiple related models + specs)
 2. **Read the backend source IN FULL**: the model file (every class in it) and every `.py` in the matching `care/emr/resources/<resource>/` dir (skip `__init__.py`), plus referenced shared types in `resources/base.py` / `resources/common/`.
-3. **Write** the page following the structure below to `versioned_docs/version-3.0/references/<domain>/<slug>.mdx`.
-4. **Mirror & validate** (see those sections).
+3. **Write** the page following the structure below to `versioned_docs/version-3.1/references/<domain>/<slug>.mdx`.
+4. **Validate** (see the conventions).
 
 ### Updating for a Care change / PR
 
 This is the common case. Goal: keep the reference faithful to the merged code.
 
 1. Get the diff — e.g. in the Care checkout `git show <sha>`, `git diff <base>..<head>`, or read the PR. Identify which **models / resource specs** changed.
-2. Map each changed backend file to its reference page. The mapping is `care/emr/models/<x>.py` → `references/<domain>/<x-slug>.mdx`. If unsure, grep the docs for the model name or the GitHub source link.
+2. Map each changed backend file to its reference page in 3.1. The mapping is `care/emr/models/<x>.py` → `versioned_docs/version-3.1/references/<domain>/<x-slug>.mdx`. If unsure, grep the docs for the model name or the GitHub source link.
 3. Re-read the changed model + specs, then update the affected sections only — field tables, enum tables, nested-shape blocks, the resource-specs table, save behaviour. Preserve the rest.
-4. Mirror to 3.1, build, and report exactly what changed and why.
+4. Build, and report exactly what changed and why.
 
 If a change adds a whole new model with no page yet, create one. If it deletes a model, remove the page and any links to it (grep first).
 
@@ -81,7 +81,7 @@ Read `references/conventions.md` for the full detail on:
 - **Domains & slugs** — the 10 reference domains and how to pick one.
 - **Links** — `.mdx` for normal internal links; **extensionless only** for the translated docs (`patient`, `create-patient`). Getting this wrong breaks the Malayalam build.
 - **MDX safety** — no `{#custom-anchor}` heading ids; wrap literal `{ }` in backticks/fences; never write tool-call XML into a file.
-- **Versioning** — author in `version-3.0`, then mirror byte-identical to `version-3.1`.
+- **Versioning** — write in `version-3.1` only; 3.0 is unmaintained, so leave it alone unless the user says otherwise.
 - **Build validation** — `npm run build` (all locales) is the authoritative gate.
 
 Always read that file before writing, then return here.
