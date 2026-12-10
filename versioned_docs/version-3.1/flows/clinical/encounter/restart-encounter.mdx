@@ -23,8 +23,8 @@ This flow describes how to restart a completed [encounter](../../../concepts/cli
 ## Pre-requisites
 
 - The encounter status is Completed.
-- You open the encounter from within a facility.
-- You restart the encounter that you opened. Care does not offer the restart for an encounter that you pick from **Encounter History**.
+- You open the encounter from within a facility. You can also use the card of the encounter in a list.
+- If you use the encounter page, you restart the encounter that you opened. Care does not offer the restart for an encounter that you pick from **Encounter History**.
 - Your deployment allows restarts, and the encounter was last changed within the time limit that your deployment sets. Read the note in step 2 before you start.
 - You have the permissions listed below.
 
@@ -37,10 +37,19 @@ This flow describes how to restart a completed [encounter](../../../concepts/cli
 | Can list patients | Another way to open the encounter, together with one of the next two permissions. You hold it through a role on the patient. It does not let you restart the encounter. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
 | Can view clinical data about patients | With "Can list patients", lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can Read encounter related clinical data | Gives the same access as the permission above. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can list encounters | See the card of the encounter in the encounter list of the facility. The list shows an encounter only when you hold this permission in one of its departments, or in a department of its current location. Patient Home shows its encounter cards only when you hold it in a department of the facility. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 
 The encounter's departments include the departments above them, at any level, and the facility's Administration department.
 
+Patient Home and the **Encounters** tab of the patient's profile show the card only if you have "Can list patients" through a role on the patient. A role at your facility gives you this only through an open encounter of the patient: a role in its departments, in the departments of its current location, or in the facility's Administration department. A role in the patient's organizations, or a link to the patient, also counts.
+
+A Completed encounter gives no such role. So its card shows there only while you reach the patient another way, for example through another open encounter. Otherwise, Patient Home shows "No active encounters found" or "No completed encounters found", with no error message, also to a Facility Admin. Then use the encounter list of the facility.
+
+Patient Home also needs "Can list encounters" and "Can Read Tag Config" in a department of the facility. See [Open Patient Home](../patient/open-patient-home.mdx).
+
 Note: Care shows **Restart Encounter** without checking "Update Encounter non clinical". If you do not hold it, Care refuses the restart.
+
+Note: On a card, Care offers **Restart Encounter** for every Completed encounter. This includes an encounter of another facility, on Patient Home and on the **Encounters** tab of the patient's profile. The departments of an encounter belong to the facility of the encounter. A role only at your own facility does not let you restart an encounter of another facility.
 
 ## Steps
 
@@ -48,17 +57,29 @@ Note: Care shows **Restart Encounter** without checking "Update Encounter non cl
 
 On the encounter page, select **Encounter Actions**, or press `Shift+E`.
 
+You can also restart without opening the encounter. Select the encounter actions button (the icon with two sliders) on the card or row of the encounter. Its menu has one item, **Restart Encounter**. For where the button is on each card, see step 2 of [Complete an encounter](./complete-encounter.mdx).
+
+You find the cards of Completed encounters in these places:
+
+- In the encounter list of the facility.
+- On Patient Home, on the **Completed** tab of the encounters, if you reach the patient through another open encounter. See the Permissions section.
+- On the **Encounters** tab of the patient's profile, with the same condition.
+
 Note: Care shows **Restart Encounter** only when the encounter status is Completed. Care does not offer it for a Cancelled, Discontinued or Entered in error encounter.
 
 Note: If your facility has set up an encounter workspace, the workspace can change or hide parts of the encounter page.
 
 ![A Completed encounter, with the Encounter Actions button outlined.](/media/clinical/encounter/restart-encounter-1.webp)
 
+![The Completed tab of the encounters on Patient Home, with Restart Encounter outlined in the menu of the encounter actions button on a Completed Ambulatory card.](/media/clinical/encounter/restart-encounter-4.webp)
+
 ### 2. Select Restart Encounter
 
 Select **Restart Encounter**. Care defines no keyboard shortcut for **Restart Encounter**.
 
 Care restarts the encounter at once. It does not ask you to confirm.
+
+The card also restarts the encounter at once, without a confirmation.
 
 Note: Your deployment sets how many hours after the last change of an encounter you can restart it. The default is 0 hours. With the default, Care refuses every restart. If your facility needs restarts, ask the people who run your deployment to raise the limit.
 
@@ -69,11 +90,15 @@ Note: Your deployment sets how many hours after the last change of an encounter 
 ## Expected Outcome
 
 - Care shows "Encounter restarted successfully" and opens the **Overview** tab of the encounter.
+- If you restarted from a card, Care opens the encounter on its **Overview** tab, in the facility of the encounter. If the restart fails, Care stays where you were.
 - The encounter status is In Progress. You can change the encounter again. See [Update encounter details](./update-encounter-details.mdx).
 - Care changes only the status. The departments and the dates of the encounter stay as they were, and the encounter details bar still shows the end date.
 - The bed stays that Care completed when the encounter closed stay completed. To give the patient a bed again, see [Assign an encounter location](./assign-encounter-location.mdx).
 - Care does not link the devices to the encounter again.
-- If the restart fails, Care shows "Failed to restart encounter". Care can also show the reason, such as "Encounter cannot be restarted after 0 hours".
+- If the restart fails, Care shows "Failed to restart encounter". Care also shows the reason, such as "Encounter cannot be restarted after 0 hours".
+- Without "Update Encounter non clinical", Care refuses before it checks the time limit. The reason is then "You do not have permission to update encounter". This happens, for example, for an encounter of another facility.
+
+![The messages Failed to restart encounter and You do not have permission to update encounter on Patient Home, with the second message outlined.](/media/clinical/encounter/restart-encounter-5.webp)
 
 ## Related
 
@@ -87,3 +112,5 @@ Flows:
 - [Update encounter details](./update-encounter-details.mdx)
 - [Assign an encounter location](./assign-encounter-location.mdx)
 - [Create an encounter](./create-encounter.mdx)
+- [Find an encounter](./find-an-encounter.mdx)
+- [Open Patient Home](../patient/open-patient-home.mdx)

@@ -8,7 +8,7 @@ description: "How to complete an encounter in Care. A completed encounter is clo
 ## Overview
 
 <iframe
-  src="https://www.youtube-nocookie.com/embed/i6gOanBew0E"
+  src="https://www.youtube-nocookie.com/embed/i2BIO5UDwL4"
   title="Complete an encounter"
   width="720"
   height="450"
@@ -25,7 +25,7 @@ Care has several ways to complete an encounter. Some of them also close the appo
 ## Pre-requisites
 
 - The encounter is not Completed, Cancelled, Discontinued or Entered in error.
-- You open the encounter from within a facility.
+- You open the encounter from within a facility. You can also use the card of the encounter in a list, while you work in the facility of the encounter.
 - You complete the encounter that you opened. An encounter that you pick from **Encounter History** is read-only.
 - If the encounter type is Inpatient, the patient is discharged. See [Discharge a patient](./discharge-patient.mdx).
 - You have the permissions listed below.
@@ -39,14 +39,25 @@ Care has several ways to complete an encounter. Some of them also close the appo
 | Can list patients | Another way to open the encounter, together with one of the next two permissions. You hold it through a role on the patient. It does not let you complete the encounter, and it does not show the actions of the appointment bar. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
 | Can view clinical data about patients | With "Can list patients", lets Care show the encounter page. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can Read encounter related clinical data | Gives the same access as the permission above. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
-| Can update bookings on Object | Close the appointment when you use `m` then `c`, **Complete** or **Mark as Complete**. Care checks it against the schedule of the appointment. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
-| Can Create on Token | Close the token of the appointment when you use `m` then `c`, **Complete** or **Mark as Complete**. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse, Administrator and Facility Admin roles hold this permission. |
+| Can list encounters | See the card of the encounter in the encounter list of the facility. The list shows an encounter only when you hold this permission in one of its departments, or in a department of its current location. Patient Home shows its encounter cards only when you hold it in a department of the facility. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can update bookings on Object | Close the appointment when you use `m` then `c`, the appointment bar, or **Complete Encounter** on the card. Care checks it against the schedule of the appointment. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Create on Token | Close the token of the appointment when you use `m` then `c`, the appointment bar, or **Complete Encounter** on the card. This permission belongs to the Scheduling module. By default, the Staff, Doctor, Nurse, Administrator and Facility Admin roles hold this permission. |
 
 The encounter's departments include the departments above them, at any level, and the facility's Administration department.
 
-When you use `m` then `c`, **Complete** or **Mark as Complete**, Care sends the encounter, appointment and token changes together. If Care refuses one of them, Care saves none of them, and the encounter stays open.
+When Care also closes the appointment and its token, Care sends the encounter, appointment and token changes together. If Care refuses one of them, Care saves none of them, and the encounter stays open.
 
-Note: Care shows the completion controls without checking "Update Encounter non clinical". If you do not hold it, Care refuses the change.
+Patient Home and the **Encounters** tab of the patient's profile show the card only if you have "Can list patients" through a role on the patient. A role at your facility gives you this only through an open encounter of the patient: a role in its departments, in the departments of its current location, or in the facility's Administration department. A role in the patient's organizations, or a link to the patient, also counts.
+
+Without such a role, Patient Home shows "No active encounters found" or "No completed encounters found", with no error message. Then use the encounter list of the facility, and open the encounter from there.
+
+Patient Home also needs "Can list encounters" and "Can Read Tag Config" in a department of the facility. See [Open Patient Home](../patient/open-patient-home.mdx).
+
+Before the card completes the encounter, Care loads the full encounter. For this, you need "Can Read encounter" in one of the encounter's departments, or "Can list patients" through a role on the patient.
+
+Note: The encounter page shows its completion controls without checking "Update Encounter non clinical". If you do not hold it, Care refuses the change.
+
+Note: The card of the encounter shows **Complete Encounter** or **Mark for discharge** only if you hold "Update Encounter non clinical" in a department of the facility. Any department of the facility is enough to show it. To save, you need the permission in one of the encounter's departments, or in a department of its current location. Otherwise, Care refuses the change and shows "You do not have permission to update encounter".
 
 ## Steps
 
@@ -54,11 +65,15 @@ Note: Care shows the completion controls without checking "Update Encounter non 
 
 Open the encounter.
 
+You can also complete an encounter without opening it. Use the encounter actions button (the icon with two sliders) on the card of the encounter, as described in step 2.
+
 If the encounter is Inpatient and the patient is not discharged, Care shows **Mark for discharge**. Care shows it instead of **Mark as Completed** or **Complete**. These controls and `m` then `c` open the encounter form for the discharge. Discharge the patient first. See [Discharge a patient](./discharge-patient.mdx).
+
+On the card of such an encounter, Care shows **Mark for discharge** instead of **Complete Encounter**. It opens the same encounter form.
 
 Note: If your facility has set up an encounter workspace, the workspace can change or hide parts of the encounter page.
 
-![An Ambulatory encounter, with the encounter details bar outlined showing In Progress and Routine.](/media/clinical/encounter/complete-encounter-1.webp)
+![An In Progress Ambulatory encounter, with the encounter details bar outlined showing Ambulatory, In Progress and Routine and the Clinical History, Edit and Complete buttons.](/media/clinical/encounter/complete-encounter-1.webp)
 
 ### 2. Select a way to complete
 
@@ -71,6 +86,24 @@ Select one of these controls. They do different things.
 | `m` then `c` | The encounter page | Asks you to confirm. Completes the encounter, and closes its appointment and its token. |
 | **Complete** | The appointment bar | Completes the encounter, and closes its appointment and its token, at once. Care does not ask you to confirm. |
 | **Mark as Complete** | The **More Actions** menu of the appointment bar | The same as **Complete**. Care does not ask you to confirm. |
+| **Complete** | The encounter details bar, next to **Edit**. Care shows it only on an encounter that has no appointment. | Asks you to confirm. Completes the encounter. |
+| **Complete Encounter** | The encounter actions button on the card or row of the encounter. See the list below the table. | Asks you to confirm. Completes the encounter. If the encounter has an appointment without a final status, Care also closes the appointment and its token. |
+
+![An In Progress Ambulatory encounter, with the Complete button outlined at the right end of the encounter details bar, next to Edit.](/media/clinical/encounter/complete-encounter-6.webp)
+
+The encounter actions button on a card is an icon button with no text. "Encounter Actions" is the name that screen readers read. It is a different button from **Encounter Actions** on the encounter page. You find it in these places:
+
+- The **Cards** view of the facility's encounter list: on each card, next to the time of the encounter. See [Find an encounter](./find-an-encounter.mdx).
+- The **List** view of the same list: at the end of each row, before the arrow that opens the encounter.
+- Patient Home: at the top right of each encounter card, next to the encounter type.
+- The **Encounters** tab of the patient's profile: in the same place on each encounter card.
+- The bed board: on each occupied bed. See [View the bed board](../../facility/location/view-the-bed-board.mdx).
+
+Care shows the button only when it offers an action. On an open encounter, the action is **Complete Encounter**, or **Mark for discharge** for an Inpatient encounter that is not discharged. Care offers these two only for an encounter of the facility that you work in. On a Completed encounter, the action is **Restart Encounter**. See [Restart an encounter](./restart-encounter.mdx).
+
+![The Cards view of All Encounters, with Complete Encounter outlined in the menu of the encounter actions button on an In Progress Ambulatory card.](/media/clinical/encounter/complete-encounter-5.webp)
+
+![The Active encounters on Patient Home, with the encounter actions button of an In Progress Ambulatory encounter and its Complete Encounter item outlined.](/media/clinical/encounter/complete-encounter-7.webp)
 
 The appointment bar shows only on an encounter that was created from an appointment.
 
@@ -82,6 +115,8 @@ Note: If the encounter was created from an appointment, use **Complete**, **Mark
 
 Note: If the encounter is Planned or On Hold, the appointment bar shows **Start Encounter** instead of **Complete**. See [Start a planned encounter](./start-a-planned-encounter.mdx).
 
+Note: In the encounter details bar, the button reads **Start Encounter** for a Planned or On Hold encounter. It reads **Mark for discharge** for an Inpatient encounter that is not discharged.
+
 Note: On a small screen, the actions of the appointment bar are in its **More Actions** menu.
 
 Note: **Close Appointment** in the **More Actions** menu closes the appointment and its token only. The encounter stays open. Care does not ask you to confirm.
@@ -92,9 +127,19 @@ Note: **Close Appointment** in the **More Actions** menu closes the appointment 
 
 If you used the side panel, **Encounter Actions** or `m` then `c`, Care shows the dialog **Mark as Complete**.
 
+**Complete** in the encounter details bar and **Complete Encounter** on the card show the same dialog.
+
+If you used the card and someone completed the encounter in the meantime, Care does not show the dialog. Care refreshes the list instead.
+
 The dialog asks "Are you sure you would like to mark this encounter as complete?".
 
 If you pressed `m` then `c`, the dialog also shows "This action will close Appointment, Token and Encounter".
+
+The dialog also shows this line if you used **Complete** in the encounter details bar, although the encounter has no appointment. As with `m` then `c`, Care then completes the encounter only.
+
+From the card, the dialog shows this line only if the encounter has an appointment without a final status.
+
+![The Mark as Complete dialog opened from a card, with the line This action will close Appointment, Token and Encounter outlined above the Cancel and Mark as Complete buttons.](/media/clinical/encounter/complete-encounter-8.webp)
 
 Select **Mark as Complete**, or press `Enter`.
 
@@ -102,17 +147,19 @@ To stop, select **Cancel**.
 
 ![The Mark as Complete dialog, outlined, with the question Are you sure you would like to mark this encounter as complete? and the Cancel and Mark as Complete buttons.](/media/clinical/encounter/complete-encounter-3.webp)
 
-![The encounter after the message Encounter Completed, with the Completed status outlined on the encounter details bar.](/media/clinical/encounter/complete-encounter-4.webp)
+![The encounter after the messages Appointment closed successfully and Encounter Completed, with the Completed status outlined on the encounter details bar.](/media/clinical/encounter/complete-encounter-4.webp)
 
 ## Expected Outcome
 
 - Care shows "Encounter Completed".
 - If Care closed the appointment, Care also shows "Appointment closed successfully".
+- If this was the last open encounter of the patient in your departments, Care can also show "User cannot access patient". The encounter is still completed.
 - Care sets the status to Completed. If the encounter has no end date, Care sets it to now.
 - Care completes the open bed stays of the encounter and frees the beds.
 - Care ends the links between the encounter and its devices.
 - The encounter no longer counts toward the maximum number of open encounters of the patient at the facility.
 - Care refuses changes to the encounter until someone restarts it. The encounter page no longer shows **Edit** or the **Actions** tab of the side panel.
+- The card of the encounter now offers **Restart Encounter**.
 - Care does not clear the location of the encounter. The encounter details bar can still show the last bed.
 - To open the encounter again, see [Restart an encounter](./restart-encounter.mdx). Your deployment sets a time limit for restarts. With the default limit, Care refuses every restart.
 
@@ -130,3 +177,5 @@ Flows:
 - [Update encounter details](./update-encounter-details.mdx)
 - [Start a planned encounter](./start-a-planned-encounter.mdx)
 - [Restart an encounter](./restart-encounter.mdx)
+- [Find an encounter](./find-an-encounter.mdx)
+- [Open Patient Home](../patient/open-patient-home.mdx)

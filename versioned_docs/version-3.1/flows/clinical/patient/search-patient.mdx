@@ -7,12 +7,12 @@ description: "How to find a patient who is already registered in Care, from insi
 
 ## Overview
 
-This flow describes how to find a [patient](../../../concepts/clinical/patient) who is already registered in Care, from inside a facility. You search by one of the patient's identifiers, or by the patient's encounters at the facility. When you select the patient, Care opens Patient Home.
+This flow describes how to find a [patient](../../../concepts/clinical/patient) who is already registered in Care, from inside a facility. You search by one of the patient's identifiers, on the **Search patients** page or in the **Search patients** box in the header. When you select the patient, Care opens Patient Home.
 
 Search before you register a patient, so that the same person is not registered twice.
 
 <iframe
-  src="https://www.youtube-nocookie.com/embed/95SfNz2R-QU"
+  src="https://www.youtube-nocookie.com/embed/ivwIL4PvmQU"
   title="Search for a patient"
   width="720"
   height="450"
@@ -26,7 +26,7 @@ Search before you register a patient, so that the same person is not registered 
 
 - You sign in to Care with a staff account.
 - You have a role in the facility: in its Administration department, in one of its departments or teams, or in a government organization that contains the facility.
-- You know one of the patient's identifiers. Or, if the patient has an encounter at this facility, you know the patient's name or the encounter's external ID.
+- You know one of the patient's identifiers. Or you can scan the patient's QR code.
 - You have the permissions listed below.
 
 ## Permissions
@@ -34,16 +34,21 @@ Search before you register a patient, so that the same person is not registered 
 | Permission | Access |
 | --- | --- |
 | Can Read Patient Identifier Config | Search by an identifier set up for your facility, such as **Patient Name**, which Care keeps by default. You need it in the facility's Administration department or in one of its departments or teams. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
-| Can list encounters | Search on the **Encounters** tab. Care finds only encounters of a department where you hold this permission, or of a department below it. A department of the encounter's current location also counts. A role in the facility's Administration department finds every encounter of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 | Can Read Tag Config | Open Patient Home from a result. You need it in the facility's Administration department or in one of its departments or teams. A role in a government organization does not count. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
 | Can update bookings on Object, Can list encounters or Can Create encounter | See **Search patients** in the facility sidebar. You need one of the three in the facility's Administration department or in one of its departments or teams. By default, the Staff, Doctor, Nurse and Facility Admin roles hold at least one of them. The Administrator, Volunteer and Pharmacist roles do not. |
-| Can Create Patient | See **Add New Patient** at the top of the page. You need it in the facility's Administration department or in one of its departments or teams. By default, the Staff, Doctor, Nurse, Administrator and Facility Admin roles hold it. |
+| Can Create Patient | See **Add New Patient** on the **Search patients** page, and save the new patient. On the page, you need it in the facility's Administration department or in one of its departments or teams. By default, the Staff, Doctor, Nurse, Administrator and Facility Admin roles hold it. |
 
 Note: Care checks no permission for a search by a deployment-wide identifier. Any signed-in user with the role in the facility from the pre-requisites can run it.
 
 If your deployment keeps the phone number as an identifier, a search by phone number is such a search. This setting is off by default.
 
+Note: The **Search patients** box in the header has no permission check of its own. It finds patients with the permissions above. It does not need the sidebar permissions.
+
+Note: The **Search patients** box in the header offers **Add New Patient** to every user. Without Can Create Patient, Care does not save the new patient, and shows "Cannot Create Patient". This happens, for example, to a Volunteer.
+
 ## Steps
+
+Use steps 1 to 5 to search on the **Search patients** page. Use step 6 to search from the header of the facility's pages.
 
 ### 1. Open Search patients
 
@@ -53,6 +58,8 @@ In the facility sidebar, under **Patient Management**, select **Search patients*
 
 Note: Without one of the sidebar permissions listed above, **Search patients** is not in the sidebar.
 
+You can still use the **Search patients** box in the header. See step 6.
+
 Care shows the **Search patients** page with the text "Search for existing patients using their phone number or create a new patient record".
 
 If you do not have Can Create Patient in this facility, the text is "Search for existing patients using their phone number".
@@ -61,72 +68,64 @@ If you do not have Can Create Patient in this facility, the text is "Search for 
 
 ### 2. Search by an identifier
 
-On the **Patient Identifiers** tab, select an identifier with the buttons below the search box. **Patient Identifiers** is the first tab.
+Type in the search box. In **Auto**, the box shows "Phone or ID".
 
-Each button shows the name of one identifier. Care offers the deployment-wide identifiers and the identifiers set up for your facility.
+The field at the start of the box shows what Care searches. In **Auto**, Care checks what you typed against each identifier type of the deployment and of your facility.
 
-If your deployment keeps the phone number as an identifier, **Patient Phone Number** is the first button.
+If exactly one identifier type recognises what you typed as a complete value, Care searches at once.
 
-By default, Care fills the **Patient Name** identifier when an encounter for the patient is saved at your facility.
+Care recognises a phone number only if your deployment keeps the phone number as an identifier. This setting is off by default.
 
-If the name changes, a **Patient Name** search finds the new name only after the next encounter at your facility.
+Otherwise, Care lists one row for each identifier type that fits, under "Look up a patient". Select the row of the identifier type.
 
-Type the value in the search box. The box shows "Search by" and the name of the identifier you selected.
+You cannot select a row whose value is not complete. The row says what is missing, such as "Enter the full phone number".
 
-If you search by phone number, Care searches when the number is a valid phone number.
+To search by one identifier type only, select the field at the start of the box. Then select the type under "Look up a patient by". Care keeps the field that you used last.
 
-For other identifiers, Care searches as you type.
+If you select an identifier type that allows partial search, Care searches as you type, from three letters.
 
-If the identifier does not allow partial search, the value must match exactly.
+If the identifier type does not allow partial search, the value must match exactly.
 
-By default, **Patient Name** allows partial search. Each word you type must be in the value, and upper and lower case do not matter.
+By default, Care keeps a **Patient Name** identifier for your facility. It allows partial search. Each word that you type must be in the value, and upper and lower case do not matter.
+
+Care fills the **Patient Name** identifier when an encounter of the patient is saved at your facility. It also fills it when an appointment of the patient with a practitioner of your facility is saved. If the name changes, a **Patient Name** search finds the new name only after the next such save.
 
 Care shows up to 20 patients.
 
-![The Search patients page with a phone number typed in the outlined search box, Patient Phone Number selected below it, and one matching patient](/media/clinical/patient/search-patient-2.webp)
+To find a patient by a QR code, select **Scan** in the search box. Care opens the patient's profile. See [View a patient's profile](./view-patient-profile.mdx).
 
-### 3. Search by an encounter instead
+![The Search patients page in Auto, with a phone number typed in the outlined search box and one matching patient in the results table](/media/clinical/patient/search-patient-2.webp)
 
-To find the patient through an encounter at this facility, select the **Encounters** tab.
+![The search field menu opened from Auto and outlined, with Auto checked and the identifier types Patient Phone Number and Patient Name under Look up a patient by](/media/clinical/patient/search-patient-6.webp)
 
-Select **Patient Name** or **External ID**.
+### 3. Read the results
 
-Type the text. Care finds the encounters whose patient name or external ID contains the text. Upper and lower case do not matter.
-
-Care finds only the encounters that you can list. See the Permissions section.
-
-If the encounter has an external ID, the result shows it in brackets after the patient's name.
-
-### 4. Read the results
-
-The results of an identifier search show in a table with these columns.
+The patients found show in a table below the search box, with these columns.
 
 | Column | What it shows |
 | --- | --- |
-| **Patient Name** | The patient's name. For a full result, Care also shows the patient's address below the name. |
+| **Patient Name** | The patient's name. If the identifier type does not ask for the year of birth, Care also shows the patient's address below the name. |
 | **Phone Number** | The patient's phone number. |
 | **Gender** | The patient's sex. |
-| **Actions** | A **Schedule Appointment** button and a **More Actions** menu. The menu has **Schedule Appointment**, **Create Encounter** and **Patient Home**. |
+| **Actions** | A **Schedule Appointment** button, with an arrow next to it. The arrow opens a menu with **Schedule Appointment**, **Create Encounter** and **Patient Home**. |
 
-Some identifiers ask for the year of birth before Care opens the patient. A search by **Patient Phone Number** always does.
+Some identifier types ask for the year of birth before Care opens the patient. If your deployment keeps the phone number as an identifier, **Patient Phone Number** is one of them.
 
-For these identifiers, the results do not show the address.
+For these identifier types, the results do not show the address.
 
 ![The results table outlined, with the columns Patient Name, Phone Number, Gender and Actions, and one patient row](/media/clinical/patient/search-patient-3.webp)
 
-### 5. Open the patient
+### 4. Open the patient
 
 Select the patient's row.
 
-If you searched on the **Encounters** tab, Care opens Patient Home for the encounter's patient.
+If the identifier type does not ask for the year of birth, Care opens Patient Home for the patient.
 
-If the identifier does not ask for the year of birth, Care opens Patient Home for the patient.
-
-If the identifier asks for the year of birth, Care opens **Verify Patient Identity**.
+If the identifier type asks for the year of birth, Care opens **Verify Patient Identity**.
 
 The dialog shows "Please enter the patient's year of birth to verify their identity".
 
-Enter the patient's year of birth in "Year of Birth (YYYY)". Use four digits.
+Enter the patient's year of birth in "Year of Birth (YYYY)". The box takes only digits, up to four.
 
 Select **Verify**, or press Enter.
 
@@ -136,7 +135,7 @@ If the year is correct, Care opens Patient Home for the patient.
 
 If the year is wrong, Patient Home shows **Verification Failed** and "Please enter the correct birth year to verify the patient details."
 
-Select **Go Back** to return to the previous page, **Search patients**.
+Select **Go Back** to return to the page that you came from.
 
 To close the dialog without opening the patient, select **Cancel**.
 
@@ -144,24 +143,55 @@ To close the dialog without opening the patient, select **Cancel**.
 
 ![Patient Home for the patient, with the patient card outlined, showing the name, age and sex](/media/clinical/patient/search-patient-5.webp)
 
-### 6. Continue when Care finds no patient
+### 5. Continue when Care finds no patient
 
-If an identifier search finds nothing, Care shows **No Patient Records Found**. It asks if you want to register a new patient.
+If the search finds no patient, Care shows **No Patient Records Found**. It asks if you want to register a new patient.
 
 To register the patient, select **Add New Patient** below the message. See [Register a patient](./register-patient.mdx).
 
-Care shows this button to every user. If you do not have Can Create Patient, Care does not save the new patient, and shows "Cannot Create Patient".
+Care shows **Add New Patient** on this page only if you have Can Create Patient in this facility. Before you search, and when the search finds patients, **Add New Patient** is a link below the search box.
 
-If you searched by phone number, Care fills that phone number in the registration form.
+If you typed or searched a complete phone number, Care fills it in the registration form. Care does this only if your deployment keeps the phone number as an identifier.
 
 On this page, `Shift+Enter` selects **Add New Patient**.
 
-If an encounter search finds nothing, Care shows "Try adjusting your filters or create a new encounter".
+### 6. Search from the page header
+
+In the header of the facility's pages, the **Search patients** box finds a patient from where you are.
+
+1. Select **Search patients** in the header. On a narrow screen, such as a phone, select the search icon in the header. You can also press `Cmd+K` on a Mac, or `Ctrl+K` on Windows and Linux.
+
+   ![Patient Home with the Search patients box and its Ctrl+K shortcut outlined in the page header](/media/clinical/patient/search-patient-7.webp)
+
+2. Care opens a search box with "Patient phone or ID, or an action". On a phone, the box opens at the bottom of the screen, under the title "Search".
+3. Type an identifier. The box works as in step 2: **Auto**, the field at its start, and the rows under "Look up a patient".
+4. Care lists the patients found, such as "1 patient found". If there is none, Care shows "No patient found with this" and the name of the identifier type.
+
+   ![The search box opened from the header with a phone number typed in, and the one patient found outlined with the note Confirm the year of birth to select](/media/clinical/patient/search-patient-8.webp)
+
+5. Select the patient. If the row says "Confirm the year of birth to select", Care asks for the patient's year of birth. Enter the year in four digits. Then select **Verify**.
+
+   ![The year of birth check outlined below the patient found in the search box opened from the header, with a YYYY box and the Verify and Cancel buttons](/media/clinical/patient/search-patient-10.webp)
+
+6. Care opens Patient Home for the patient. If the patient has no year of birth in Care, Care opens the patient's profile.
+
+If the year does not have four digits, Care shows "Please enter a valid year of birth (YYYY)". If the year does not match, Care shows "The year of birth doesn't match. Check it and try again."
+
+To register a new patient, select **Add New Patient**. It is the last row of the list. If you typed a complete phone number, Care fills it in the registration form, as in step 5.
+
+![The search box opened from the header, with Add New Patient outlined as the last row, below the one patient found](/media/clinical/patient/search-patient-9.webp)
+
+After the patients, the list can show actions of the page that you are on. Type words to find an action. Select it to run it.
+
+To find a patient by a QR code, select **Scan**. On a narrow screen, such as a phone, the button shows only an icon. Care opens the patient's profile.
+
+The header of a location's pages and the header of the facility settings have no **Search patients** box. On these pages, `Cmd+K` on a Mac, or `Ctrl+K` on Windows and Linux, still opens the search.
 
 ## Expected Outcome
 
 - Care opens Patient Home for the patient that you selected. See [Open Patient Home](./open-patient-home.mdx).
-- If Care finds no patient, you can register the patient from the search page.
+- If you scanned the patient's QR code, Care opens the patient's profile instead.
+- If Care finds no patient, you can register the patient with **Add New Patient**.
 
 ## Related
 
@@ -175,3 +205,4 @@ Flows:
 - [Register a patient](./register-patient.mdx)
 - [Open Patient Home](./open-patient-home.mdx)
 - [View a patient's profile](./view-patient-profile.mdx)
+- [Find an encounter](../encounter/find-an-encounter.mdx)

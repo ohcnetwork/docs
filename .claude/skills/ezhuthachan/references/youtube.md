@@ -104,6 +104,8 @@ For a branch with no pull request yet, read it from the session's checkout: `--b
 
 Run it again after a pull request changes, or to add one: entries keep their YouTube ids and numbers, and new videos get new numbers. It says which markers have no video or no subtitles in the `--videos` folders. `--hold /media/<domain>/<module>/<slug>.mp4` keeps a video out of the queue, for example one already known to be wrong.
 
+A re-recorded video keeps the marker path of the video it replaces, so `manifest.py` matches it to the old entry, counts it as uploaded and does not stage it ("new": 0). On the user's go-ahead, run `q replace <order>` for each such order first, then run `manifest.py` again with `--stage`: it stages the new file for every entry that has no id. The page's marker then becomes the new embed through `embed.py`, with no `--replace` (clinical session, 10 December 2026).
+
 ### Prepare
 
 ```bash

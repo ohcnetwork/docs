@@ -26,15 +26,19 @@ A patient can have several accounts at a facility. Only one of them can be Activ
 
 ### Period
 
-Care sets the **Start date** when the account is created. You do not enter the start date or the end date.
+The form that creates an account sets the **Start date** to the time when you save it. An account that the **Admit Patient** form creates starts at the admission time. You do not enter the start date or the end date in either form.
 
 When you close the account, Care sets the **End date** to the closing time. While the account has no end date, the account page shows **Ongoing**.
+
+**Create New Account** in the **Admit Patient** form also sets the **End date** of the patient's Active, Open account. The end date is the admission time, or the start date of that account if it started later. This does not close the account.
 
 ### Primary Encounter
 
 The primary encounter links the account to one encounter of the same patient at the same facility. An encounter can be the primary encounter of one account only.
 
 You set the primary encounter when you edit the account, or from the encounter with **Assign This Encounter**. The form that creates an account does not have this field.
+
+The **Admit Patient** form also sets the primary encounter. With **Use Open Account** or **Create New Account**, the new encounter becomes the primary encounter of that account. See [Admit a patient](../../flows/clinical/encounter/admit-patient.mdx).
 
 After you set a primary encounter, you can replace it with another encounter, but you cannot remove it.
 
@@ -109,6 +113,12 @@ You can open a closed account again: edit the account, and set the Status to Act
 
 When an account leaves Open, or when you close it, it is no longer the default account of the patient. The next charge item that is added without a chosen account goes to another Active, Open account of the patient. If there is none, Care creates a new account and names it with the patient's name and the date. When Care creates this new account, a new billing period starts.
 
+When you admit a patient, the **Admit Patient** form asks what to do with the patient's account.
+
+- **Use Open Account** keeps the Active, Open account as it is and makes the new encounter its primary encounter.
+- **Create New Account** sets the Billing Status of the Active, Open account to Care Completed. It ends the period of that account at the admission time, or at its start date if it started later. The Status of that account stays Active, and its amount due stays on it. Care then creates a new Active, Open account for the admission. So the patient still has one Active, Open account.
+- **System Default** changes no account. The next charge goes to the patient's Active, Open account.
+
 ## Permissions
 
 Care checks the account permissions in the organizations of the facility. The roles below hold the permissions by default.
@@ -121,6 +131,8 @@ Care checks the account permissions in the organizations of the facility. The ro
 
 Account tasks can also need permissions from other parts of Care, such as Can Read Invoice for the **Invoices** tab. Each flow lists the permissions that it needs.
 
+When you admit a patient, **Use Open Account** needs Can Update Account. **Create New Account** needs Can Create Account and Can Update Account, because Care links the new account to the encounter with an account update.
+
 ## Related
 
 - Flow: [Create an account](../../flows/billing/account/create-account.mdx)
@@ -131,6 +143,7 @@ Account tasks can also need permissions from other parts of Care, such as Can Re
 - Flow: [Rebalance an account](../../flows/billing/account/rebalance-account.mdx)
 - Flow: [Add or remove account tags](../../flows/billing/account/manage-account-tags.mdx)
 - Flow: [Link an encounter to an account](../../flows/billing/account/link-encounter-to-account.mdx)
+- Flow: [Admit a patient](../../flows/clinical/encounter/admit-patient.mdx)
 - Flow: [Transfer an amount to another account](../../flows/billing/payment-reconciliation/transfer-payment.mdx)
 - Concept: [Charge Item](./charge-item.mdx)
 - Concept: [Invoice](./invoice.mdx)

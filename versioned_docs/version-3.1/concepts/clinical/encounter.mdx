@@ -97,9 +97,21 @@ Inpatient, Observation and Emergency encounters have hospitalization details. Fo
 
 When the status is Discharged, the encounter form does not save without a Discharge Disposition. Your deployment can preselect a disposition.
 
+You can also create an Inpatient or Observation encounter with **Admission** on Patient Home.
+
+The **Admit Patient** form creates the encounter In Progress. The encounter starts at the admission time, which can be earlier than now. In the same form, you record the hospitalization details, add the care team, pick a bed and choose what to do with the patient's account.
+
+Care saves the bed, the care team and the account link right after it creates the encounter. If Care cannot save them, the encounter stays created, and Care shows a message.
+
+See [Admit a patient](../../flows/clinical/encounter/admit-patient.mdx).
+
 ### Appointment
 
 Staff can create an encounter from an appointment. The create form then fills in the encounter type (when your deployment allows that type) and the departments from the appointment's schedule.
+
+If the schedule sets an encounter type that your deployment allows and at least one department, Care does not open the create form. Care creates the encounter at once, with the encounter type and the departments of the schedule, priority Routine and no tags.
+
+If the schedule names a **Form to open**, Care opens that form in the new encounter after **Start Consultation**. Care does not do this when you opened the appointment from a referral. See [When Care skips the encounter form](../../flows/scheduling/appointment/start-consultation.mdx).
 
 If the appointment's schedule has a care team, Care adds it to the new encounter after it creates the encounter. If this step fails, Care shows a message and the encounter stays created.
 
@@ -125,13 +137,19 @@ Four statuses close an encounter: Completed, Cancelled, Discontinued and Entered
 
 Care refuses changes to a closed encounter. It also refuses clinical data such as symptoms, diagnoses and prescriptions on a closed encounter, and new questionnaire responses for it. On a closed encounter, the encounter page shows no action that changes it, except **Restart Encounter** on a Completed encounter.
 
+The encounter actions button (the icon with two sliders) on an encounter's card also offers **Restart Encounter** for any Completed encounter, even of another facility. You find these cards, for example, in the facility's encounter list and on Patient Home.
+
+Patient Home lists the encounters of a patient only to users who reach the patient through an open encounter or another role on the patient. So the card of a Completed encounter shows there only while you have such a role. The facility's encounter list does not depend on this. See [Permissions](#permissions).
+
 Discharged does not close the encounter. Staff can still change it, for example its bed, its departments, its tags and its care team. A discharged encounter also still counts toward the maximum of open encounters, which your deployment sets. To close it, see [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx).
 
 The encounter form offers Planned, In Progress, On Hold, Cancelled, Discontinued and Entered in error. When the encounter is Discharged, the form offers only Discharged and In Progress.
 
-An encounter becomes Discharged with **Mark for discharge**. It becomes Completed with **Mark as Completed**, or with **Complete** on the appointment bar. See [Discharge a patient](../../flows/clinical/encounter/discharge-patient.mdx).
+An encounter becomes Discharged with **Mark for discharge**. It becomes Completed with **Mark as Completed**, or with **Complete** on the appointment bar or on the encounter details bar. On an encounter's card, it becomes Completed with **Complete Encounter**. See [Discharge a patient](../../flows/clinical/encounter/discharge-patient.mdx) and [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx).
 
 On the encounter page, an Inpatient encounter that is not discharged shows **Mark for discharge** in place of **Mark as Completed**. **Mark for discharge** opens the encounter form to discharge the patient.
+
+On an encounter's card, the encounter actions button offers **Mark for discharge** in place of **Complete Encounter** for an Inpatient encounter that is not discharged. There, **Mark for discharge** opens the same encounter form.
 
 Staff can restart a Completed encounter with **Restart Encounter**, which sets the status back to In Progress. The encounter page offers it only for Completed encounters.
 
@@ -152,7 +170,7 @@ Some permissions work through your roles on the patient instead. These roles com
 
 | Permission | Access |
 | --- | --- |
-| Can Create encounter | Create an encounter. You can hold it in any department of the facility. It shows **Create Encounter** on the Patients Home page, and on the **Encounters** tab of the patient when the tab is empty. The appointment page shows **Start Consultation** and **Create Planned Encounter** without it, but Care refuses to create the encounter. The create form also needs the permissions to list departments and tags; see [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx). By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Create encounter | Create an encounter. You can hold it in any department of the facility. It shows **Create Encounter** on Patient Home, and on the **Encounters** tab of the patient when the tab is empty. Together with "Can Read Account", it shows **Admission** on Patient Home. The appointment page shows **Start Consultation** and **Create Planned Encounter** without it, but Care refuses to create the encounter. The create form also needs the permissions to list departments and tags; see [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx). By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can list encounters | See encounters in the facility encounter lists. A list shows only the encounters that you reach through a department where you hold this permission. When the encounter in view is Completed, **Encounter History** uses this permission to list the patient's encounters at this facility. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can Read encounter | Open an encounter. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can list patients | List the encounters of a patient on the **Encounters** tab, and in **Encounter History** unless the encounter in view is Completed. Together with "Can view clinical data about patients" or "Can Read encounter related clinical data", it is another way to open an encounter. You hold it through a role on the patient. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold this permission. |
@@ -166,9 +184,15 @@ Some permissions work through your roles on the patient instead. These roles com
 
 When you use `m` then `c`, **Complete** or **Mark as Complete**, Care sends the encounter, appointment and token changes together. If Care refuses one of them, Care saves none of them, and the encounter stays open.
 
+**Complete Encounter** on an encounter's card works the same way when the encounter has an open appointment. Care then closes the appointment and its active token in the same save, with the same permissions.
+
 Other tasks need more permissions, for example to list departments and tags, to apply a tag, or to assign a bed. By default, only the Facility Admin role holds every permission that assigning a bed needs. Each flow lists the permissions that it needs.
 
 The encounter page shows the actions that change an encounter without checking your permissions. Care checks them when you save.
+
+On an encounter's card, the encounter actions button offers **Complete Encounter** or **Mark for discharge** only for an encounter of the facility that you are working in. You also need "Update Encounter non clinical" in a department of that facility. When you save, Care checks the permission again, in the departments of the encounter and of its current location.
+
+The button offers **Restart Encounter** without a check, and restarts at once. Care checks your permission when it restarts the encounter. Without "Update Encounter non clinical" in the departments of the encounter or of its current location, Care refuses with "You do not have permission to update encounter".
 
 ## Where to find encounters
 
@@ -188,6 +212,10 @@ By default, a list shows the encounters created today. Your deployment can chang
 
 On the patient's profile, the **Encounters** tab lists the encounters of the patient, 5 at a time, from every facility. See [View a patient's profile](../../flows/clinical/patient/view-patient-profile.mdx).
 
+This tab and Patient Home list the encounters only if you have "Can list patients" through a role on the patient. A role at your facility gives you this only through an open encounter of the patient, so a closed encounter gives you no such role. When every encounter of the patient is closed, Patient Home shows "No active encounters found" or "No completed encounters found", also to a Facility Admin. The facility's encounter lists still show the encounters.
+
+Patient Home also needs "Can list encounters" in a department of the facility to show its encounter list.
+
 If the tab has no encounter to show and you can create encounters, the tab shows **Create Encounter**.
 
 ### The encounter page
@@ -196,14 +224,14 @@ The encounter page shows the actions that change an encounter only when you open
 
 | Part | What it holds |
 | --- | --- |
-| Tabs | **Overview**, **Responses**, **Observations**, **Medications**, **Immunizations**, **Referrals**, **Service Requests**, **Diagnostic Reports**, **Plots**, **Files**, **Notes**, **Devices** and **Consents**, in this order. On a wide screen, the tabs are a list on the left. |
-| Encounter details bar | The encounter type, the current location, the start and end, the status and the priority. Under the conditions above, **Edit** opens the encounter form. |
+| Tabs | **Overview**, **Detected issues**, **Responses**, **Observations**, **Medications**, **Immunizations**, **Referrals**, **Service Requests**, **Diagnostic Reports**, **Observation charts**, **Files**, **Notes**, **Devices** and **Consents**, in this order. On a wide screen, the tabs are a list on the left. |
+| Encounter details bar | The encounter type, the current location, the start and end, the status and the priority. Under the conditions above, **Edit** opens the encounter form. **Clinical History**, before **Edit**, opens the patient's clinical history; press `h` to open it too. It shows only when you hold "Can view clinical data about patients" or "Can Read encounter related clinical data". On an encounter without an appointment, the bar also has **Start Encounter**, **Mark for discharge** or **Complete**; see below. |
 | **Encounter Actions** | A button in the header that opens a list of actions. Press `Shift+E` to open it. Under the conditions above, the list has **Update Encounter Details**, **Mark for discharge** or **Mark as Completed**, **Assign Location**, **Manage Care Team**, **Update Department**, **Dispense** and actions that add clinical data. For a Completed encounter, it has **Restart Encounter**. It always has **See Clinical History** and **Location History**. |
 | **Encounter History** | A button above the tabs. It lists the encounter in view under **Chosen Encounter** and the other encounters of the patient under **Other Encounters**. See [View the patient's other encounters](../../flows/clinical/encounter/view-other-encounters.mdx). |
 | Side panel | A panel on the **Overview** tab with three tabs: **Details**, **Actions** and **Reports**. |
 | Appointment bar | A bar under the patient header, on an encounter that was created from an appointment. See below. |
 
-**Overview**, **Devices** and **Consents** always show. **Referrals** shows when you have access to referrals. The other tabs need permission to read clinical data.
+**Overview**, **Devices** and **Consents** always show. **Referrals** shows when you have access to referrals, and **Detected issues** when you have access to detected issues. The other tabs need permission to read clinical data.
 
 If you pick another encounter in **Encounter History**, Care shows it read-only, with **Viewing another encounter** and **Back to current encounter**.
 
@@ -230,11 +258,20 @@ The appointment bar offers **Start Encounter** for a Planned or On Hold encounte
 
 **Complete** also closes the appointment when the appointment is not in a final status, and its token when the token is active. See [Start a planned encounter](../../flows/clinical/encounter/start-a-planned-encounter.mdx) and [Complete an encounter](../../flows/clinical/encounter/complete-encounter.mdx).
 
+An encounter without an appointment has no appointment bar. On such an encounter, the encounter details bar has one more button, next to **Edit**. The button shows only on the encounter in view.
+
+- **Start Encounter**, for a Planned or On Hold encounter.
+- **Mark for discharge**, for an Inpatient encounter that is not discharged.
+- **Complete**, for the other open encounters.
+
+**Complete** on the encounter details bar opens the same **Mark as Complete** dialog as `m` then `c`.
+
 Note: If your facility has set up an encounter workspace, the workspace can reorder, hide or add pages on the encounter page. This page describes the standard encounter page.
 
 ## Related
 
 - Flow: [Create an encounter](../../flows/clinical/encounter/create-encounter.mdx)
+- Flow: [Admit a patient](../../flows/clinical/encounter/admit-patient.mdx)
 - Flow: [Find an encounter](../../flows/clinical/encounter/find-an-encounter.mdx)
 - Flow: [View the patient's other encounters](../../flows/clinical/encounter/view-other-encounters.mdx)
 - Flow: [Start a planned encounter](../../flows/clinical/encounter/start-a-planned-encounter.mdx)
