@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-description: "How to add charge items to a patient's account from the Charge Items tab of the account, or from a service request."
+description: "How to add charge items to a patient's account from the Charge Items tab of the account, from a service request, or from an encounter form."
 ---
 
 # Add charge items
@@ -20,10 +20,17 @@ description: "How to add charge items to a patient's account from the Charge Ite
 
 This flow describes how to add [charge items](../../../concepts/billing/charge-item.mdx) to a patient's [account](../../../concepts/billing/account.mdx) from the **Charge Items** tab of the account, or from a service request. You select charge item definitions, and Care adds one charge item for each row.
 
+A facility can also build an encounter form with a **Charge Items** question. In the question editor, its type is **Structured**, then **Charge Items**. See [Add and edit questions](../../definitions/questionnaire/add-and-edit-questions.mdx).
+
+When someone fills such a form in an encounter, the question shows **Select charge item definition**. Each definition that they select adds a row with a quantity of 1. They can choose a performer for each row.
+
+When they select **Save Changes**, Care adds one Billable charge item for each row, linked to the encounter. Care puts them on the patient's Active account with billing status Open, and creates that account if there is none. See [Fill a form](../../clinical/questionnaire-response/fill-a-form.mdx).
+
 ## Pre-requisites
 
 - The facility has charge item definitions for the services and products.
 - If you add from the account, the definitions are Active. The account form shows only Active definitions.
+- If you add from an encounter form, the definitions are Active.
 - If you add from the account, the account status is Active. Its billing status is not a closed status. Otherwise, Care does not show **Add Charge Items**.
 - If you add from a service request, the service request is Draft or Active. The patient also has an Active account with billing status Open at the facility.
 - If you record a performer, the performer is a member of the facility.
@@ -33,7 +40,7 @@ This flow describes how to add [charge items](../../../concepts/billing/charge-i
 
 | Permission | Access |
 | --- | --- |
-| Can Create Charge Item | Lets you add the charge items when you select **Add Items**. Facility Admin, Staff, Doctor, Nurse and Pharmacist hold it by default. |
+| Can Create Charge Item | Lets you add the charge items when you select **Add Items**, or when you save an encounter form with a **Charge Items** question. To save the form, you also need the permissions in [Fill a form](../../clinical/questionnaire-response/fill-a-form.mdx). Facility Admin, Staff, Doctor, Nurse and Pharmacist hold it by default. |
 | Can Read Account | Lets you open the account, and lets the service request page find the patient's account. Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist hold it by default. |
 | Can Read Invoice | Lets you see the **Invoices** tab, which the account page opens first. You must hold it in the facility. Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, and Pharmacist hold it by default. |
 | Can Read Charge Item | Lets you see the charge items of the account or the service request. The same seven roles hold it by default. |
@@ -61,7 +68,9 @@ Note: To add from a service request, open the service request instead. See [View
 
 Select **Add Charge Items**, or press `A`. Care opens the **Add Charge Items** form.
 
-Note: On a service request, **Add Charge Items** is in the charge items section. The `A` key also opens it there.
+Note: On a service request, **Add Charge Items** is on the charge items line in the page header. The `A` key also opens it there.
+
+![A service request page with the charge items line outlined: 1 Charge Item, the total, 1 unpaid, Add Charge Items and Create Invoice](/media/billing/charge-item/add-charge-items-sr-1.webp)
 
 Note: The **Create Invoice** page of the account also has **Add Charge Items** and **Quick Add**. See [Create an invoice](../invoice/create-invoice.mdx).
 
@@ -75,7 +84,11 @@ Care adds the definition as a row under **Selected items**. Each row starts with
 
 To add more charge items, select more definitions. If you select the same definition again, Care adds a second row.
 
+To find a definition by name, type it in **Search charge item definitions**. Care searches every category.
+
 Note: On a service request, the picker is **Select Charge Item Definitions**. Care ignores a definition that is already in the list.
+
+![The Add Charge Items sheet of a service request, with Urin typed in the search and Urinalysis Test from Lab Tests in the results](/media/billing/charge-item/add-charge-items-sr-2.webp)
 
 ![Add Charge Items panel with the definition picker open inside the Lab Tests folder, and Complete Blood Count (CBC) Test highlighted in the list.](/media/billing/charge-item/add-charge-items-3.webp)
 
@@ -103,6 +116,10 @@ Care adds all the rows together. If one row fails, Care adds none of them.
 
 ![Add Charge Items panel with the Add Items button at the bottom highlighted.](/media/billing/charge-item/add-charge-items-5.webp)
 
+Note: On a service request, the charge items line then shows the new count and total. Select the line to see each charge item as a card.
+
+![A service request page with the charge items line expanded: 2 Charge Items, with Urinalysis Test and Lipid Panel Test as Billable, Unpaid cards](/media/billing/charge-item/add-charge-items-sr-3.webp)
+
 ![Charge Items tab after adding: the toast "Charge Items added successfully" shows and the list, highlighted, has two rows with status Billable.](/media/billing/charge-item/add-charge-items-6.webp)
 
 ## Expected Outcome
@@ -112,8 +129,9 @@ Care adds all the rows together. If one row fails, Care adds none of them.
 - From the account, Care shows **Charge Items added successfully**. The charge items show on the **Charge Items** tab.
 - To see the discounts, taxes, total and note of a charge item, expand its row.
 - From a service request, Care links the charge items to the service request and its encounter. It adds them to the patient's Active account with billing status Open.
-- The service request page shows each charge item as a card. You cannot edit or cancel a charge item from these cards. To edit or cancel it, use the account.
+- The service request page shows the charge items as one line in its header, with the total. For example: "2 Charge Items". Select the line to see each charge item as a card. You cannot edit or cancel a charge item from these cards. To edit or cancel it, use the account.
 - When the service request has Billable charge items, its charge items section shows **Create Invoice**.
+- From an encounter form, Care saves the charge items and the form response together. If one of them fails, Care saves none of them.
 - Adding charge items does not update the **Total Billable** of the account at once. Care updates it when someone rebalances the account, or when an invoice or a payment of the account changes. See [Rebalance an account](../account/rebalance-account.mdx).
 
 ## Related

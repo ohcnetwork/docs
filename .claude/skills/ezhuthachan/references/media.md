@@ -212,6 +212,9 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 - Facility staff cannot read a patient until it has an open encounter. Create its first encounter before tagging it, and keep one open before recording a flow that opens a completed encounter.
 - A role held only in the facility's root organization does not pass checks that walk up from a department, such as the organization of a tag, a questionnaire or a location: the root is not above the departments. Give a recording account its role in the department the flow uses.
 - In the frontend's `.env.local`, `REACT_CARE_URL_MAP` must be valid JSON (`{}`); an empty value stops the frontend at start.
+- An order made off camera through `service_request/apply_activity_definition/` needs `title`, `category` (the activity definition's `classification`) and `code` in its `service_request` body, as the form sends them. Without `category` the save rolls back with a 500 (care e76d620, 9 December 2026).
+- `schedule/{id}/set_charge_item_definition/` needs `re_visit_allowed_days` as a whole number (0 for none) and `re_visit_charge_item_definition` (null), as well as the definition's slug. Booking on that schedule then adds the charge item to the appointment.
+- Care checks overlapping hours only within one schedule, so a second schedule for a shared practitioner can sit beside another session's template without editing it. Put it on a day that session does not record (9 December 2026).
 
 **A flow that uses the camera.** The recording browser has no camera, and Chromium's own fake camera shows a green test pattern with a running timecode, which then fills the video, the screenshots and the uploaded photo (30 November 2026). Use `fakecam.js` from the kit instead:
 
