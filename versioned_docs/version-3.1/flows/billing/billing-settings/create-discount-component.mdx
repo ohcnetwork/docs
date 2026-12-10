@@ -7,6 +7,8 @@ description: "How to create a discount component in the billing settings of a fa
 
 ## Overview
 
+{/* video: /media/billing/billing-settings/create-discount-component.mp4 replaces the embed below: narrated, with an age-range condition (YouTube embed follows in a later PR) */}
+
 <iframe
   src="https://www.youtube-nocookie.com/embed/0CP455KxG9U"
   title="Create a discount component"
@@ -92,7 +94,7 @@ If the value is not correct, Care shows one of these messages:
 - "Must be at least 0": the value is less than 0.
 - "Must be at most 100": the percentage is more than 100.
 
-![The Create Discount Component sheet, with the name Staff Discount, Factor selected and the value 15 percent](/media/billing/billing-settings/create-discount-component-3.webp)
+![The Create Discount Component sheet, with the name Senior Citizen Discount, Factor selected and the value 10 percent](/media/billing/billing-settings/create-discount-component-3.webp)
 
 ### 4. Choose a discount code
 
@@ -104,7 +106,7 @@ Each option shows the name of the discount code, with the code in brackets.
 
 Note: The form says that the discount code is optional. A discount component without a discount code does not appear in the discount lists of charge item definitions or invoices.
 
-![The Discount Code field, with Staff Discount (staff) selected](/media/billing/billing-settings/create-discount-component-4.webp)
+![The Discount Code field, with Old Age Discount (oldage) selected](/media/billing/billing-settings/create-discount-component-4.webp)
 
 ### 5. Add conditions
 
@@ -112,17 +114,47 @@ Do this step only if the discount applies to some charge items and not to others
 
 Under **Conditions**, select **Add Condition**.
 
-Select a **Metric**.
+Care opens a panel with two lists and the value fields. The first list is the metric: what the condition tests. The second list is the operation.
 
-If the condition is on a tag, choose the tag in the tag picker.
+The panel opens with a metric, an operation and a value already selected. Check each list before you select **Add**.
+
+Select the metric. Select the operation. Enter or select the value.
+
+| Components | What it captures |
+| --- | --- |
+| **Patient Age** | Select **In range** or **Equals to**. For **In range**, enter the lowest age in **Min**. Enter the highest age in **Max**. For **Equals to**, enter one age in **Value**. Then select **Years**, **Months** or **Days**. The range includes both ages that you enter. |
+| **Patient Gender** | The operation is **Equals to**. Select **Male**, **Female**, **Transgender** or **Non-binary**. |
+| **Encounter Class** | The operation is **Equals to**. Select **Inpatient**, **Ambulatory**, **Observation**, **Emergency**, **Virtual** or **Home Health**. |
+| **Encounter Tags** | The operation is **Has tag**. Select **Add Tags**. Select one or more encounter tags. The condition matches when the encounter has at least one of these tags. |
+| **Patient Tags** | The operation is **Has tag**. Select **Add Tags**. Select one or more patient tags. The condition matches when the patient has at least one of these tags. |
+
+For example, for a discount for patients aged 60 or more, select **Patient Age**. Select **In range**. Enter 60 in **Min**. Enter 130 in **Max**. Select **Years**.
+
+Care counts the age in completed years or months. For **Days**, Care counts a year as 365 days and a month as 30 days. If the patient has no date of birth, Care counts from 1 January of the year of birth.
 
 Select **Add**.
 
-Care checks the conditions when it makes a charge item from a charge item definition.
+Care adds the condition as a row above **Add Condition**. The row reads, for example, "Patient Age is in range 60 to 130 years".
 
-If the charge item does not meet the conditions, Care leaves the discount off.
+If a value is missing or not correct, Care does not add the condition. It shows the reason in a red box under the fields. For example, the minimum age is more than the maximum, or no tag is selected.
 
-![The Conditions card of the form, with the Add Condition button](/media/billing/billing-settings/create-discount-component-5.webp)
+To add another condition, select **Add Condition** again.
+
+To close the panel without adding the condition, select **Cancel**.
+
+To remove a condition, select the trash icon on its row. To change a condition, remove it. Then add it again.
+
+Care checks the conditions when it makes a charge item from a charge item definition that uses this discount with **Use facility global value**. The discount applies only when all its conditions match. If one condition does not match, Care leaves the discount off.
+
+Note: A charge item definition can also set its own conditions for a discount, with **Override with local value**. See [Create a charge item definition](../../definitions/charge-item-definition/create-charge-item-definition.mdx#7-add-discounts).
+
+Note: A condition on **Encounter Class** or **Encounter Tags** does not match a charge item that has no encounter.
+
+Note: Care does not check the conditions of a discount that someone adds to an invoice line.
+
+![The condition panel with Patient Age, In range, 60, 130 and Years selected, above the Add and Cancel buttons](/media/billing/billing-settings/create-discount-component-5.webp)
+
+![The Conditions card with the saved row Patient Age is in range 60 to 130 years and its trash icon, above Add Condition](/media/billing/billing-settings/create-discount-component-6.webp)
 
 ### 6. Save the discount component
 
@@ -145,11 +177,12 @@ If Care shows an error message, use this table.
 | Field required | The facility has not saved a discount configuration. [Set the discount configuration](./set-discount-configuration.mdx) first. Then create the discount component again. |
 | You do not have permission to create Facilities | You do not hold the permission listed above in the right organization. Ask for a role that has it in the facility's root organization, Administration. |
 
-![The discount components list, with the new Staff Discount at 15 percent marked Facility](/media/billing/billing-settings/create-discount-component-6.webp)
+![The discount components list after the save, with the new Senior Citizen Discount at 10 percent marked Facility, below the message Discount component created](/media/billing/billing-settings/create-discount-component-7.webp)
 
 ## Expected Outcome
 
 - The discount component appears in the list, marked **Facility**.
+- The list does not show the conditions. To see them, open the discount component with its pencil icon. See [Edit or delete a discount component](./edit-or-delete-discount-component.mdx).
 - If the discount component has a discount code, you can select it under **Discounts** in a charge item definition.
 - If the discount component has a discount code, you can also select it in the lines of an invoice.
 
