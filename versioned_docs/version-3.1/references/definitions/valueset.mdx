@@ -55,11 +55,13 @@ The database models extend [`EMRBaseModel`](../foundation/base-model.mdx).
 | Value | Target stored | Create and update | Read | Screen |
 | --- | --- | --- | --- | --- |
 | `instance` | — | No role permission grants it. The API refuses it with `You are not authorized to create a value set` | Every signed-in user | Shared catalogue in facility settings, read only |
-| `facility` | `facility` | "Can Create/Update ValueSets" in the facility's root organization | "Can Read ValueSets" in a linked department or a parent department of one | Facility settings > Forms > ValueSets, This facility tab |
+| `facility` | `facility` | "Can Create/Update ValueSets" in the facility's root organization | "Can Read ValueSets" or "Can Create/Update ValueSets" in a linked department or a parent department of one; or "Can Create/Update ValueSets" in the facility's root organization | Facility settings > Forms > ValueSets, This facility tab |
 | `facility_organization` | `facility_organization` and `facility` | "Can Create/Update ValueSets" in that department or a parent department | "Can Read ValueSets" in that department or a parent department | None |
 | `user` | `facility` | "Can Create/Update ValueSets" in any organization of the facility. Update and delete: the creator only | The creator only | None |
 
-A facility valueset with no linked department is visible to no facility user, its creator included. A role in the root organization does not make it visible, unless the valueset is shared with the root organization (**Administration**).
+`get_filtered_valuesets` lets a facility valueset through in two cases. The user's role in a linked department, or in a parent department of one, holds "Can Read ValueSets" or "Can Create/Update ValueSets". Or the user's role in the facility's root organization (**Administration**) holds "Can Create/Update ValueSets", whether or not the valueset has a linked department.
+
+So a facility valueset with no linked department is visible only to users with "Can Create/Update ValueSets" in the facility's root organization. Create needs the same permission, so its creator can open it right after the save. A role in the root organization with only "Can Read ValueSets" works like a department role: the valueset must be linked to the root organization.
 
 ### Slug rules
 
@@ -246,7 +248,7 @@ Delete is a soft delete: it sets `deleted=True`.
 | --- | --- | --- | --- | --- |
 | Create | No role permission grants it | "Can Create/Update ValueSets" in the facility root | "Can Create/Update ValueSets" in the department or a parent | "Can Create/Update ValueSets" in any organization of the facility |
 | Update, delete | No role permission grants it | As create | As create | As create, and only the creator |
-| List, retrieve | Every signed-in user | "Can Read ValueSets" in a linked department or a parent of one | "Can Read ValueSets" in the department or a parent | The creator only |
+| List, retrieve | Every signed-in user | "Can Read ValueSets" or "Can Create/Update ValueSets" in a linked department or a parent of one, or "Can Create/Update ValueSets" in the facility root | "Can Read ValueSets" in the department or a parent | The creator only |
 
 A write role in another facility's root, a write role in a department, or a read-only role in the root does not allow creating a facility valueset.
 
