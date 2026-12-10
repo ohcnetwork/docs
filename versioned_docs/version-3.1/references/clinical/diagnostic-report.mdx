@@ -260,6 +260,7 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | Retrieve | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | None | The detail read shape |
 | Update | `PUT` or `PATCH /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | `DiagnosticReportUpdateSpec` | Approval is an update with `status` `final` |
 | Enter results | `POST /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/upsert_observations/` | `observations` list | See "Entering results" above |
+| Unique report codes | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/get_unique_reports/` | None | A list of the distinct `code` codings of the matching reports, one per `system` and `code` pair. It takes the same list filters. Added in [ohcnetwork/care#3921](https://github.com/ohcnetwork/care/pull/3921) |
 | Delete | None | None | No destroy action |
 
 - Successful list, retrieve, create and update calls answer HTTP 200. Create answers 200 with the new report, not 201.
@@ -278,6 +279,8 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | `offset` | Reports to skip |
 
 The list body is `count` (the total) and `results`, with no next or previous links. Without `ordering`, the list returns the newest reports first.
+
+The `get_unique_reports` action uses the same filters and the same scoping as the list. It answers with the distinct report codes, so a client can build a code picker without reading every report.
 
 ### Authorization
 
