@@ -12,7 +12,7 @@ This option appears only if your Care deployment has turned on token generation 
 ## Overview
 
 <iframe
-  src="https://www.youtube-nocookie.com/embed/DFBXGdxJw2c"
+  src="https://www.youtube-nocookie.com/embed/eAiabqPl51M"
   title="Create a token without an appointment"
   width="720"
   height="450"
@@ -36,22 +36,23 @@ This flow describes how to give a patient a [token](../../../concepts/scheduling
 
 | Permission | Access |
 | --- | --- |
-| Can Create on Token | Shows **Generate Token** on the patient's page, and lets you create the token. For the button, hold it in the Administration organization, which every facility has, or in a department or team of the facility. For the token, hold it for the resource that you choose, as the list below shows. Otherwise, Care shows "You do not have permission to create token queue". By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
+| Can Create on Token | Shows **Generate Token** on the patient's page, and lets you create the token. For the button, hold it in the Administration organization, which every facility has, or in a department or team of the facility. For the token, hold it in the place listed below for the resource that you choose. Otherwise, Care shows "You do not have permission to create token queue". By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
 | Can list token category on Facility | Lets you see the token categories in the **Create Token** form. Without it, you cannot select a category. Hold it in the Administration organization, or in a department or team of the facility. By default, the Staff, Facility Admin, Doctor, Nurse and Administrator roles hold it. |
 | Can View Facility Organizations | If you choose a practitioner, this permission lets you see all departments in the practitioner list. Without it, you can choose only from your own departments. Hold it in any organization of the facility. By default, the Facility Admin, Staff, Doctor, Administrator, Nurse and Volunteer roles hold it. |
-| Can List Facility Locations | If you choose a location, the list shows only locations linked to an organization where you hold this permission. By default, the Doctor, Facility Admin, Administrator, Nurse, Staff and Pharmacist roles hold it. |
+| Can List Facility Locations | If you choose a location, the list shows only the locations where you hold this permission. The place for each location is the same as for "Can Create on Token", in the list below. By default, the Doctor, Facility Admin, Administrator, Nurse, Staff and Pharmacist roles hold it. |
 | Can Read Healthcare Service | If you choose a healthcare service, this permission lets you see the list of healthcare services. Hold it in any organization of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
 | Can list encounters | Shows **Search patients** in the facility sidebar. You need this permission, "Can Create encounter" or "Can update bookings on Object". Hold it in the Administration organization, or in a department or team of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 | Can Create encounter | Shows **Search patients** in the facility sidebar, like "Can list encounters". Hold it in the Administration organization, or in a department or team of the facility. By default, the Doctor, Nurse and Facility Admin roles hold it. |
 | Can update bookings on Object | Shows **Search patients** in the facility sidebar, like "Can list encounters". Hold it in the Administration organization, or in a department or team of the facility. By default, the Staff, Facility Admin, Doctor and Nurse roles hold it. |
-| Can Read Patient Identifier Config | Lets you search for the patient by an identifier type that belongs to the facility. Hold it in any organization of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Read Patient Identifier Config | Lets you search for the patient by an identifier type that belongs to the facility. Hold it in the Administration organization, or in a department or team of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Read Tag Config | Lets you open the patient's page. Without it, the page shows **Verification Failed**. Hold it in any organization of the facility. A role in an organization that the facility falls under does not count. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
 
 For "Can Create on Token", the [facility organization](../../../concepts/access-governance/facility-organization.mdx) that counts for the token depends on the resource that you choose:
 
-- Practitioner: the Administration organization, an organization of the facility that the practitioner belongs to, or an organization above it.
-- Location: an organization that the location is linked to or an organization above it, an organization of its parent location, or the Administration organization.
-- Healthcare service that a department or team manages: that department or team, or an organization above it. A role in the Administration organization alone does not count.
-- Healthcare service that no organization manages: the Administration organization.
+- For a practitioner: the Administration organization, which every facility has, an organization the practitioner belongs to, or one above it.
+- For a location: an organization linked to the location or one above it, an organization of its parent location, or the Administration organization.
+- For a healthcare service that a department or team manages: that department or team, or one above it. A role in the Administration organization alone does not count for such a service.
+- For a healthcare service that no organization manages: the Administration organization.
 
 ## Steps
 
@@ -60,7 +61,7 @@ For "Can Create on Token", the [facility organization](../../../concepts/access-
 - Search for the patient. See [Search for a patient](../../clinical/patient/search-patient.mdx).
 - Open the patient's page in the facility.
 
-![The patient page of Rahul Menon with the Generate Token button outlined](/media/scheduling/token/create-token-1.webp)
+![The patient page of Rahul Menon with the Generate Token quick action outlined, next to Create Encounter, Admission, Schedule Appointment and View Accounts, and the Tokens list for today at the side](/media/scheduling/token/create-token-1.webp)
 
 ### 2. Select Generate Token
 
@@ -72,24 +73,37 @@ For "Can Create on Token", the [facility organization](../../../concepts/access-
 
 - Under **Select resource type**, select **Practitioner**, **Location** or **Healthcare Service**.
 - **Practitioner** is selected when the form opens.
+- If you change the resource type, Care clears the resource that you selected.
 
 ![The Create Token form with the Practitioner resource type selected and outlined](/media/scheduling/token/create-token-2.webp)
+
+![The Create Token form for Rahul Menon with the Location resource type outlined, with its description Create a token for a specific location or department, an empty Select Location field and the category Room Visit (RV)](/media/scheduling/token/create-token-loc-1.webp)
 
 ### 4. Select the resource
 
 - In the field that has the name of the resource type, select the resource.
-- For a practitioner, the list starts with your own departments. To see all departments, select **All Dept.**
-- For a location, search the locations of the facility.
-- For a healthcare service, select from the healthcare services that are used for scheduling.
+- For a practitioner, select **Select Practitioner**. Choose a department, and then the practitioner. You can also type a name in **Search departments and practitioners**.
+- The practitioner list starts with your own departments, and its button reads **My Dept.** To see all departments, select **My Dept.** The button then reads **All Dept.**
+- For a location, select **Select Location**. Type the name in **Search locations...**. Care lists the locations of the facility that match the name. Beds are not listed.
+- For a healthcare service, select **Select Healthcare Service**. Care lists the healthcare services whose internal type is **Scheduling**. A service with another internal type, or with no internal type, is not listed.
+- If nothing matches, Care shows "No locations found" or "No services found".
+
+![The Create Token form with Location selected, OPD typed in the location search and the matching location OPD Room 1, Main Block outlined in the list](/media/scheduling/token/create-token-loc-2.webp)
+
+![The Create Token form for Rahul Menon with the Healthcare Service resource type outlined and the open Select Healthcare Service list outlined, showing Diabetes Clinic, Physiotherapy and General OPD](/media/scheduling/token/create-token-hs-1.webp)
 
 ### 5. Check the category
 
-- The **Category** field lists the token categories of the resource type. Each category shows its name and its shorthand in brackets.
+- The **Category** field lists the token categories of the resource type that you selected. Each category shows its name and its shorthand in brackets.
 - Care selects the default category of the resource type. If there is no default, Care selects the first category.
 - To use a different category, select it from the list.
 - If the resource type has no category, the field shows "No categories found for this resource type". Create a category first. See [Create a token category](./create-token-category.mdx).
 
 ![The Category options of the Create Token form with General Consultation GEN selected](/media/scheduling/token/create-token-3.webp)
+
+![The Create Token form with the location OPD Room 1, Main Block selected and the Category field outlined, showing Room Visit (RV) selected](/media/scheduling/token/create-token-loc-3.webp)
+
+![The Create Token form with the healthcare service General OPD selected and outlined, and the Category field outlined, showing OPD Visit (OPD) selected](/media/scheduling/token/create-token-hs-2.webp)
 
 ### 6. Add a note
 
@@ -101,7 +115,7 @@ For "Can Create on Token", the [facility organization](../../../concepts/access-
 - The button stays disabled until you select a resource and a category.
 - Care shows "Token created successfully" and opens the patient's page again.
 
-![The Tokens list of Rahul Menon showing the new token GEN-003 above GEN-002 after the token is created](/media/scheduling/token/create-token-4.webp)
+![The patient page of Rahul Menon after the message Token created successfully, with the new token RV-006 for OPD Room 1 in Main Block and its Created badge outlined at the top of the Tokens list](/media/scheduling/token/create-token-loc-4.webp)
 
 ## Expected Outcome
 
@@ -109,7 +123,7 @@ For "Can Create on Token", the [facility organization](../../../concepts/access-
 - Care puts the token in the primary queue of the resource for today.
 - If the resource has no primary queue for today, Care creates one. On the queue list, this queue has the title **Primary Queue**.
 - Care counts token numbers separately for each category in the queue. The number starts with the shorthand of the category, for example GEN-007.
-- The token shows in the patient's token list for today. That list needs "Can list token on Object". See [View and print a patient's tokens](./view-patient-tokens.mdx).
+- The token shows in the patient's token list for today, with its practitioner, location or healthcare service. That list needs "Can list token on Object". See [View and print a patient's tokens](./view-patient-tokens.mdx).
 
 ## Related
 
@@ -117,6 +131,8 @@ Concepts:
 
 - [Token](../../../concepts/scheduling/token.mdx)
 - [Patient](../../../concepts/clinical/patient)
+- [Healthcare service](../../../concepts/facility/healthcare-service.mdx)
+- [Locations](../../../concepts/facility/location.mdx)
 - [Facility Organization](../../../concepts/access-governance/facility-organization.mdx)
 
 Flows:
@@ -125,5 +141,7 @@ Flows:
 - [Create a token category](./create-token-category.mdx)
 - [Generate a token for an appointment](./generate-token-for-appointment.mdx)
 - [Serve patients from a token queue](./manage-token-queue.mdx)
+- [Run token queues for a healthcare service](./run-token-queues-for-a-healthcare-service.mdx)
+- [Run token queues for a location](./run-token-queues-for-a-location.mdx)
 - [View and print a patient's tokens](./view-patient-tokens.mdx)
 - [Cancel a token](./cancel-token.mdx)
