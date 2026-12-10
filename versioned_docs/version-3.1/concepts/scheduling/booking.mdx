@@ -9,7 +9,7 @@ description: "An appointment in Care reserves a place in one slot of a schedule 
 
 An **[appointment](https://build.fhir.org/appointment.html)** in Care reserves a place in one slot of a [schedule template](../scheduling/schedule.mdx) for one patient. The slot belongs to a practitioner, a location or a healthcare service.
 
-Staff book appointments from the patient's records, and patients can book the slots of public templates themselves.
+Staff book appointments from the patient's records, and patients can book the slots of a practitioner's public templates themselves.
 
 The schedule template makes the slots, and its **Patients per Slot** sets how many appointments one slot takes. Care refuses a [schedule exception](../scheduling/exception.mdx) when a slot that has an appointment starts within the exception's times on one of its dates.
 
@@ -73,7 +73,7 @@ The **Appointments** page can filter appointments by tags.
 
 For an appointment that staff book, **Booked by** shows the staff member.
 
-Patients can book appointments themselves in the patient portal, but only in the slots of public schedule templates. They sign in with a one-time password (OTP) on their phone number, and they can book only for patient records with that phone number. In the portal a patient can cancel an appointment, and reschedule it unless it is In-Consultation. For such an appointment, **Booked by** shows the patient's name with "(Patient)". Your deployment can switch off patient sign-in.
+Patients can book appointments themselves in the patient portal, but only in the slots of public schedule templates of practitioners. They sign in with a one-time password (OTP) on their phone number, and they can book only for patient records with that phone number. In the portal a patient can cancel an appointment. A patient can also reschedule an appointment with a practitioner, unless it is In-Consultation. For such an appointment, **Booked by** shows the patient's name with "(Patient)". Your deployment can switch off patient sign-in.
 
 ### Token
 
@@ -83,13 +83,17 @@ Staff can generate one queue [token](../scheduling/token.mdx) from an appointmen
 
 An appointment can lead to one [encounter](../clinical/encounter.mdx). The encounter must be for the same patient and at the same facility.
 
-**Start Consultation** in **Quick Actions** opens the encounter form when the appointment has no encounter yet. The form uses the encounter defaults of the schedule template. When you save the encounter, Care links it to the appointment.
+**Start Consultation** in **Quick Actions** creates the encounter when the appointment has no encounter yet. It uses the encounter defaults of the schedule template.
+
+If the template has a department and a type that your deployment allows, Care creates the encounter directly, without the encounter form. Otherwise the encounter form opens with the defaults filled in, and Care creates the encounter when you save the form. Either way, Care links the encounter to the appointment. See [When Care skips the encounter form](../../flows/scheduling/appointment/start-consultation.mdx#when-care-skips-the-encounter-form).
+
+If the template has a **Form to open**, Care then opens that form for the new encounter. This does not apply if you opened **Appointment Details** for a referral that you can update. See [Start a consultation from an appointment](../../flows/scheduling/appointment/start-consultation.mdx).
 
 If you hold Can update bookings on Object in the right place, the appointment's status then becomes In-Consultation. Without it, Care still creates and links the encounter, but the status of the appointment does not change.
 
 If an encounter is already linked, **Start Consultation** opens that encounter. It also sets In-Consultation, again only if you hold Can update bookings on Object in the right place.
 
-**Create Planned Encounter** also creates a linked encounter. It shows only while no encounter is linked.
+**Create Planned Encounter** also creates a linked encounter. It shows only while no encounter is linked. It uses the same encounter defaults and the same rule, but the encounter starts as Planned. Care stays on **Appointment Details** and does not open the **Form to open**.
 
 Linking an encounter does not change the status of the appointment by itself. Care refuses to link a second encounter to the same appointment.
 

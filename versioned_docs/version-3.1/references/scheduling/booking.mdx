@@ -97,7 +97,7 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 | `TokenBookingBaseReadSpec` | read · shared | Adds `booked_by: UserSpec`, `resource_type`, `resource` (serialized resource), `facility`, `created_by`/`updated_by`, `token: TokenReadSpec`, `tags: list[dict]` (rendered), `charge_item: dict` |
 | `TokenBookingReadSpec` | read · list/default | `TokenBookingBaseReadSpec` + `patient: PatientRetrieveSpec`. The viewset's `pydantic_read_model` for list responses |
 | `TokenBookingOTPReadSpec` | read · OTP flow | `TokenBookingBaseReadSpec` + `patient: PatientOTPReadSpec` for the public/OTP booking flow |
-| `TokenBookingRetrieveSpec` | read · detail | `TokenBookingReadSpec` + `associated_encounter: dict` (serialized `EncounterListSpec`). Also merges the schedule's `organizations`, `care_team`, and `encounter_type` into `token_slot.availability.schedule`. The viewset's `pydantic_retrieve_model` |
+| `TokenBookingRetrieveSpec` | read · detail | `TokenBookingReadSpec` + `associated_encounter: dict` (serialized `EncounterListSpec`). Also merges the schedule's `organizations`, `care_team`, `encounter_type`, and `questionnaire_id` into `token_slot.availability.schedule`. The viewset's `pydantic_retrieve_model` |
 | `TokenSlotBaseSpec` | read · embed | `__model__ = TokenSlot`, `__exclude__ = ["resource", "availability"]`. Fields: `id`, `availability` (embedded as `{name, tokens_per_slot, id, schedule:{name,id}}`), `start_datetime`, `end_datetime`, `allocated`. The embedded `availability.id` carries the slot's own `external_id`, not the availability's |
 
 ### Read serialization details (`perform_extra_serialization`)
@@ -108,7 +108,7 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 - `facility` is a cached `FacilityBareMinimumSpec`; `booked_by` / `created_by` / `updated_by` are cached `UserSpec`s.
 - `tags` are rendered through `SingleFacilityTagManager().render_tags(obj)` as objects, not raw IDs.
 - `token` (`TokenReadSpec`), `charge_item` (`ChargeItemReadSpec`), and `associated_encounter` (`EncounterListSpec`) appear only when present.
-- `TokenBookingRetrieveSpec` extends `token_slot.availability.schedule` with `serialize_schedule_metadata()`: `organizations` (`FacilityOrganizationReadSpec` list), `care_team` (`[{member: UserSpec, role}]`), and `encounter_type`.
+- `TokenBookingRetrieveSpec` extends `token_slot.availability.schedule` with `serialize_schedule_metadata()`: `organizations` (`FacilityOrganizationReadSpec` list), `care_team` (`[{member: UserSpec, role}]`), `encounter_type`, and `questionnaire_id`.
 
 ## Methods & save behaviour
 
