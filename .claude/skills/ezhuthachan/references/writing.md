@@ -17,10 +17,9 @@ $S/src/docs/.github/references/review-checklist.md
 
 The templates set the section names and their order. The conventions cover links, MDX safety, domains and slugs. If these files are not at those paths, search the checkout for them (`grep -rl "flow-template" "$S/src/docs"`), and ask the user if you cannot find them. Do not write from a remembered template.
 
-This skill differs from those files in three places, each on the team's instruction. Say so in the pull request, so a reviewer does not read them as mistakes:
+This skill differs from those files in two places, each on the team's instruction. Say so in the pull request, so a reviewer does not read them as mistakes:
 
 - **Language.** Those files apply Simplified Technical English to every sentence. Here it applies where it helps and not elsewhere; see "Language" below.
-- **Versions.** Those files say every version is identical and mirrored. Here a page goes only to the versions whose code has the module; see `publishing.md`.
 - **Permissions.** The Permissions table covers the whole path to the action, as `permissions.md` describes, not only the final permission.
 
 Where those files disagree with one another, follow the review checklist, because that is what the reviewer applies, and tell the user about the disagreement. One known case: the concept guide asks for permission slugs in backticks, while the checklist forbids slugs in concept and flow pages.
@@ -28,9 +27,13 @@ Where those files disagree with one another, follow the review checklist, becaus
 ## Two kinds of page
 
 - **Concept.** "What is this?" One page per thing. It gives the reader a model: what the thing represents, how it behaves over time, how it relates to its neighbours, and who can work with it. Its H1 is the thing's name with no domain prefix: "Care Team", not "Clinical - Care Team". The sidebar shows it beside "Patient" and "Encounter", so drop such a prefix when you update a page that has one (the team's decision, 29 November 2026).
-- **Flow.** "How do I do this?" One page per user task, from where the user starts to the result.
+  - Keep its "Where to find it" and "How it connects" sections (the user, 9 December 2026); the concept template above has them.
+  - Something a reader cannot change, such as a value Care sets or a rule an administrator cannot turn off, gets one neutral sentence, not a section.
+  - Fields that only the API uses, and scopes that no screen shows, go only in the reference page.
+  - Link the FHIR resource where the template says, and write no "FHIR R5 alignment" section.
+- **Flow.** "How do I do this?" One page per user task, from where the user starts to the result. A task that only a superuser can do keeps its page; the page opens with "Only a superuser can …" (3 December 2026).
 
-Both are for people using Care, not for developers. They contain no code, file paths, class names, endpoints, payloads, database columns or permission slugs. They use the words on the screen.
+Both are for people using Care, not for developers. They contain no code, file paths, class names, endpoints, payloads, database columns or permission slugs. They use the words on the screen. The facility's root organization, for example, is called by the name the screen shows for it, not "root organization" (9 December 2026).
 
 ## Drafting
 
@@ -43,7 +46,10 @@ Write each page to `$S/drafts/<slug>.mdx`. Set its status to `drafted` in `plan.
 - **Say what the screen says.** "In Progress", never `in_progress`. "Can Create/Update Workspaces", never the slug.
 - **Write the reader's situation, not the data model.** "The patient is registered in Care", not "the patient record exists".
 - **Leave gaps visible.** When a question is open, leave that part out and note it in `report.md`. Do not write around it.
-- **Leave media out.** Screenshots and the video are added at the media stage.
+- **A flow a defect stops.** When a backend defect stops a flow or changes its result, write the flow as the code behaves, with a short note on what the user sees, such as an error message. The defect goes in `report.md` and the pull request body, not into the page as a bug report (December 2026).
+- **Clinical flows.** Assume the standard encounter Overview, and say once, where it matters, that a facility can customise the workspace (28 November 2026).
+- **Example names.** A name in the page text, such as a patient, a staff member or a form in an example, follows the same rule as names on camera: authentic and easy to read anywhere, from the cast in `personas.md` where one fits. Never "Test" or "Demo".
+- **Leave media out.** Screenshots and the video marker are added at the media stage.
 
 Headings, the Related section and media embeds need no marker.
 
