@@ -1,31 +1,23 @@
 ---
 sidebar_position: 5
-description: "How to cancel a service request with Mark as entered in error or Mark as revoked."
+description: "How to cancel a service request on the service request page, or from Pending orders for this patient in the Service Request form."
 ---
 
 # Cancel a service request
 
 ## Overview
 
-<iframe
-  src="https://www.youtube-nocookie.com/embed/JM9zkdsD26A"
-  title="Cancel a service request"
-  width="720"
-  height="450"
-  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
-  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-  referrerPolicy="strict-origin-when-cross-origin"
-  allowFullScreen
-></iframe>
+{/* video: /media/clinical/service-request/cancel-a-service-request.mp4 (YouTube embed follows in a later PR) */}
 
-This flow describes how to cancel a [service request](../../../concepts/clinical/service-request.mdx) with **Mark as entered in error** or **Mark as revoked**.
+This flow describes how to cancel a [service request](../../../concepts/clinical/service-request.mdx). You can cancel it on the service request page with **Mark as entered in error** or **Mark as revoked**. You can also cancel it from **Pending orders for this patient** in the **Service Request** form of an encounter.
 
-When you cancel a request, Care also sets every [charge item](../../../concepts/billing/charge-item.mdx) linked to it to Aborted. Care does not ask you to confirm, and you cannot undo the cancel.
+When you cancel a request, Care also sets every [charge item](../../../concepts/billing/charge-item.mdx) linked to it to Aborted, and you cannot undo the cancel. On the service request page, Care does not ask you to confirm. In the **Service Request** form, Care asks you to confirm first.
 
 ## Pre-requisites
 
 - The service request is not Completed, Revoked or Entered in Error.
 - If a charge item of the request is on an [invoice](../../../concepts/billing/invoice.mdx), that invoice is in Draft.
+- If you cancel in the **Service Request** form, the request is Active. You open the form from an encounter of the same patient at the same facility. That encounter is not Completed, Cancelled, Entered in error or Discontinued.
 - You have the permissions listed below.
 
 The encounter of the request can be active or closed. Care does not check the status of the encounter when you cancel the request.
@@ -34,23 +26,33 @@ The encounter of the request can be active or closed. Care does not check the st
 
 | Permission | Access |
 | --- | --- |
-| Can Write Service Request on Facility | Cancel the request with **Mark as entered in error** or **Mark as revoked**. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Doctor and Nurse roles hold this permission. |
-| Can Read Service Request | Open the service request page. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Write Service Request on Facility | Cancel the request, on the service request page or in the **Service Request** form. You must hold it in the encounter's departments, or in a department of one of the request's locations. By default, the Facility Admin, Doctor and Nurse roles hold this permission. |
+| Can Read Service Request | Open the service request page. You must hold it in the encounter's departments, or in a department of one of the request's locations. In the **Service Request** form, it shows **Pending orders for this patient**. For the form, you must hold it in the departments of the encounter that the form is open for. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
 | Can Read Activity Definition | Load the activity definition of the request, which the page needs. Without it, the page shows only "Error loading service request or activity definition details." You must hold it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold this permission. |
 
 The encounter's departments are the departments of the encounter, their parent departments, the facility's Administration department, and the departments of the patient's current location in the encounter.
+
+For "Can Write Service Request on Facility", the encounter is always the request's own encounter. This is also true when you cancel the request in the form of another encounter.
 
 The request's locations are the locations of its activity definition and of the activity definition's healthcare service.
 
 A location's departments are the departments of the location, their parent departments, the departments of its parent location, and the facility's Administration department.
 
+**Pending orders for this patient** can list a request that you cannot cancel. The list holds the requests of all the patient's encounters at the facility. To show the list, Care checks only the encounter that the form is open for. For the cancel, Care checks the request's own encounter and locations.
+
+To open the **Service Request** form, you need the permissions that show **Create Service Request**. See [Create a service request](./create-a-service-request.mdx).
+
 By default, the Administrator, Staff, Volunteer and Pharmacist roles cannot cancel a service request. A Pharmacist also cannot open the service request page, because the role does not hold "Can Read Activity Definition".
+
+By default, a Staff user in the **Service Request** form sees **Pending orders for this patient** and its ⋮ menu. Care then refuses the cancel, with "You do not have permission to update this service request".
 
 These are the default roles. Your installation can also have other roles with their own permissions.
 
 To reach the page from an encounter or from a location, you also need the permissions in [View service requests](./view-service-requests.mdx) or [Find service requests for a location](./find-service-requests-for-a-location.mdx).
 
 ## Steps
+
+Steps 1 to 3 cancel the request on the service request page. To cancel in the **Service Request** form instead, see [Cancel a request in the Service Request form](#cancel-a-request-in-the-service-request-form).
 
 ### 1. Open the service request
 
@@ -61,23 +63,23 @@ Open the service request page in one of these ways:
 
 The request shows on the **Service Requests** page of each of its locations.
 
-Note: If the encounter is Completed, Cancelled, Discontinued or Entered in error, its **Service Requests** tab shows no **See Details**. Open the request from the **Service Requests** page of one of its locations. You can do this only if you hold "Can Read Service Request" in a department of that location.
+Note: If the encounter is Completed, Cancelled, Discontinued or Entered in error, its **Service Requests** tab shows no **See Details**. The tab also hides **See Details** on an older encounter that you select on the encounter page. Open the request from the **Service Requests** page of one of its locations. You can do this only if you hold "Can Read Service Request" in a department of that location. If the request is Active, you can also cancel it from an open encounter of the patient. See [Cancel a request in the Service Request form](#cancel-a-request-in-the-service-request-form).
 
-![The See Details button outlined in the encounter's list of service requests](/media/clinical/service-request/cancel-a-service-request-1.webp)
+![The See Details button outlined on the Fasting Blood Glucose row in the list of service requests of the encounter](/media/clinical/service-request/cancel-a-service-request-1.webp)
 
 ### 2. Open More Actions
 
 Select the ⋮ button (**More Actions**).
 
-Care shows **More Actions** unless the request is Completed or Revoked.
-
-Note: Care also shows **More Actions** on a request that is Entered in Error. That request is already cancelled, so Care refuses both actions with "Service request is already in a cancelled state". The status stays Entered in Error.
+Care shows **More Actions** unless the request is Completed, Revoked or Entered in Error.
 
 ![The More Actions button outlined at the top right of the service request page](/media/clinical/service-request/cancel-a-service-request-2.webp)
 
 ### 3. Select how to cancel the request
 
-Select one of the two actions.
+While the request is Draft or Active, the menu starts with **Mark as Completed**. That item is for completing the request. See [Complete a service request](./complete-a-service-request.mdx).
+
+To cancel the request, select one of the other two actions.
 
 | Action | Status of the request after the cancel |
 | --- | --- |
@@ -88,22 +90,81 @@ Care cancels the request at once. Care does not ask you to confirm.
 
 Note: If a charge item is on an invoice that is not in Draft, Care does not cancel the request. Care says "Cannot cancel charge item in a non-draft invoice". The request and all its charge items stay as they were.
 
-![Mark as revoked outlined in the More Actions menu, below Mark as entered in error](/media/clinical/service-request/cancel-a-service-request-3.webp)
+![Mark as revoked outlined in the More Actions menu, below Mark as Completed and Mark as entered in error](/media/clinical/service-request/cancel-a-service-request-3.webp)
 
 ![The Revoked status badge outlined, and the message Service request cancelled](/media/clinical/service-request/cancel-a-service-request-4.webp)
+
+### Cancel a request in the Service Request form
+
+You can also cancel an Active request from **Pending orders for this patient** in the **Service Request** form. This way does not use steps 1 to 3. Care asks you to confirm before it cancels.
+
+#### 1. Open Pending orders for this patient
+
+Open the patient's encounter from the facility. Open the **Service Request** form, as [Create a service request](./create-a-service-request.mdx) describes in steps 1 to 3.
+
+Select **Pending orders for this patient** to expand it. It is above **Select Activity Definition**.
+
+![The Pending orders for this patient bar with a count of 2 outlined in the Service Request form, above Select Activity Definition](/media/clinical/service-request/cancel-a-service-request-5.webp)
+
+The number beside **Pending orders for this patient** is the number of requests in the list. If the patient has no Active request at the facility, the form does not show **Pending orders for this patient**.
+
+The list holds the patient's Active requests from every encounter at this facility, newest first. Each row shows these parts:
+
+| Part of the row | What it shows |
+| --- | --- |
+| Title | The title of the service request. |
+| "Ordered" | How long ago the request was ordered, and the name of the requester. |
+| Encounter | The start date and the class of the encounter that the request belongs to. **Current Encounter** shows when that is the encounter whose form you have open. |
+| Badges | The priority, unless it is Routine, and the category. |
+
+![The expanded list of pending orders, with the Complete Blood Count (CBC) Panel order of the current encounter outlined above a Lipid Panel order from an older encounter](/media/clinical/service-request/cancel-a-service-request-6.webp)
+
+#### 2. Select how to cancel the request
+
+Find the request in the list.
+
+Select the ⋮ button on the row of the request.
+
+Select **Cancel order** or **Mark as entered in error**.
+
+![The menu of the Lipid Panel pending order open and outlined, with Mark as entered in error and Cancel order](/media/clinical/service-request/cancel-a-service-request-7.webp)
+
+| Action | Status of the request after the cancel | Title of the confirmation |
+| --- | --- | --- |
+| **Cancel order** | Revoked | "Cancel This Order?" |
+| **Mark as entered in error** | Entered in Error | "Mark This Order As Entered In Error?" |
+
+#### 3. Confirm the cancel
+
+Care asks you to confirm. To cancel the request, select the red button. To keep the request, select **Go Back**.
+
+![The Cancel This Order dialog, which says Lipid Panel will be marked as revoked and its charges cancelled, with the Go Back and Cancel order buttons outlined](/media/clinical/service-request/cancel-a-service-request-8.webp)
+
+The confirmation names the request. It says that Care marks the request as revoked, or as entered in error, and cancels its charges. It ends with "This action cannot be undone."
+
+The red button has the same label as the action that you selected.
+
+Note: Care cancels the request as soon as you confirm. Care does not wait until you save the form. If you close the form without saving, the request stays cancelled.
+
+![The Pending orders for this patient bar outlined with a count of 1 and only the Complete Blood Count (CBC) Panel order left, after the message Service request cancelled](/media/clinical/service-request/cancel-a-service-request-9.webp)
+
+Note: Care checks "Can Write Service Request on Facility" on the request itself. Without it, Care shows "You do not have permission to update this service request". The request stays Active, and its row stays in the list.
+
+Note: If a charge item is on an invoice that is not in Draft, the cancel fails. Care says "Cannot cancel charge item in a non-draft invoice". Nothing changes.
 
 ## Expected Outcome
 
 - Care shows "Service request cancelled".
 - The status of the request is Entered in Error or Revoked.
 - Care sets every charge item of the request to Aborted. If a charge item was on a draft invoice, Care first removes it from that invoice.
-- The charge items section of the open page shows the new status after you reload the page.
+- On the service request page, the charge items section shows the new status.
 - The page no longer shows the **Complete Service Request** bar.
-- If the request is Revoked, the page no longer shows **More Actions**.
+- The page no longer shows **More Actions**.
 - The page no longer allows changes to specimens, results or charge items.
 - You cannot change the status of the request again. Care refuses to complete or cancel it.
 - You can still add or remove tags on the request.
 - On the **Service Requests** page of a location, the request no longer shows under Active.
+- In the **Service Request** form, the request leaves **Pending orders for this patient**. The number beside it goes down.
 
 ## Related
 
@@ -118,3 +179,4 @@ Flows:
 - [View service requests](./view-service-requests.mdx)
 - [Find service requests for a location](./find-service-requests-for-a-location.mdx)
 - [Complete a service request](./complete-a-service-request.mdx)
+- [Create a service request](./create-a-service-request.mdx)

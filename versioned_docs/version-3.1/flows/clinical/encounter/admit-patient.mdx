@@ -1,0 +1,257 @@
+---
+sidebar_position: 2
+description: "How to admit a patient from Patient Home: an Inpatient or Observation encounter, with its bed, care team and account, saved in one form."
+---
+
+# Admit a patient
+
+## Overview
+
+{/* video: /media/clinical/encounter/admit-patient.mp4 (YouTube embed follows in a later PR) */}
+
+This flow describes how to admit a patient to your facility from Patient Home. The **Admit Patient** form creates an Inpatient or Observation [encounter](../../../concepts/clinical/encounter.mdx) that is already In Progress.
+
+In the same form, you add the care team, pick a bed and choose what to do with the patient's [account](../../../concepts/billing/account.mdx). Care saves the bed, the care team and the account link right after it creates the encounter.
+
+The **Initiate Patient Encounter** form can also create Inpatient and Observation encounters, and encounters of the other types. See [Create an encounter](./create-encounter.mdx). Use **Admission** when you also want to set the bed, the care team and the account in the same form.
+
+## Pre-requisites
+
+- The patient is registered in Care, and you have the patient's Patient Home open at your facility. See [Open Patient Home](../patient/open-patient-home.mdx).
+- Your deployment allows Inpatient or Observation encounters. If it allows neither, Care does not show **Admission**.
+- The patient has fewer encounters that are not closed at this facility than your deployment allows. The default maximum is 5. Discharged encounters count.
+- If you want to pick a bed, your facility has beds set up as locations, and the bed is unoccupied. See [Create a location](../../facility/location/create-location.mdx).
+- You have the permissions listed below.
+
+## Permissions
+
+| Permission | Access |
+| --- | --- |
+| Can Create encounter | See **Admission** on Patient Home, open the form and create the encounter. You need it at this facility. By default, the Doctor, Nurse and Facility Admin roles hold it. The Staff role does not. |
+| Can Read Account | Also needed to see **Admission** and open the form. Care also needs it to load the patient's accounts in the **Account** card of the form. You need it at this facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Update Account | Choose **Use Open Account**. You also need it for **Create New Account**, because Care links the new account to the encounter with an account update. If the patient has an Active, Open account, Care also changes that account. You need it at this facility. By default, the Facility Admin role holds it. |
+| Can Create Account | Choose **Create New Account**. You need it at this facility. By default, the Facility Admin role holds it. |
+| Can Read Tag Config | Open the admission page, which checks the patient again for this facility. Also see the tags in **Encounter Tags**. You need it at this facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold it. |
+| Can Apply Tag Config to Resources | Apply each tag that you pick. If a department manages the tag, you need it in that department or in a department above it. Otherwise, you need it at this facility. By default, the Facility Admin, Staff, Doctor, Nurse and Pharmacist roles hold it. |
+| Can View Facility Organizations | See the departments in **Departments and Teams**. Care lists the Administration department only if you hold this permission there. You need it at this facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse and Volunteer roles hold it. |
+| Can List Users in a Facility Organizations | See the staff of a department that you open in the care team picker. You need it at this facility. By default, the Facility Admin, Administrator, Staff, Doctor and Nurse roles hold it. |
+| Can List Facility Locations | See the locations and beds in **Select Bed**, and save the bed stay. Care lists only the locations of the departments where you hold it. For the save, you need it in a department of the bed. By default, the Doctor, Nurse, Staff, Pharmacist, Administrator and Facility Admin roles hold it. |
+| Can Create/Update Facility Locations | Mark the bed Occupied. Care does this in the same save as the bed stay. You need it in a department of the bed. By default, the Staff and Facility Admin roles hold it. The Doctor and Nurse roles do not. |
+| Update Encounter non clinical | Save the bed stay and the care team. You need it in one of the encounter's departments. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can Read encounter | Save the care team. Care also uses it to open the new encounter after the save. You need it in one of the encounter's departments. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list encounters | Lets Care check if the patient is already admitted. You need it at this facility. Without it, Care does not warn you about an earlier admission. By default, the Doctor, Nurse and Facility Admin roles hold it. |
+| Can list patients | Also needed for that check. You hold it through a role on the patient. A role in a department of one of the patient's open encounters counts. Without it, Care does not warn you about an earlier admission. By default, the Staff, Doctor, Nurse, Administrator, Facility Admin, Volunteer and Pharmacist roles hold it. |
+
+"At this facility" means a role in the facility's Administration department or in one of its departments or teams.
+
+The encounter's departments are the departments that you select, the departments above them, at any level, and the facility's Administration department.
+
+The bed's departments are its own departments and the departments above them, the departments of the locations above the bed, and the Administration department.
+
+By default, only the Facility Admin role holds every permission in this table.
+
+The care team picker lists the staff of the facility without a permission check.
+
+Care saves the bed, the care team and the account link together, after it creates the encounter. If you miss one of the permissions that they need, Care creates the encounter, but it saves none of the three.
+
+- The bed needs Update Encounter non clinical in one of the encounter's departments. It also needs Can List Facility Locations and Can Create/Update Facility Locations in a department of the bed.
+- The care team needs Update Encounter non clinical and Can Read encounter in one of the encounter's departments.
+- The account link needs Can Update Account at this facility.
+
+## Steps
+
+### 1. Open the Admit Patient form
+
+On Patient Home, select **Admission**, or press `i`.
+
+![Patient Home of a patient with no active encounters, with the Admission button outlined between Create Encounter and Schedule Appointment](/media/clinical/encounter/admit-patient-1.webp)
+
+While Care checks if the patient is already admitted, **Admission** is disabled.
+
+Care checks if the patient has an Inpatient encounter at this facility that is Planned, In Progress or On Hold. If so, Care first shows **Patient is already admitted**. The dialog says when that encounter started, and that "Admitting again creates another one."
+
+| Button | What it does |
+| --- | --- |
+| **View Encounter** | Opens that Inpatient encounter on its **Overview** tab. |
+| **Admit Again** | Opens the **Admit Patient** form. |
+| **Cancel** | Closes the dialog. |
+
+![The Patient is already admitted dialog, which says when the active inpatient encounter started, with the Cancel, Admit Again and View Encounter buttons outlined](/media/clinical/encounter/admit-patient-2.webp)
+
+Note: Care looks only for an Inpatient encounter. It does not warn you about an open Observation encounter. It also looks only at the patient's first 15 encounters that are Planned, In Progress or On Hold.
+
+If there is no such encounter, or you select **Admit Again**, Care opens the admission page. The page shows **Back**, the patient header as on the encounter page, and the **Admit Patient** form.
+
+![The Admit Patient form with its heading outlined above Type of Encounter, Admission Time, Priority, Admit Source, the re-admission question, Departments and Teams and Care Team](/media/clinical/encounter/admit-patient-3.webp)
+
+If you do not have Can Create encounter and Can Read Account at this facility, the page shows "You don't have permission to admit patients." It shows the same if your deployment allows neither Inpatient nor Observation encounters. Staff who open the page by its address see this message.
+
+If Care cannot confirm the patient for this facility, the page shows **Verification Failed**.
+
+### 2. Enter the admission details
+
+Complete the fields in the order they appear.
+
+| Component | What it captures |
+| --- | --- |
+| **Type of Encounter** | Inpatient, "Patient is admitted to the hospital", or Observation, "Patient is under observation". Care selects the first of these types that your deployment allows. |
+| **Admission Time** | When the patient is admitted. Care fills in the current date and time. You can set an earlier time, but not a time after now. |
+| **Priority** | How urgent the admission is. Care selects Routine. For the list of priorities, see [Encounter](../../../concepts/clinical/encounter.mdx). |
+| **Admit Source** (optional) | Where the patient comes from, for example Transferred from other hospital. |
+| **Is this a re-admission?** | Select No or Yes. Care selects No. |
+| **Departments and Teams** | The departments of the encounter. Care fills in the departments that you marked as preferred, or your only department of the facility. To mark a department as preferred, select the star beside it. Keep at least one department. |
+| **Care Team** | The staff on the care team of the encounter. See step 3. |
+| **Bed** | The bed of the patient. See step 4. |
+| **Diet Preference** (optional) | The diet of the patient: Vegetarian, Dairy free, Nut free, Gluten free, Vegan, Halal, Kosher or None. |
+| **Encounter Tags** (optional) | Tags for the encounter, from the tags that your facility or your deployment set up for encounters. Select **Add Tags**. |
+
+![The Care Team field of the Admit Patient form with two members, with the Primary badge of the first member and Mark as Primary on the second member outlined](/media/clinical/encounter/admit-patient-4.webp)
+
+The form has no status field. Care creates the encounter In Progress.
+
+### 3. Add the care team (optional)
+
+1. Select **Add Care Team Members**.
+2. Under **Staff**, select a person. To find a person by department, select the department under **This Admission's Departments**. You can also search for the department in **Search staff or departments**.
+
+   ![The care team picker opened from Add Care Team Members, with the search box outlined above the department General Medicine and the list of staff](/media/clinical/encounter/admit-patient-5.webp)
+
+3. Care shows "Role for" with the name of the person, and a list of practitioner roles. Select the role of the person. To search for a role, use **Select Role**. You can also pick a role under **Starred** or **Recently Used**.
+
+   ![The role step of the care team picker for Dr. Meera Iyer, with the Select Role search box and the Recently Used roles outlined](/media/clinical/encounter/admit-patient-6.webp)
+
+4. Care adds the person to the care team and shows the staff list again, for the next person.
+
+People who are already on the care team show "Added". You cannot select them again.
+
+The first member is the primary member and shows "Primary". To make another member primary, select **Mark as Primary** on that member.
+
+After the first member, the button is **Add Member**. Select it to add the next person.
+
+On a small screen, the picker opens as a drawer.
+
+### 4. Pick a bed (optional)
+
+Select **Select Bed**. Care opens the sheet **Select Bed**, with the text "Pick a free bed. It is assigned when the patient is admitted."
+
+- Under **Locations under my care**, Care lists the locations that are linked to the departments that you belong to directly. Select a location to see the beds under it.
+- To search for a location or a bed, enter its name in **Search location**.
+- To show only the beds that are available, turn on **Show Available Beds Only**.
+
+Select a bed. You can select only an Unoccupied bed. If the patient in the bed is being discharged, Care shows "Bed Occupied".
+
+Care shows the bed after "Selected bed:". To remove it, select **Clear Selection**.
+
+![The Select Bed sheet with Bed 304 2 selected, and the Selected bed line and the Done button outlined](/media/clinical/encounter/admit-patient-7.webp)
+
+Select **Done**. The **Bed** row shows the bed with the locations above it, and **Change Bed**.
+
+![The Bed field of the Admit Patient form showing Main Block, Ward 3, Room 304, Bed 304 2, with the bed and the Change Bed button outlined](/media/clinical/encounter/admit-patient-8.webp)
+
+When you admit the patient, Care starts the bed stay at the admission time and marks the bed Occupied.
+
+Note: If you are a Doctor or a Nurse, leave **Bed** empty. After the admission, ask a Facility Admin to assign the bed. See [Assign an encounter location](./assign-encounter-location.mdx).
+
+By default, the Doctor and Nurse roles cannot mark a bed Occupied. If a Doctor or a Nurse picks a bed, Care still creates the encounter. But it saves neither the bed nor the care team, and the bed stays Unoccupied. Care shows "You do not have permission to update this location" and "Patient admitted, but the bed, care team or account link could not be saved. Update them from the encounter."
+
+### 5. Choose the account
+
+The **Account** card of the form holds the account choice.
+
+If earlier accounts of the patient still have an amount due, the card shows a warning with the amount. To see the patient's accounts at this facility, select **View Accounts**. Care opens the account list in a new tab.
+
+If the patient has an Active, Open account, the card shows it under **Open Account**. The row shows the account name, **Amount Due**, **Billable** and **Total Paid**. **Amount Due** is red when the patient owes money. To open the account in a new tab, select its name.
+
+Under **Account for This Admission**, select one choice. Care selects none at first, and you must select one.
+
+| Choice | When Care shows it | What Care does |
+| --- | --- | --- |
+| **Use Open Account** | The patient has an Active, Open account. | Makes the new encounter the primary encounter of that account. Care changes nothing else on the account. If the account had another primary encounter, the new encounter replaces it. |
+| **Create New Account** | Always. | If the patient has an Active, Open account, Care first sets its Billing Status to Care Completed. Care also ends the period of that account at the admission time. If that account started later, its period ends at its start date. That account stays Active, and its amount due stays on it. Care then creates a new Active, Open account, named with the patient's name and the admission date. The new account starts at the admission time, and the new encounter is its primary encounter. |
+| **System Default** | Always. | Care changes no account. The next charge of the patient goes to the patient's Active, Open account. If there is none, Care creates one. |
+
+![The Account section of the Admit Patient form, with the warning about an amount due on an earlier account, the Open Account row with its Amount Due, and Create New Account selected and outlined under Account for This Admission](/media/clinical/encounter/admit-patient-9.webp)
+
+With **Create New Account**, Care also tells you when an amount due stays on the Active, Open account. If the patient has no Active, Open account, Care shows "Opens a new account for this admission."
+
+**Use Open Account** needs Can Update Account. **Create New Account** needs Can Create Account and Can Update Account. **System Default** needs no permission.
+
+If the patient has no Active, Open account, Care offers **Create New Account** with Can Create Account alone. Without Can Update Account, Care then creates the encounter and the new account. It does not save the bed, the care team or the account link.
+
+If you cannot use a choice, Care disables it and shows "You don't have permission to make this account change."
+
+By default, only the Facility Admin role can use all three choices. A Doctor or a Nurse can choose only **System Default**.
+
+![The Account section of the Admit Patient form for a Doctor, with Use Open Account and Create New Account disabled and the message about the missing permission for this account change outlined](/media/clinical/encounter/admit-patient-10.webp)
+
+If Care cannot load the accounts, the card shows "The patient's accounts could not be loaded, so the account choice is unavailable." Select **Retry**. Until the accounts load, **Admit Patient** stays disabled.
+
+### 6. Admit the patient
+
+Select **Admit Patient**. The button shows "Admitting..." while Care saves.
+
+To close the form without saving, select **Cancel**. Care returns to Patient Home.
+
+If you changed the form and then leave it, Care asks "You have unsaved changes. Are you sure you want to leave?"
+
+Care saves in two steps.
+
+1. Care saves the account change and creates the encounter. If Care refuses one of them, it saves none of them. You stay on the form with your entries.
+2. Care saves the bed, the care team and the account link. If Care refuses one of them, it saves none of the three. The encounter stays created, and Care opens it.
+
+If Care shows one of these messages, do what the table says.
+
+![The Admit Patient form after Admit Patient with missing details, with the errors At least one department is required and Choose what to do with the account outlined](/media/clinical/encounter/admit-patient-11.webp)
+
+| Message | What to do |
+| --- | --- |
+| Choose what to do with the account | Select a choice under **Account for This Admission**. |
+| At least one department is required | Select a department in **Departments and Teams**. |
+| Date cannot be in the future | Set an **Admission Time** that is not later than now. |
+| The chosen account is no longer open. Choose what to do with the account again. | You chose **Use Open Account**, and that account is no longer Active and Open. Care cleared your choice. Select a choice again. |
+| Patient already has maximum number of active encounters (5) in the facility | Care saved nothing. The patient already has the maximum number of encounters at this facility that are not closed. The number in the message is the maximum of your deployment. Complete one of those encounters. |
+| Encounter creation failed, try again after a while | Care saved nothing. Wait, and then select **Admit Patient** again. |
+| You do not have permission to create encounter | Care saved nothing. You do not have Can Create encounter at this facility. |
+| Active account already exists for this patient | Care saved nothing. Another Active, Open account of the patient was saved after the form loaded. Open the **Admit Patient** form again, so that Care loads the patient's accounts again. |
+| You are not authorized to create accounts | Care saved nothing. You do not have Can Create Account at this facility. |
+| You are not authorized to update accounts | You do not have Can Update Account at this facility. If Care also shows "Patient admitted, but ...", Care created the encounter, and the new account of **Create New Account**. It did not save the bed, the care team or the account link. Otherwise, Care saved nothing. |
+| "You do not have permission to apply tag", followed by the tag name | Care saved nothing. Remove the tag, or ask for Can Apply Tag Config to Resources. |
+| Another active encounter already exists for this location, or Conflict in schedule | The bed already has a patient, or a stay planned from this time on. Care created the encounter, but not the bed, the care team or the account link. Assign a free bed from the encounter. |
+| Patient admitted, but the bed, care team or account link could not be saved. Update them from the encounter. | Care created the encounter, but not the bed, the care team or the account link. Care also shows the reason in another message. Set them from the encounter. See [Assign an encounter location](./assign-encounter-location.mdx), [Add care team members](../care-team/add-care-team-members.mdx) and [Link an encounter to an account](../../billing/account/link-encounter-to-account.mdx). |
+
+![The new Inpatient encounter on its Overview tab, with the encounter details bar outlined showing Inpatient, Bed 304 2, In Progress and Routine, and the bed, the care team and the new account in the side panel](/media/clinical/encounter/admit-patient-12.webp)
+
+![The account list of the patient, with the new admission account in Open billing status and the earlier Diabetes clinic account in Care Completed outlined](/media/clinical/encounter/admit-patient-13.webp)
+
+## Expected Outcome
+
+- Care opens the new encounter on its **Overview** tab. If Care saved everything, it shows "Patient admitted".
+- If you go back in your browser, Care returns to Patient Home, not to the form.
+- The encounter is In Progress and starts at the admission time. It has the type, priority, departments and tags that you chose.
+- If you set an admit source, a diet preference or re-admission Yes, the encounter shows **Hospitalization Details**.
+- If you picked a bed, the encounter has an active bed stay from the admission time, and the bed is Occupied.
+- If you added a care team, the encounter has it. The first member is the primary member.
+- If you chose **Use Open Account** or **Create New Account**, the new encounter is the primary encounter of that account.
+- After **Create New Account**, the earlier account is Active and Care Completed, and the new account is Active and Open.
+
+## Related
+
+Concepts:
+
+- [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Account](../../../concepts/billing/account.mdx)
+- [Care team](../../../concepts/clinical/care-team.mdx)
+- [Locations](../../../concepts/facility/location.mdx)
+- [Patient](../../../concepts/clinical/patient)
+
+Flows:
+
+- [Open Patient Home](../patient/open-patient-home.mdx)
+- [Create an encounter](./create-encounter.mdx)
+- [Assign an encounter location](./assign-encounter-location.mdx)
+- [Add care team members](../care-team/add-care-team-members.mdx)
+- [Modify the care team](../care-team/modify-the-care-team.mdx)
+- [Link an encounter to an account](../../billing/account/link-encounter-to-account.mdx)
+- [Create an account](../../billing/account/create-account.mdx)
+- [Discharge a patient](./discharge-patient.mdx)
+- [Complete an encounter](./complete-encounter.mdx)
