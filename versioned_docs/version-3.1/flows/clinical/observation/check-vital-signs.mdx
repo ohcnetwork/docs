@@ -7,10 +7,8 @@ description: "How to check a patient's latest vital signs in Care, on the Vitals
 
 ## Overview
 
-This flow describes how to check a patient's latest vital signs in Care, on the **Vitals** panel of the encounter's **Overview** tab. Each value in the panel is an [observation](../../../concepts/clinical/observation.mdx) recorded in the [encounter](../../../concepts/clinical/encounter.mdx).
-
 <iframe
-  src="https://www.youtube-nocookie.com/embed/d6JKyZVBsn0"
+  src="https://www.youtube-nocookie.com/embed/y0Jq5SNdiRE"
   title="Check a patient's vital signs"
   width="720"
   height="450"
@@ -19,6 +17,8 @@ This flow describes how to check a patient's latest vital signs in Care, on the 
   referrerPolicy="strict-origin-when-cross-origin"
   allowFullScreen
 ></iframe>
+
+This flow describes how to check a patient's latest vital signs in Care, on the **Vitals** panel of the encounter's **Overview** tab. Each value in the panel is an [observation](../../../concepts/clinical/observation.mdx) recorded in the [encounter](../../../concepts/clinical/encounter.mdx).
 
 ## Pre-requisites
 
@@ -60,9 +60,9 @@ If the encounter shows another tab, select the **Overview** tab.
 
 Find the **Vitals** panel on the **Overview** tab.
 
-A workspace of your deployment can give the panel another title. It can also give the panel its own list of observation codes.
+A workspace can give the panel another title. It can also give the panel its own rows, with their own names, codes, units, decimal places and ranges. See [Set up the encounter screen with a workspace](../../platform/workspace/set-up-the-encounter-screen.mdx).
 
-![The Vitals panel on the Overview tab, with a row for each vital sign and a column for each of the four latest times](/media/clinical/observation/check-vital-signs-1.webp)
+![The Vitals panel outlined on the Overview tab of the encounter of Hema Chandran, reading Latest 3 readings, last entered by Anita George, with rows for Systolic, Diastolic, Pulse, Temperature, Respiratory Rate and SpO2, a normal range in brackets beside each name except Diastolic, flagged values with up or down marks, and columns for 06 Dec, 05 Dec and 04 Dec](/media/clinical/observation/check-vital-signs-1.webp)
 
 ### 2. Read the latest values
 
@@ -76,6 +76,8 @@ The first column of each day shows **Today**, **Yesterday** or the day and month
 
 A "-" means that the vital sign has no value at that time.
 
+A value that is a number shows with the decimal places of its row. On a default installation, temperature has one decimal place, and the other vital signs have none.
+
 The line above the table names the user who entered the newest value. It reads, for example, "Latest 4 readings · last entered by" and a name.
 
 By default, the panel has a row for each of these vital signs, in this order. On a default installation, the rows carry the names in quotes.
@@ -87,37 +89,61 @@ By default, the panel has a row for each of these vital signs, in this order. On
 - Respiratory rate ("Respiratory Rate")
 - Oxygen saturation ("SpO2")
 
-The row names come from the Primary Parameters chart set of your deployment's chart configuration. If that chart set does not chart a vital sign, the panel leaves out its row.
+The row names come from the Primary Parameters chart set of your deployment's chart configuration. Their units, decimal places and ranges also come from there. If that chart set does not chart a vital sign, the panel leaves out its row.
 
 The panel leaves out observations marked as entered in error.
 
-![The newest column of the Vitals panel, marked with a dot and headed Today and the time; the next column of the same day shows only the time](/media/clinical/observation/check-vital-signs-2.webp)
+![The Vitals panel of Suresh Natarajan, reading Latest 4 readings, with the two newest columns outlined: the newest, marked with a dot and headed Today 04:56 PM, and the next column of the same day, headed only 12:00 PM](/media/clinical/observation/check-vital-signs-2.webp)
 
 ### 3. Check the normal range and the flags
 
 Check the range next to the name of each vital sign.
 
-Next to the name of a vital sign, the panel shows the normal range and unit of its newest value.
+Next to the name of a vital sign, the panel shows a normal range and a unit, in brackets. For example, the panel can show "(51–90 /min)" beside Pulse. The unit is the one recorded with the newest value.
 
-The panel flags a value when the interpretation of that value is marked to be highlighted. The flag depends on the interpretation code:
+The range is the one recorded with the newest value. If the newest value has no range of its own, the panel shows the row's range for this patient.
 
-| Flag | When the panel shows it |
+The panel shows the row's range only when the newest value is in the row's unit, or has no unit.
+
+If there is no range to show, the panel shows only the unit, without brackets.
+
+The row's range shows the lowest and the highest normal value, to the decimal places of the row. For example, on a default installation, Pulse shows 51–90 for a patient aged 16 and over. A pulse of 50 is low.
+
+A flagged value has a mark after it. The table below lists the marks.
+
+| Mark | What it means |
 | --- | --- |
-| **Above normal range** | The interpretation code starts with H (high). |
-| **Below normal range** | The interpretation code starts with L (low). |
-| **Abnormal** | The interpretation is highlighted and its code starts with another letter or is empty. |
+| ▲ | The value is above the normal range. |
+| ▼ | The value is below the normal range. |
+| ◆ | The value is outside the normal range, in no known direction. |
+| ▲▲, ▼▼ or ◆◆ | The value is critical. Its cell is shaded, and the value is bold. |
 
-Only a test result entered on a diagnostic report can have a normal range and an interpretation. Care computes them from the test's [observation definition](../../../concepts/definitions/observation-definition.mdx) when the result is saved.
+A flagged value that is not critical shows in coloured text, without shading.
 
-A vital sign recorded with a questionnaire has no normal range and no interpretation. Its row shows no range, and its values are never flagged.
+To see the interpretation of a flagged value, such as High or Critically low, point at the value.
 
-![The Temperature row of the Vitals panel, with its unit next to the name and no normal range](/media/clinical/observation/check-vital-signs-3.webp)
+The panel flags a value in one of two ways:
+
+- If a range and an interpretation are recorded with the value, the panel uses them. Only a test result entered on a diagnostic report can have them. Care works them out from the test's [observation definition](../../../concepts/definitions/observation-definition.mdx) when the result is saved.
+- If no range is recorded with the value, the ranges of its row flag it. A vital sign recorded with a form has none, so its row's ranges apply. They apply only to a value in the row's unit, or with no unit.
+
+The ranges flag each value on its own. The panel does not calculate a total score.
+
+On a default installation, every row except diastolic blood pressure uses the default ranges "NEWS2, adults (16 and over)". These ranges apply to patients aged 16 and over.
+
+For a patient under 16, the rows have no default ranges. The panel then flags only values that have a range or an interpretation recorded with them.
+
+Diastolic blood pressure has no default ranges. The panel flags a diastolic value only by an interpretation recorded with it.
+
+![The Vitals panel of Hema Chandran, with the normal range and unit in brackets beside each name, such as 51–90 /min beside Pulse, and two cells of 04 Dec outlined: a temperature of 38.6 in coloured text with one up mark, and an SpO2 of 91 with two down marks in a shaded cell](/media/clinical/observation/check-vital-signs-3.webp)
 
 ### 4. Show only the flagged vital signs
 
 If at least one value in the panel is flagged, the panel shows the **Abnormal only** switch.
 
 Turn on **Abnormal only** to show only the rows with a flagged value.
+
+A value that the ranges of its row flag also counts.
 
 ### 5. Open the history of a vital sign
 
@@ -127,15 +153,20 @@ To see the history of one vital sign, select its name.
 
 Care opens the history panel. To read it, see [Chart observations over time](./chart-observations-over-time.mdx).
 
-![The Vitals history panel opened with All readings, showing All Encounters, 48 recordings, the Plots and Table tabs, and a chart for each vital sign](/media/clinical/observation/check-vital-signs-4.webp)
+The history panel has the tabs **Charts** and **Table**, and opens on **Charts**.
 
-![The Temperature history panel opened from the name of the vital sign, showing All Encounters, 8 recordings and a chart of Body temperature](/media/clinical/observation/check-vital-signs-5.webp)
+The history panel shows no normal ranges and no flags. To see them over time, use the **Observation charts** tab.
+
+![The Vitals history panel opened with All readings, with its header outlined, showing All Encounters and 18 recordings, and the Charts and Table tabs outlined with Charts selected, above charts named by their code, such as Oxygen saturation in Arterial blood by Pulse oximetry and Respiratory rate](/media/clinical/observation/check-vital-signs-4.webp)
+
+![The Temperature history panel opened from the name of the vital sign, with its header outlined, showing All Encounters and 3 recordings, and the Body temperature chart outlined, with readings of 38.6, 38 and the latest, 37](/media/clinical/observation/check-vital-signs-5.webp)
 
 ## Expected Outcome
 
 - You see the vital signs of the encounter at up to four times, newest first.
-- Where the newest value of a vital sign has a normal range, the row shows it with the unit.
-- Flagged values show **Above normal range**, **Below normal range** or **Abnormal**.
+- Next to each vital sign, you see a normal range and the unit. The range shows when the newest value or its row has one.
+- Flagged values have ▲, ▼ or ◆ after them. Critical values have two marks and a shaded cell.
+- On a default installation, the panel flags out-of-range vital signs of patients aged 16 and over. This includes vital signs recorded with a form. Diastolic blood pressure has no default ranges.
 - You can open the history panel of one vital sign or of all of them.
 
 If you see one of these situations, use this table.
@@ -145,7 +176,7 @@ If you see one of these situations, use this table.
 | The **Overview** tab has no **Vitals** panel | No vital sign is recorded in this encounter yet. | Record the vital signs. See [Record observations with a form](./record-observations-with-a-form.mdx). |
 | "You do not have permission to view clinical data for this encounter" on the **Overview** tab | You hold neither permission listed above in the right place. | Ask the person who manages user roles in your facility for one of the permissions listed above. |
 | "You do not have permission to view this encounter", and Care goes back | You can neither read the clinical data of this encounter nor read the encounter. | Ask the person who manages user roles in your facility for one of the permissions listed above. |
-| A vital sign has no normal range and no flag | The values were recorded with a questionnaire, or the test's definition gave them no range. | Compare the value with the normal range yourself. A missing flag does not mean that the value is normal. |
+| A vital sign has no normal range and no flag | No range is recorded with the value, and its row has no range for this patient. On a default installation, this is so for a patient under 16, and for diastolic blood pressure. The row also shows no range of its own when the newest value is in another unit. In a workspace, a row can also have no ranges at all. A Vitals section saved with only a list of codes has such rows. | Compare the value with the normal range yourself. A missing flag does not mean that the value is normal. For a row without ranges in a workspace, ask the person who sets up your workspace to set its limits. |
 
 ## Related
 
@@ -161,3 +192,4 @@ Flows:
 - [View the observations of an encounter](./view-encounter-observations.mdx)
 - [Chart observations over time](./chart-observations-over-time.mdx)
 - [Correct or remove a test result](./correct-or-remove-a-test-result.mdx)
+- [Set up the encounter screen with a workspace](../../platform/workspace/set-up-the-encounter-screen.mdx)

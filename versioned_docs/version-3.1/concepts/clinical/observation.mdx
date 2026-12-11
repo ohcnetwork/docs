@@ -11,7 +11,7 @@ An [observation](https://build.fhir.org/observation.html) in Care is one recorde
 
 Each observation belongs to one patient and one encounter. Care records observations from the answers to questionnaires and from the test results of diagnostic reports.
 
-A trend, such as a temperature chart, is many observations of one code read together.
+A trend, such as a temperature chart, is many observations of one measurement read together. A measurement, such as one line of a chart or one row of the **Vitals** panel, can take the readings of several codes.
 
 ## Key Attributes
 
@@ -76,9 +76,19 @@ Care works out the reference range and the interpretation of a test result from 
 
 The reference range holds all the ranges of the matching rule, each with its own interpretation. The interpretation of the result comes from the range that the value falls in, or from the coded value, for example Normal, Critical or Abnormal.
 
-Observations from a questionnaire never get a reference range or an interpretation. So the **Vitals** panel shows a normal range, and flags such as **Above normal range**, only for vital signs entered as test results.
-
 A diagnostic report shows its results in a table with a **Reference Range** column and, when a result has one, an **Interpretation** column.
+
+Observations from a questionnaire never get a reference range or an interpretation. The **Vitals** panel and the charts on the **Observation charts** tab can still flag them, by the default ranges of your deployment's chart configuration.
+
+For each reading, these screens first use the reference range and the interpretation recorded with it, which only a test result can have. When a reading has none, they use the default ranges that the chart configuration sets for that measurement. These can be in several range sets, each with conditions such as the patient's age. The first range set whose conditions all hold applies. Default ranges apply only to readings in the unit of the measurement, or with no unit.
+
+These default ranges are not saved with the observation. The screens apply them when they show a reading. If the team that runs your deployment changes the chart configuration, earlier readings without ranges of their own are then flagged by the new default ranges.
+
+On a default installation, every vital sign except diastolic blood pressure has default ranges titled "NEWS2, adults (16 and over)", which apply to patients aged 16 and over. So the screens do not flag diastolic blood pressure, or the readings of a younger patient, unless a reading has ranges of its own. The **Observation charts** tab names the default ranges in a note, such as "Default ranges: NEWS2, adults (16 and over). They flag each measurement on its own: no total score is calculated."
+
+In a [workspace](../platform/workspace.mdx), the Vitals and Observation chart sections can have their own rows, charts and ranges. See [Set up the encounter screen with a workspace](../../flows/platform/workspace/set-up-the-encounter-screen.mdx).
+
+For what the flags look like, see [Check a patient's vital signs](../../flows/clinical/observation/check-vital-signs.mdx) and [Chart observations over time](../../flows/clinical/observation/chart-observations-over-time.mdx).
 
 ### How it connects
 
@@ -95,11 +105,13 @@ Care shows the observations of an encounter in these places:
 - The **Vitals** panel on the **Overview** tab shows the standard vital signs recorded at the latest four times, newest first. It appears once the encounter has a vital sign observation.
 - The **Observations** tab lists the observations of the encounter by date, newest first. Each entry shows the value, the note and, except for a test result, the user who filed it.
 - The **Observations** tab leaves out the observations for groups, so a component group and the answers inside it are not listed there. For a choice answer, or a test result made of components, the tab shows no value.
-- The **Observation charts** tab draws charts, grouped in chart sets. Each chart has the tabs **Graph**, **Recent Data** and **Full History**.
+- The **Observation charts** tab draws charts of the readings, grouped in chart sets.
 
-On a default installation, the chart sets are Primary Parameters, ABG Analysis, Respiratory Support, Nutrition and Dialysis. The team that runs your deployment can set its own chart configuration, so your chart sets can be different.
+The charts of a chart set share one time axis, over a time window that you choose, such as **72h** or **This encounter**. Where a normal range applies, each chart shows it and flags the readings outside it. A **Table** view lists the readings, including those in a unit that a chart cannot draw. In the time windows other than **This encounter**, the charts can also show the readings of the patient's other encounters, depending on your permissions. See [Chart observations over time](../../flows/clinical/observation/chart-observations-over-time.mdx).
 
-The **Vitals** panel takes the names of its rows from the Primary Parameters chart set. It leaves out a vital sign that this chart set does not chart.
+On a default installation, there is one chart set, Primary Parameters, with five charts: Blood Pressure, Pulse, Temperature, Respiratory Rate and SpO2. The team that runs your deployment can set its own chart configuration, so your chart sets can be different. A chart configuration can have more chart sets, and other kinds of chart. A fluid balance chart, for example, adds up the fluid in and the fluid out of each period, with a running balance.
+
+The **Vitals** panel takes its rows from the Primary Parameters chart set of the chart configuration. Each row takes from it the name of a vital sign, its unit and decimal places, and the default ranges that flag its values. The panel leaves out a vital sign that this chart set does not chart.
 
 The history panel shows the observations of one code, or of a group of codes, over time, in the tabs **Charts** and **Table**. It opens from the **Observations** tab, the **Observation charts** tab, the **Vitals** panel and the **Diagnostic Reports** tab.
 
@@ -114,7 +126,7 @@ The history panel can show the current encounter only, or all encounters of the 
 
 The list of statuses in Care also has amended, but nothing in Care sets an observation to amended.
 
-The **Vitals** panel, the **Graph** and **Recent Data** tabs of a chart, and the history panel leave out observations that are entered in error. Diagnostic reports leave them out of their results too. The **Observations** tab and the **Full History** tab of a chart still list them, with no marker.
+The **Vitals** panel, the charts on the **Observation charts** tab and the history panel leave out observations that are entered in error. Diagnostic reports leave them out of their results too. The **Observations** tab still lists them, with no marker.
 
 You cannot change an observation from a questionnaire. You can only mark the whole questionnaire response as entered in error. Care then marks every observation from that response as entered in error.
 
@@ -142,8 +154,8 @@ An encounter is closed when its status is **Completed**, **Cancelled**, **Discon
 
 | Permission | Description | System Roles |
 | --- | --- | --- |
-| Can view clinical data about patients | See the observations of the patient: the **Vitals** panel, the **Observations** and **Observation charts** tabs, and the history panel. Hold it through a role on the patient. With it, the history panel also shows the other encounters of the patient, and an open encounter shows **Forms**. | Staff, Doctor, Nurse, Facility Admin |
-| Can Read encounter related clinical data | See the observations of one encounter in the same places. Hold it in the encounter. This permission does not depend on the status of the encounter. If this is your only view permission, the history panel shows only that encounter. With it, an open encounter also shows **Forms**. | Doctor, Nurse, Facility Admin |
+| Can view clinical data about patients | See the observations of the patient: the **Vitals** panel, the **Observations** and **Observation charts** tabs, and the history panel. Hold it through a role on the patient. With it, the history panel also shows the other encounters of the patient. On the **Observation charts** tab, every time window other than **This encounter** also shows the readings of the patient's other encounters, and the tab offers the **All** window. With it, an open encounter shows **Forms**. | Staff, Doctor, Nurse, Facility Admin |
+| Can Read encounter related clinical data | See the observations of one encounter in the same places. Hold it in the encounter. This permission does not depend on the status of the encounter. If this is your only view permission, the history panel and the charts on the **Observation charts** tab show only that encounter. The tab then does not offer the **All** window. With it, an open encounter also shows **Forms**. | Doctor, Nurse, Facility Admin |
 | Can Read Questionnaires | See a questionnaire in the **Forms** list and open it. Hold it in a department that the questionnaire is shared with, or in a parent department of one. The facility's root department "Administration" also counts, and so does an organization that the questionnaire is shared with. | Doctor, Nurse, Administrator, Staff, Facility Admin, Volunteer, Pharmacist. In an organization that the questionnaire is shared with: the Admin, Manager and Member roles of a role organization. |
 | Can submit questionnaire about patient encounters | Submit a questionnaire on an encounter, which records its observations. Also mark a questionnaire response of the encounter as entered in error, which marks its observations too, within the time limit. Hold it in the encounter. The encounter must be open. To open a response, you also need one of the two view permissions above. | Staff, Doctor, Nurse, Facility Admin |
 | Can Create Diagnostic Report on Facility | Create a diagnostic report, enter, correct and remove its test results, and approve them with **Approve Results**. Hold it in the encounter of the service request, or in a department of one of the locations of the service request. The status of the encounter does not matter. | Facility Admin, Doctor, Nurse |
@@ -171,6 +183,7 @@ The page of the service request does not check your permission before it shows *
 - Flow: [Correct or remove a test result](../../flows/clinical/observation/correct-or-remove-a-test-result.mdx)
 - Flow: [Mark a response as entered in error](../../flows/clinical/questionnaire-response/mark-a-response-as-entered-in-error.mdx)
 - Flow: [Enter diagnostic report results](../../flows/clinical/diagnostic-report/enter-diagnostic-report-results.mdx)
+- Flow: [Set up the encounter screen with a workspace](../../flows/platform/workspace/set-up-the-encounter-screen.mdx)
 - Concept: [Questionnaire](../definitions/questionnaire.mdx)
 - Concept: [Questionnaire Response](./questionnaire-response.mdx)
 - Concept: [Observation Definition](../definitions/observation-definition.mdx)

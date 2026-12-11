@@ -36,6 +36,7 @@ This flow describes how to set up what a [workspace](../../../concepts/platform/
 | Can Create/Update Workspaces | For a **Personal workspace**: save the design. You need this permission through a role in any department or team of the facility, or in its Administration. You must also be the person who created the workspace. By default, only the Facility Admin role has it in a facility. |
 | Can Read Workspaces | For a **Department workspace**: open the workspace. You need this permission through a role in the owner department or in a department above it. A role only in Administration is not enough, unless Administration is the owner department. By default, the Facility Admin, Administrator, Doctor, Nurse, Pharmacist, Staff and Volunteer roles have it in a facility. |
 | Can View Organizations | For a Questionnaire Responses section: choose an **Author role**. The list shows a role organization only if you hold this permission through a role in it. A role in an organization above it also counts. A role in a department of the facility does not count. Without such a role, the list is empty. By default, the Admin, Manager and Member roles of role organizations have it. |
+| Can Read Tag Config | For a range set with a **Patient Tags** or **Encounter Tags** condition: list the tags of the facility. You need this permission through a role in any department or team of the facility, or in its Administration. By default, the Facility Admin, Administrator, Doctor, Nurse, Pharmacist, Staff and Volunteer roles have it in a facility. |
 
 With the default roles, this means:
 
@@ -80,7 +81,7 @@ Select one of the starters in the table below.
 
 | Starter | What it gives you |
 | --- | --- |
-| **Standard encounter** | Marked **Recommended**. An **Overview** tab with sections that you can change, and every other encounter tab as a built-in tab. The main column of **Overview** has Quick Actions, Favorite Forms, App overview content, Draft Forms, Referrals, Allergies, Symptoms, Diagnoses, Procedures, Vitals and Questionnaire Responses. Its side column has Encounter summary. |
+| **Standard encounter** | Marked **Recommended**. An **Overview** tab with sections that you can change, and every other encounter tab as a built-in tab. The main column of **Overview** has Quick Actions, Favorite Forms, Detected issues, App overview content, Draft Forms, Referrals, Allergies, Symptoms, Diagnoses, Procedures, Vitals and Questionnaire Responses. Its side column has Encounter summary. |
 | **Ward rounds** | A **Ward rounds** tab. Its main column has Vitals, Diagnoses, Symptoms, Questionnaire Responses and Service Requests. Its side column has Quick Actions, Draft Forms, Care Team, Locations and Encounter Actions. After it come the built-in tabs for medicines, notes and files. |
 | **Outpatient visit** | An **Outpatient visit** tab with one full-width column: Quick Actions, Favorite Forms, Vitals, Diagnoses, Questionnaire Responses and Current medication. After it come the built-in tabs for service requests and notes. |
 | **Blank** | One empty full-width tab with the name **Overview**. |
@@ -173,10 +174,11 @@ The table below lists the built-in sections.
 | Procedures | Clinical records | Procedures recorded for the encounter. | Optional |
 | Allergies | Clinical records | Allergies, criticality, and verification status. | Optional |
 | Questionnaire Responses | Clinical records | Form responses, with optional form and result filters. | Optional |
-| Observation chart | Clinical records | One or more charts from the observation charts configuration, without the chart set tabs. | Optional |
+| Observation chart | Clinical records | Trend charts of vital signs and other readings, with their normal ranges. | Optional |
 | Current medication | Clinical records | The patient's active prescriptions and outside medications with dosage, duration, and prescriber. | No |
 | Service Requests | Clinical records | Service requests, filtered by status when needed. | Yes |
 | Recent orders | Clinical records | This encounter's recent service requests, with their recorded status and links to order details. | Yes |
+| Detected issues | Clinical records | Active detected issues for the selected encounter, most severe first. | Yes |
 | Reports | Clinical records | Available reports and report templates. | Yes |
 | App overview content | Clinical records | Overview content contributed by installed CARE apps. | Yes |
 | Quick Actions | Actions and forms | Shortcuts to common clinical forms. | Active |
@@ -247,28 +249,261 @@ If the section has options, they show under **Options**. Set them as the table b
 
 | Section | Options |
 | --- | --- |
-| Vitals | **Vital signs to show**: up to 20 observation codes. Use **Quick add from observation charts** or **Add another observation code**. If you choose none, the section shows the standard vital signs. |
+| Vitals | **Rows**: the measurements that the section shows, one row each. See step 7a. |
 | Questionnaire Responses | **Form slug**, **Form responses only**, **Author role**, **Submitted by** and **Latest results**. **Submitted by** offers **Anyone** or **The person viewing**. |
 | Service Requests | **Request status** and **Latest results**. |
 | Recent orders | **Category**, **Include completed orders**, **Include orders on hold** and **Latest results**. |
 | Current medication | **Medication sources** and **Latest results**. **Medication sources** offers **Prescriptions and outside medications**, **Prescriptions only** or **Outside medications only**. |
 | Recent encounters | **Care team filter**, **Care team member username**, **Encounter Class**, **Status**, **Hide the encounter being viewed** and **Latest results**. **Care team filter** offers **All encounters** or **My encounters**. |
 | Referrals | **Filter referrals by status**, **Assigned to me** and **Latest results**. The section shows 5 referrals if you set no number. |
-| Observation chart | **Chart set**, **Charts to show** (up to 20), **Chart height** (120 to 600 pixels) and **Charts per row** (1 or 2). |
+| Detected issues | **Latest results**: the number of active issues to show. The section shows 5 issues if you set no number. |
+| Observation chart | **Charts**: the charts that the section shows. Under **More options**, **Chart height** and **Charts per row**. See step 7b. |
 | Encounter summary | **Tabs to show**: which tabs of the summary to show. **Open on**: the tab that opens first. It must be one of the tabs that you show. |
 | All other built-in sections | No options. The panel shows "This widget has no configuration options. Existing custom settings are preserved." |
 
-In **Latest results**, enter a number from 1 to 100. For Recent encounters, the number is from 1 to 20. If you leave it empty, more results keep loading, except for Referrals.
+In **Latest results**, enter a number from 1 to 100. For Recent encounters, the number is from 1 to 20.
+
+If you leave **Latest results** empty, more results keep loading, except for Referrals and Detected issues.
 
 If **Open on** is not one of the tabs that you show, Care shows "Choose one of the selected tabs as the default tab."
 
 Note: If Encounter summary shows only its actions tab, it needs an encounter that the viewer can change.
 
-Note: The chart sets for Vitals and Observation chart come from the observation charts configuration of your deployment.
+Note: The rows of a Vitals section and the charts of an Observation chart section come from your deployment's chart configuration. Until you change them, the section follows the chart configuration, and changes to the chart configuration reach it. After your first change, the section keeps its own copy. Later changes to the chart configuration do not reach it. A Vitals section saved with only a list of codes does not follow the chart configuration. See step 7a.
+
+Note: On a default installation, the chart configuration has one chart set, Primary Parameters. It has the charts Blood Pressure, Pulse, Temperature, Respiratory Rate and SpO2.
 
 Note: For **Author role**, you choose from role organizations. See the Permissions section above.
 
 ![The section settings panel of Questionnaire Responses, with Round notes in Title shown to users, and the Options outlined: Submitted by set to The person viewing and Latest results set to 5](/media/platform/workspace/set-up-the-encounter-screen-7.webp)
+
+### 7a. Choose the rows of a Vitals section
+
+<iframe
+  src="https://www.youtube-nocookie.com/embed/a2nAloAal7Q"
+  title="Set up the Vitals and Observation chart sections of a workspace"
+  width="720"
+  height="450"
+  style={{maxWidth: '100%', height: 'auto', aspectRatio: '16 / 10', border: 0}}
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+></iframe>
+
+In the settings of a Vitals section, **Rows** under **Options** lists the rows of the section. Each row shows one measurement, such as a vital sign.
+
+If **Rows** shows "The standard vital signs", the section follows your deployment's chart configuration. On a default installation, the rows are Systolic, Diastolic, Pulse, Temperature, Respiratory Rate and SpO2.
+
+Each row shows its name and a summary: "Normal" with the normal range and unit, or only the unit.
+
+If **Rows** does not show "The standard vital signs", the section has its own rows. Changes to the chart configuration do not reach it.
+
+A section saved with only a list of codes shows a row for each code, named by the code. These rows have no unit, decimal places or ranges. They flag a value only by an interpretation recorded with it.
+
+To give such rows limits, select the name of each row and set its limits, as step 7c describes. Or select **Reset to the standard vital signs**.
+
+To add a row, select **Add a row**. Then type in **Search the observation charts**.
+
+The list shows the measurements of each chart in the chart configuration, under the name of their chart set.
+
+Select a measurement. The new row takes the codes, unit, decimal places and ranges of the measurement.
+
+If the measurement is not in the list, select **Search all measurements**. Then select an observation code.
+
+To go back to the list of the chart configuration, select **Back to the observation charts**.
+
+A Vitals section reads at most 20 codes across all its rows. At the limit, **Add a row** is not available, and Care shows "You can pick up to 20 codes."
+
+To change a row, select its name. Care opens the row. Set the fields in the table below.
+
+| Field | What it does |
+| --- | --- |
+| **Name** | The name of the row on the encounter. If you leave it empty, the row uses the name of its first code. |
+| **Normal range**, **Critical at or below** and **Critical above** | The limits that flag a value. On a default installation, they are in a range set under **Reference ranges**. See step 7c. |
+| **Codes** | Under **More options**. The codes whose readings count as this row. To add a code, select **Add a code**. A row holds at most 5 codes. |
+| **Unit** | Under **More options**. The unit of the row. The ranges of the row apply to readings in this unit, or with no unit. |
+| **Decimal places** | Under **More options**. The number of decimal places that the encounter shows for a value. |
+
+To move a row, select its up arrow (↑) or down arrow (↓) button. To remove a row, select its trash can button.
+
+To change all the rows, select the more row options button (⋯) beside **Rows**. Then select an option from the table below.
+
+| Option | What it does |
+| --- | --- |
+| **Remove all rows** | Removes every row. |
+| **Reset to the standard vital signs** | Makes the section follow the chart configuration again. It is not available while the section shows the standard vital signs. |
+
+A Vitals section needs at least one row. Without rows, Care shows "No rows yet. Add the measurements this widget shows." **Done** is then not available.
+
+![The settings of the Vitals section, with Rows outlined, showing The standard vital signs, and the Pulse row open and outlined: a Name field with Pulse as its placeholder, and under Reference ranges the range set NEWS2, adults (16 and over) with the condition Patient Age is in range 16 to 150 years, a Normal range of 50 to 90 bpm, Critical at or below 40 and Critical above 130; the other rows show summaries such as Normal 36.0–38.0 °C for Temperature, and mmHg alone for Diastolic](/media/platform/workspace/set-up-the-encounter-screen-11.webp)
+
+### 7b. Choose the charts of an Observation chart section
+
+In the settings of an Observation chart section, **Charts** under **Options** lists the charts of the section.
+
+A new section shows the first chart set of your deployment's chart configuration.
+
+If **Charts** shows a line such as "From the Primary Parameters chart set", the section follows that chart set.
+
+Each chart shows its title, or "Untitled", and a summary: "Normal" with the normal range and unit, the unit, or the number of measurements.
+
+To show another chart set, select the more chart options button (⋯) beside **Charts**. Then select **Show a chart set** and the chart set.
+
+**Show a chart set** lists the chart sets of your chart configuration. A check mark shows the chart set that the section follows.
+
+When you select a chart set, the section follows the whole chart set again. It drops the charts that you added or changed.
+
+To add a chart, select **Add a chart**. Then type in **Search the observation charts**.
+
+The list shows the charts of the chart configuration, under the name of their chart set. Select a chart. Care adds a copy of it, with its unit, ranges and other settings.
+
+For a measurement that has no chart in the list, such as head circumference, select **Search all measurements**. Then select an observation code. Care adds a line chart with the name of the code as its title.
+
+Care opens the new chart, and closes the other charts.
+
+A section holds at most 20 charts. At the limit, **Add a chart** is not available, and Care shows "A widget can hold up to 20 charts."
+
+To change a chart, select its title. Care opens the chart. Set the fields in the table below.
+
+| Field | What it does |
+| --- | --- |
+| **Chart title** | The title of the chart. A chart must have a title. |
+| **Normal range**, **Critical at or below** and **Critical above** | For a chart of one measurement that is not a fluid balance. The limits that flag a value. See step 7c. |
+| **Chart type** | Under **More options**. **Line**, **Low to high bars**, **Bars from zero** or **Fluid balance**. A chart without a type is a line chart. |
+| **Add up readings per** | Under **More options**, for a **Fluid balance** chart only. The period that Care adds up: 24, 12, 8 or 6 hours. The default is 24 hours. |
+| **Unit** | Under **More options**. The unit of the chart. To find a unit, type in **Search units**. |
+| **Decimal places** | Under **More options**. The number of decimal places of the chart. |
+| **Value axis** | Under **More options**. **From** and **To**. The axis shows at least this span, and grows to fit readings outside it. |
+| **Measurements** | Under **More options**. The measurements of the chart, as described below. |
+
+The chart types show the readings as follows:
+
+- **Line**: a line through the readings.
+- **Low to high bars**: one bar per reading, from the low value to the high value, such as blood pressure.
+- **Bars from zero**: one bar from zero for each reading, such as a volume.
+- **Fluid balance**: fluid in and fluid out for each period, with the running balance.
+
+Under **Measurements**, each measurement has **Codes**: the codes whose readings count as this measurement. A measurement holds at most 5 codes.
+
+In a chart of several measurements, each measurement also has a **Name** and a remove button (✕). You cannot remove the only measurement of a chart.
+
+In a chart of several measurements that is not a fluid balance, each measurement has its own limits. A **Fluid balance** chart has no limits.
+
+In a **Low to high bars** chart, set **Part in the chart** for each measurement: **Upper end of the bar** or **Lower end of the bar**.
+
+In a **Fluid balance** chart, set **Part in the chart** for each measurement: **Fluid in** or **Fluid out**.
+
+To add a measurement, select **Add a measurement to this chart**. Then select an observation code. A chart holds at most 8 measurements.
+
+To move a chart, select its up arrow (↑) or down arrow (↓) button. To remove a chart, select its trash can button.
+
+To change all the charts, select the more chart options button (⋯) beside **Charts**. Then select an option from the table below.
+
+| Option | What it does |
+| --- | --- |
+| **Show a chart set** | Makes the section follow a chart set of the chart configuration, as described above. |
+| **Remove all charts** | Removes every chart. |
+| **Import charts from a file** | Replaces the charts with the charts of a file, as described below. |
+| **Export charts to a file** | Saves the charts to a file with the name observation-charts.json. |
+
+**Remove all charts** and **Export charts to a file** are not available while the section has no charts.
+
+An Observation chart section needs at least one chart. Without charts, Care shows "No charts yet. Add one from the observation charts, or any measurement, such as head circumference for a growth chart." **Done** is then not available.
+
+To use the charts of one section in another, export them from the first section. Then import the file in the second section.
+
+You can import a file that you exported from a section, or a file of a chart configuration. From a chart configuration, Care imports all its charts.
+
+The imported charts replace the charts of the section. Care shows how many charts it imported, for example "Imported 2 charts."
+
+If Care skips charts that are not valid, it also shows how many, for example "Skipped 1 invalid chart."
+
+If Care cannot import the file, it shows "Couldn't import charts:" and the reason. If the file has more than 20 charts, Care imports none of them. The reason is then "A widget can hold up to 20 charts."
+
+To set the size of the charts, open **More options** after the list of charts. Then set the fields in the table below.
+
+| Field | What it does |
+| --- | --- |
+| **Chart height** | The height of each chart, in pixels, from 120 to 600. Without a value, a chart is 180 pixels high. |
+| **Charts per row** | 1 or 2. A narrow column always shows one chart per row. |
+
+![The settings of an Observation chart section, with Charts reading From the Primary Parameters chart set, and the more chart options menu open with Show a chart set, Remove all charts, Import charts from a file and Export charts to a file; the chart set list beside it is outlined: Primary Parameters with a check mark, ABG Analysis, Respiratory Support and Intake & output](/media/platform/workspace/set-up-the-encounter-screen-12.webp)
+
+![A Fluid balance chart open in the settings of an Observation chart section, with Chart type set to Fluid balance and Add up readings per set to 24 hours outlined, and the Measurements outlined: IV fluids, Oral and Enteral feeds as Fluid in and Urine as Fluid out, each with a Name, its codes and a remove button, and no limits](/media/platform/workspace/set-up-the-encounter-screen-13.webp)
+
+### 7c. Set the normal range and when a value is flagged
+
+You set limits for each row of a Vitals section, and for each chart of one measurement. In a chart of several measurements, you set them for each measurement. A **Fluid balance** chart has no limits.
+
+Some rows and charts show only the limits. They have no range set, or one range set without a name and conditions. The others show their range sets under **Reference ranges**.
+
+On a default installation, the standard rows and charts have one range set, "NEWS2, adults (16 and over)". Its condition is "Patient Age is in range 16 to 150 years". Diastolic blood pressure has no range set.
+
+So a standard row or chart opens with its range set: the **Range set name**, the **Conditions** and the limits.
+
+This range set applies only to patients aged 16 and over. To flag the readings of younger patients, add a range set for them.
+
+Fill in the fields in the table below.
+
+| Field | What it sets |
+| --- | --- |
+| **Normal range** | Two limits, **From** and **To**. A value above **From**, up to and including **To**, is normal. |
+| **Critical at or below** | A value at or below this limit is critically low. |
+| **Critical above** | A value above this limit is critically high. |
+
+Care flags each value as the table below shows.
+
+| Value | Flag |
+| --- | --- |
+| At or below **Critical at or below** | **Critically low** |
+| Above **Critical at or below**, up to and including **From** | **Low** |
+| Above **From**, up to and including **To** | No flag |
+| Above **To**, up to and including **Critical above** | **High** |
+| Above **Critical above** | **Critically high** |
+
+For example, a row has no decimal places and a normal range from 50 to 90. A value of 50 is then **Low**.
+
+So a Vitals section on the encounter shows the normal range as 51–90. The summary of the row in the settings shows the limits as you entered them: "Normal 50–90".
+
+If a critical limit is inside the normal range, Care shows "Critical limits must lie outside the normal range." **Done** is not available until you correct it.
+
+To set other limits for some patients, select **Add ranges for some patients**. Care adds a range set at the top of the list, under **Reference ranges**.
+
+The new range set has no conditions yet. Care warns about this until you add a condition, as described below.
+
+Fill in the fields of the range set in the table below.
+
+| Field | What it does |
+| --- | --- |
+| **Range set name** | The name of the range set, for example Pregnancy. |
+| **Conditions** | Select **Add Condition**. Then choose **Patient Age**, **Patient Gender**, **Encounter Class**, **Patient Tags** or **Encounter Tags**. The range set is for the patients who meet all its conditions. |
+| **Normal range**, **Critical at or below** and **Critical above** | The limits for these patients. |
+
+A measurement holds at most 5 range sets.
+
+Care uses the first range set whose conditions all hold. Put specific range sets above general ones.
+
+To move a range set, select its move up or move down button. To remove a range set, select its remove button.
+
+A range set without conditions is for every patient. Put it last. If it is not last, Care shows "This set is for every patient, so the sets below it never apply. Move it to the end."
+
+Care checks the conditions at the time of each reading. For example, it uses the age of the patient on the date of the reading.
+
+An **Encounter Class** or **Encounter Tags** condition holds only for the readings of the encounter in view.
+
+A test result can have ranges recorded with it, from the test's observation definition. These ranges come first. Your limits flag the other readings, such as vital signs recorded with a form.
+
+Your limits apply only to readings in the unit of the row or chart, or with no unit.
+
+Some ranges are not one normal range with low, high and critical ranges beside it. Ranges from an import can be like this. Care shows such ranges as a list under **Reference ranges**.
+
+Each range in the list has a meaning, **From** and **To**. The meanings are **Critically low**, **Low**, **Normal**, **High**, **Critically high** and **Abnormal**.
+
+To add a range to the list, select **Add a range**. A list holds at most 10 ranges.
+
+A range includes its limits, and the first range that holds a value applies. List the ranges from low to high.
+
+![The Pulse row of the Vitals section open, with a range set outlined under Reference ranges: the Range set name Pregnancy, the condition Has any of the following patient tag(s): Pregnant, a Normal range of 50 to 100 bpm, Critical at or below 40 and Critical above 130; below it, the range set NEWS2, adults (16 and over) with the condition Patient Age is in range 16 to 150 years](/media/platform/workspace/set-up-the-encounter-screen-14.webp)
 
 ### 8. Choose when the section shows
 
@@ -305,15 +540,21 @@ To check your choice, select **Closed encounter** in the preview. See step 10.
 
 To edit the settings of the section as JSON, open **Advanced configuration**. If the text is not a valid JSON object, Care shows "Enter a valid JSON object before saving the workspace."
 
+If Care cannot show the settings from **Advanced configuration** as rows or charts, it shows "These settings can’t be shown here until the advanced configuration below is fixed."
+
 Select **Done**.
 
 **Done** is not available while a setting is not valid.
+
+While a setting is not valid, Care shows "Check the configuration values before saving." and each problem.
 
 To remove the section from the design, select **Remove section**.
 
 ### 10. Preview the design
 
 The canvas is a layout preview with sample content. It loads no patient records.
+
+In the preview, a Vitals section shows four sample tiles, and an Observation chart section shows a sample line chart. They do not show your rows, charts or ranges.
 
 Use the controls in the toolbar at the top of the **Design** area to check the design. The table below lists them.
 
@@ -365,7 +606,7 @@ On a wide screen, the header shows "Unsaved configuration changes" or "No change
 
 If Care cannot save, it shows "Unable to save the workspace. Your changes are still here. Please try again."
 
-If you do not have Can Create/Update Workspaces in the place that the Permissions table names, Care also shows "You are not authorized to create a workspace".
+If you do not have Can Create/Update Workspaces in the place that the Permissions table names, Care also shows "You are not authorized to manage this workspace".
 
 If you leave the page before you save, Care asks "You have unsaved changes. Leave without saving?"
 
@@ -380,8 +621,16 @@ Note: If the workspace is **Active**, people who chose it see the new design aft
 - A built-in tab shows the standard Care tab. Every other tab shows your sections.
 - A hidden tab stays in the design, but users do not see it.
 - A section shows only when your **When to show** choice and the rules of the section allow it. When a section is hidden, columns that become empty collapse, and the other columns widen.
+- A Vitals section shows your rows. It flags values by the limits of their row, unless a value has its own interpretation. See [Check a patient's vital signs](../../clinical/observation/check-vital-signs.mdx).
+- An Observation chart section shows your charts, with their normal ranges and flags. See [Chart observations over time](../../clinical/observation/chart-observations-over-time.mdx).
 - If every tab is hidden, people who chose the workspace see "This workspace has no visible pages."
 - The clinical history of a patient keeps the standard tabs until you design that screen.
+
+If you see one of these situations, use this table.
+
+| If you see | What it means | What to do |
+| --- | --- | --- |
+| "No charts match this configuration." in an Observation chart section on an encounter | The section uses a chart set or charts that your deployment's chart configuration does not have. For example, a section saved with the ABG Analysis chart set, which a default installation no longer has. In the settings of the section, **Charts** then lists no charts. | Open the settings of the section. Select **Show a chart set** in the more chart options menu (⋯), and select a chart set. Or add charts. Select **Done**. Then save the design. |
 
 ## Related
 
@@ -389,6 +638,7 @@ Concepts:
 
 - [Workspace](../../../concepts/platform/workspace.mdx)
 - [Encounter](../../../concepts/clinical/encounter.mdx)
+- [Observation](../../../concepts/clinical/observation.mdx)
 - [Department](../../../concepts/facility/department.mdx)
 - [Organisation](../../../concepts/access-governance/organization.mdx)
 
@@ -398,3 +648,5 @@ Flows:
 - [Design a workspace's clinical history screen](./design-a-workspace-clinical-history.mdx)
 - [Publish, hold back or archive a workspace](./publish-or-archive-a-workspace.mdx)
 - [Choose the workspace you use on encounters](./choose-your-encounter-workspace.mdx)
+- [Check a patient's vital signs](../../clinical/observation/check-vital-signs.mdx)
+- [Chart observations over time](../../clinical/observation/chart-observations-over-time.mdx)
