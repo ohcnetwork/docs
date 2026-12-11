@@ -11,7 +11,7 @@ A **[schedule template](https://build.fhir.org/schedule.html)** in Care states w
 
 A template applies on the weekdays that you choose, for the dates in its valid period. Each template holds one or more sessions, and Care divides each session into slots.
 
-Staff and patients book [appointments](../scheduling/booking.mdx) in these slots. An appointment takes one place in one slot.
+Staff book [appointments](../scheduling/booking.mdx) in these slots. Patients can also book the slots of a practitioner's public template in the patient portal. An appointment takes one place in one slot.
 
 A [schedule exception](../scheduling/exception.mdx) marks a period when the resource is not available. The exception belongs to the resource, so it applies to every template of that resource.
 
@@ -24,8 +24,8 @@ A [schedule exception](../scheduling/exception.mdx) marks a period when the reso
 | Valid Period | The first date and the last date on which the template applies. This is required. |
 | Weekly Schedule | The weekdays on which the template applies. Select at least one weekday. |
 | Sessions | One or more time ranges in the day. Care divides each session into slots. Add at least one session. |
-| Make the template public | Whether patients can book the slots of this template themselves. This is off for a new template. |
-| Encounter defaults | The departments, care team and type of encounter that Care fills in when a consultation starts from an appointment. These are optional. |
+| Make the template public | Whether patients can book the slots of this template in the patient portal. Only the template of a practitioner can be booked there. This is off for a new template. |
+| Encounter defaults | The departments, care team, type of encounter and form to open that Care uses when an encounter is created from an appointment. These are optional. |
 | Charges | The consultation charge and the re-visit rules for appointments on this template. Set them after you create the template. |
 
 To edit a template, select the pencil icon on its card. In **Edit Schedule Template** you can change the name, the valid period, **Make the template public** and the encounter defaults.
@@ -97,17 +97,24 @@ Care makes the slots of a day from the sessions of every template that is valid 
 
 ### Make the template public
 
-A new template is private. When you select **Make the template public**, patients can book its slots themselves in the patient portal, after they sign in with a one-time password (OTP) on their phone number. Patients see only the slots of public templates, while staff see and book the slots of all templates. A template that is not public shows a lock icon with the tooltip "This schedule is private". If you make a public template private again, Care warns that existing appointments do not change and that patients can no longer book new ones.
+A new template is private. When you select **Make the template public** on the template of a practitioner, patients can book its slots themselves in the patient portal, after they sign in with a one-time password (OTP) on their phone number. Patients see only the slots of public templates, while staff see and book the slots of all templates. A template that is not public shows a lock icon with the tooltip "This schedule is private". If you make a public template private again, Care warns that existing appointments do not change and that patients can no longer book new ones.
+
+The box also shows on the templates of locations and healthcare services, and Care saves it there. But the [patient portal](../scheduling/patient-portal.mdx) offers only practitioners, so patients cannot book those templates in the portal.
 
 ### Encounter defaults
 
-**Encounter defaults** are optional values that Care fills in when staff start a consultation from an appointment on this template.
+**Encounter defaults** are optional values that Care uses when an encounter is created from an appointment on this template, for example with **Start Consultation** or **Create Planned Encounter** on **Appointment Details**.
 
-- Departments: the departments of the facility for the new encounter. Care preselects them in the encounter form.
+- Departments: the departments of the facility for the new encounter.
 - **Care Team**: users, each with a role. Care adds them to the care team of the encounter after it creates the encounter. Each user must be an active member of the facility and appear only once.
 - **Type of Encounter**: the type of the new encounter, or **Not Specified**. Care uses it only if your deployment allows that type. Otherwise it uses the default type of your deployment.
+- **Form to open**: a form about encounters, from this facility or from the whole instance. After **Start Consultation** creates the encounter, Care opens this form for it, so that the clinician can start to fill it in. This does not apply if you opened **Appointment Details** for a referral that you can update.
 
-The encounter form that opens from **Start Consultation** on **Appointment Details** uses these defaults.
+If the template has a department and a type that your deployment allows, Care creates the encounter directly, and the **Initiate Patient Encounter** form does not open. Otherwise that form opens with the departments and the type filled in, and staff complete it. See [When the schedule creates the encounter directly](../../flows/scheduling/appointment/start-consultation.mdx#when-the-schedule-creates-the-encounter-directly).
+
+If Care cannot create the encounter directly, it shows a message with the reason. Then it opens the **Initiate Patient Encounter** form with the same values, so that staff can correct them.
+
+**Create Planned Encounter** uses the same defaults, but the new encounter is Planned and Care does not open the **Form to open**.
 
 ### Charges
 
@@ -147,6 +154,8 @@ An Administrator can see the templates and exceptions, but cannot change them.
 The **Availability** tab of a practitioner shows only if you hold Can list schedule on Object in a department or team of the facility, or in its Administration organization.
 
 The schedule page shows **Create Template**, the pencil icon and **Manage Charges** if you hold the permissions in any department or team of the facility, or in its Administration organization. Care saves the change only when you hold the permission in the place listed above.
+
+The **Form to open** list in **Encounter defaults** also depends on Can Read Questionnaires. See the permissions of [Create a schedule template](../../flows/scheduling/schedule/create-schedule-template.mdx).
 
 ## Related
 
