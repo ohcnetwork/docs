@@ -8,7 +8,7 @@ description: "How to prescribe one or more medicines for a patient in an encount
 ## Overview
 
 <iframe
-  src="https://www.youtube-nocookie.com/embed/SlSVKZOAaIU"
+  src="https://www.youtube-nocookie.com/embed/Ptr6qJvmkTI"
   title="Prescribe medicines"
   width="720"
   height="450"
@@ -33,9 +33,12 @@ This flow describes how to prescribe one or more medicines for a patient in an e
 | Permission | Access |
 | --- | --- |
 | Update Encounter related clinical data | Save the medicines. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
-| Can view clinical data about patients | Open the encounter and see the **Medications** tab, the **Create** button and the **Medication** quick action. You need this permission for the patient, or the next permission. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can view clinical data about patients | Open the encounter and see the **Medications** tab, the **Create** button, and the **Medication** and **Forms** quick actions. You need this permission for the patient, or the next permission. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can Read encounter related clinical data | Gives the same access as the permission above, when you hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 | Can Read Product Knowledge | Search the **Product** tab of the medicine picker. You can hold it in any department of the facility. By default, the Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer and Pharmacist roles hold this permission. |
+| Can Read Questionnaires | Needed only if you open a form that your facility built, from **Forms**. Care lists a form only if it is shared with an organization or department where you hold this permission. By default, the Staff, Doctor, Nurse, Facility Admin, Administrator, Volunteer and Pharmacist roles hold this permission. |
+| Can submit questionnaire about patient encounters | Needed only if you also answer other questions in a form that your facility built. You must hold it in one of the encounter's departments or in a department of its current location. By default, the Staff, Doctor, Nurse and Facility Admin roles hold this permission. |
+| Can Read encounter | Lets the form page load the encounter. "Can list patients" for the patient also works. You must hold it in one of the encounter's departments, or in a department of the encounter's current location. By default, the Doctor, Nurse and Facility Admin roles hold this permission. |
 
 ## Steps
 
@@ -43,17 +46,20 @@ This flow describes how to prescribe one or more medicines for a patient in an e
 
 Open the form in one of these ways:
 
-- Open the **Medications** tab of the encounter. On the **Prescriptions** sub-tab, select **All Prescriptions**. Then select **Create**.
+- Open the **Medications** tab of the encounter. On the **Prescriptions** sub-tab, select **Create**.
 - On the **Overview** tab of the encounter, select the **Medication** quick action.
 - Select **Encounter Actions**. Then select **Add Medication**.
+- If your facility built a form for encounters with a Medication Request question, you can prescribe in that form. On the **Overview** tab, select **Forms**. Find the form with **Search Forms**, and select it.
 
-Care opens the "Medication Request" form for the encounter.
+Care opens the "Medication Request" form for the encounter, or the form of your facility that you selected.
+
+Note: In a form of your facility, you add the medicines in the same way. Each save makes one new prescription.
 
 Note: Press `k` to open the form while the **Overview** tab shows the **Medication** quick action.
 
-Note: When a prescription is selected on the **Prescriptions** sub-tab, the button reads **Edit** and changes that prescription. See [Edit a prescription](./update-prescription.mdx).
+Note: Each prescription on the **Prescriptions** sub-tab has its own **Edit** button, which changes that prescription. See [Edit a prescription](./update-prescription.mdx).
 
-![The Medications tab of an encounter, with All Prescriptions selected and the Create button outlined](/media/medications/medication-request/prescribe-medication-1.webp)
+![The Prescriptions sub-tab of the Medications tab, with the Create button outlined above the list of prescriptions, here empty: No prescriptions](/media/medications/medication-request/prescribe-medication-1.webp)
 
 ### 2. Select the medicine
 
@@ -76,6 +82,10 @@ Note: To copy medicines from the patient's past records, see [Add medicines from
 
 Note: To add a saved set of medicines, select **Templates**. See [Apply a response template](../../definitions/questionnaire-response-template/apply-response-template.mdx).
 
+Note: In a form of your facility, **Templates** lists only the templates of that form. In the "Medication Request" form, it lists every template of the facility that has medicines.
+
+Note: If a medicine from a template has fixed start and end dates, confirm the dates in **Duration** before you save. See step 3.
+
 ![The medicine picker on the Product tab, with Amox typed in the search box and Amoxicillin outlined in the results](/media/medications/medication-request/prescribe-medication-2.webp)
 
 ### 3. Enter the dosage, frequency and duration
@@ -92,7 +102,15 @@ In **Duration**, enter a duration, such as "5 days". You can also select **Set a
 
 The **Frequency** list also offers "SOS (As needed)" and "STAT (Immediately)".
 
-If you select "SOS (As needed)", Care disables **Duration**.
+If you select "SOS (As needed)", Care disables **Duration**. If the medicine already has a duration, such as dates copied from a past prescription, Care keeps **Duration** available.
+
+A medicine can have fixed dates copied from a template or a past prescription. Care then shows "Confirm the copied dates" under **Duration**. Select a value in **Duration** to confirm or change the dates.
+
+If the copied dates have ended, Care shows "These dates have ended. Pick new dates." Select new dates in **Duration**.
+
+Until you settle the copied dates, Care does not save the form and shows "Validation failed".
+
+![A Metformin row copied from a past prescription, with its fixed dates in Duration and Confirm the copied dates below it, outlined](/media/medications/medication-request/prescribe-medication-10.webp)
 
 If a required field is empty, Care shows "This field is required".
 
@@ -110,6 +128,8 @@ This step is optional.
 To add another dosage step to a new medicine, select **Add Dosage Step** under its name.
 
 To remove a dosage step, select **Remove step** on that step.
+
+![The Taper and Titrate Dosage popover, opened from Configure dose range for Metformin, with Start Dose 1 tablets and End Dose 2 tablets, outlined](/media/medications/medication-request/prescribe-medication-8.webp)
 
 ### 5. Complete the advanced fields
 
@@ -134,18 +154,20 @@ Care then shows "Requester applied to all medications".
 
 Note: The requester must have "Update Encounter related clinical data" for this encounter. Otherwise, Care saves none of the medicines.
 
+![Two medicine rows with the advanced fields open: Metformin with the dose range 1.00 to 2.00 tablets, and a second medicine with the frequency SOS (As needed), Duration greyed out and the reason Fever chosen under Instructions, outlined](/media/medications/medication-request/prescribe-medication-9.webp)
+
 ### 6. Add notes
 
 This step is optional.
 
 - To add a note for one medicine, enter it in the note field of that medicine. The field shows "Enter additional notes".
-- To add a note for the whole prescription, enter it in **Note**. The field shows "Add any notes for this prescription...".
+- To add a note for the whole prescription, enter it in **Note**. **Note** is a rich-text editor. It shows "Add any notes for this prescription...".
 
-Care shows the prescription **Note** field after you add the first medicine.
+Care shows **Note** for the prescription after you add the first medicine.
 
 ![The Note field of the medicine row outlined, with the text Take after food](/media/medications/medication-request/prescribe-medication-4.webp)
 
-![The Note box of the prescription outlined, with the text Review after the course](/media/medications/medication-request/prescribe-medication-5.webp)
+![The Note editor of the prescription outlined, with the text Review after the course](/media/medications/medication-request/prescribe-medication-5.webp)
 
 ### 7. Save the medicines
 
@@ -153,7 +175,7 @@ Select **Save Changes**.
 
 Note: Press `Shift+Enter` to save the form.
 
-Note: You cannot save this form as a draft.
+Note: You cannot save the "Medication Request" form as a draft. A form of your facility can offer **Save as Draft** if your deployment turns drafts on.
 
 ![The Medication Request form with the Save Changes button outlined](/media/medications/medication-request/prescribe-medication-6.webp)
 
@@ -164,7 +186,7 @@ Note: You cannot save this form as a draft.
 - Care shows "Questionnaire submitted successfully".
 - Care opens the **Overview** tab of the encounter.
 - The medicines that you saved together form one new prescription.
-- On **Medications** > **Prescriptions**, the new prescription shows the date and time of the save. It also shows "Prescribed by" with the name of the requester, and its tags.
+- On **Medications** > **Prescriptions**, the new prescription is first in the list. Its card shows "Prescribed by" with the name of the requester, the date and time of the save, and its tags. If the medicines have different requesters, the card names the requester of the first medicine that Care saved.
 - A prescription has no name. Each save makes a new prescription, and you cannot add medicines to a saved prescription.
 - If Care cannot save one of the medicines, Care saves none of them.
 
@@ -181,7 +203,7 @@ Flows:
 - [Add medicines from past records](./add-medications-from-past-records.mdx)
 - [View prescriptions and medicines for an encounter](./view-encounter-medications.mdx)
 - [Edit a prescription](./update-prescription.mdx)
-- [Stop a medicine](./stop-a-medicine.mdx)
+- [Hold, resume, complete or stop a medicine](./stop-a-medicine.mdx)
 - [Print a prescription](./print-prescription.mdx)
 - [Create a response template](../../definitions/questionnaire-response-template/create-response-template.mdx)
 - [Apply a response template](../../definitions/questionnaire-response-template/apply-response-template.mdx)
