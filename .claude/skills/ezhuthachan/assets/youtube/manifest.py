@@ -208,7 +208,8 @@ def main():
                     continue
                 seen.add(web)
                 heads = re.findall(r"^#{2,4}\s+(.+)$", t[:mk.start()], re.M)
-                heading = plain(heads[-1]) if heads else ""
+                # A lettered or numbered section ("B. Link the user ...", "3. ...") is titled without its letter.
+                heading = re.sub(r"^(?:[A-Z]|\d+)\.\s+", "", plain(heads[-1])) if heads else ""
                 ptitle = plain(page_title(t) or os.path.basename(p))
                 several = len(marks) + len(re.findall(r"<iframe\b", t)) > 1 and heading and heading.lower() != "overview"
                 did = doc_id(p, t, v)

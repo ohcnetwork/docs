@@ -183,6 +183,7 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 **Data on camera.** Viewers anywhere should read it as real, and nothing in it may point at a real person.
 
 - Every name a viewer can see looks real and is easy to read anywhere: patients, staff, the facility, and usernames, which show in the sidebar. Fixtures too: rename them off camera with a script in `$S/probes/`. Never "Demo" or "Test"; the product team had a set of videos re-recorded for that (27 November 2026).
+- Rename every fixture account when you seed the stack, not flow by flow, and the superuser too. Use globally familiar names, agree them with the user, and add them to `personas.md`. Change each account through its own profile and keep the usernames. An account you never sign in as still shows up in other people's lists: a responsibility's Users list showed "Department Member", "Department Manager", "Department Admin", "Care Administrator" and "System Administrator" in three published videos until they were renamed and retaken (11 December 2026).
 - Fixture users' phone numbers are random and may be real. Keep them off screen: when a flow shows a user's profile, contact details or a member list with numbers, record as, or show, an invented staff member instead of a fixture user (4 December 2026).
 - A phone number you enter is one of the placeholders in `personas.md` (`+91 90000 000NN`), which look reserved; otherwise leave the field empty. Never invent another number: it may belong to someone. Invent addresses down to the town: a real street, town or PIN code can still point at someone's house.
 - Never type an Aadhaar or ABHA number, or another government identifier, even an invented one. Leave the field empty, or leave that step out of the recording.
@@ -204,7 +205,7 @@ Name it `<flow-slug>.demo.ts`. Start from `example.demo.ts`.
 **Known traps when seeding data, as of care ddfd840 / care_fe 5e02f9a.** Re-check each against the pinned code before you rely on it, and drop the ones that no longer hold.
 
 - Give each cast patient two patient tags, such as "Regular follow-up" and "Outpatient clinic". With none or one, the 3.1 patient header wraps the name. Look at the header in the first screenshot.
-- The fixture superuser shows as "Admin User" in member pickers. Remove its facility membership.
+- The fixture superuser shows in member pickers and member lists ("Admin User", "System Administrator"). Give it a realistic name when you seed (11 December 2026), or remove its facility membership.
 - Usernames refuse dots: only letters, digits, "-" and "_". Renaming a user in the database to get one makes Care's lookup by username return 404, so that user's profile page breaks on camera.
 - A patient may have only a few active encounters per facility (`MAX_ACTIVE_ENCOUNTERS_PER_PATIENT_IN_FACILITY`, 5 by default). Close the encounters a recording opens once its take is accepted.
 - Set the level types on the fixture government organizations (the state: `govt_org_type` "state" and `govt_org_children_type` "district"; the district: "district"), or area labels read "State" or "Government".
