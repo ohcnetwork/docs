@@ -1,0 +1,212 @@
+---
+sidebar_position: 18
+description: "Technical reference for the DetectedIssue module in Care EMR: models, specs, enums, resource links and mitigations."
+---
+
+# Detected Issue
+
+Technical reference for the `DetectedIssue` module in Care EMR.
+
+A detected issue records a clinical risk that Care or a user finds in an encounter: a drug interaction, a duplicate therapy, an abnormal result, or a care gap. Each issue belongs to one encounter of one patient. It can point to the records that caused it, and it can hold the notes that describe how staff mitigate it.
+
+**Source:**
+
+- Model: [`care/emr/models/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/detected_issue.py)
+- Specs: [`care/emr/resources/detected_issue/spec.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/spec.py) · [`constants.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/constants.py)
+- Viewsets: [`care/emr/api/viewsets/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/api/viewsets/detected_issue.py)
+- Resource handlers: [`care/emr/utils/resource_reference.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/utils/resource_reference.py)
+- Authorization: [`care/security/authorization/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/authorization/detected_issue.py) · [`care/security/permissions/detected_issue.py`](https://github.com/ohcnetwork/care/blob/develop/care/security/permissions/detected_issue.py)
+
+The Django models are the storage layer. They store `status`, `category` and `severity` as free text, and `code` as a nullable JSON field.
+
+The Pydantic resource specs are the API layer. They define the enums, the validation, and the read and write schemas.
+
+## Models
+
+| Model | Purpose |
+| --- | --- |
+| `DetectedIssue` | One risk found in one encounter of one patient |
+| `DetectedIssueMitigation` | A note that records an action against one issue |
+| `DetectedIssueResource` | A link from one issue to one clinical record that relates to it |
+
+All three extend [`EMRBaseModel`](../foundation/base-model.mdx), which gives `external_id`, `created_date`, `modified_date`, `created_by`, `updated_by`, `history`, `meta` and soft delete through `deleted`.
+
+## `DetectedIssue` fields
+
+| Field | Model type | Spec type | Notes |
+| --- | --- | --- | --- |
+| `status` | `CharField(25)` | `DetectedIssueStatusOptions` | Required on create. Optional on update |
+| `category` | `CharField(25)` | `DetectedIssueCategoryOptions` | Required on create. Optional on update |
+| `severity` | `CharField(25)` | `DetectedIssueSeverityOptions` | Required on create. Optional on update |
+| `note` | `TextField`, nullable | `str \| None` | Free text about the issue. Optional on create and update. New in Care 3.1 (`ohcnetwork/care#3919`) |
+| `code` | `JSONField`, nullable | Not in any spec | The API does not read or write it |
+| `patient` | `FK → emr.Patient`, `PROTECT` | `UUID4` on read | Set by the server from the patient in the URL |
+| `encounter` | `FK → emr.Encounter`, `PROTECT` | `UUID4` | Required on create. The update spec does not have it, so an issue keeps its encounter |
+
+The create spec also takes a `resources` list. The server writes those links after it saves the issue. See "Methods & save behaviour".
+
+## Enum values
+
+### `DetectedIssueStatusOptions` values
+
+| Value | Meaning |
+| --- | --- |
+| `draft` | The issue is not ready for clinical use |
+| `active` | The issue is open |
+| `inactive` | The issue is no longer open |
+| `not_done` | The check did not run |
+| `entered_in_error` | The issue is a mistake |
+
+### `DetectedIssueSeverityOptions` values
+
+| Value | Meaning |
+| --- | --- |
+| `high` | High risk |
+| `moderate` | Moderate risk |
+| `low` | Low risk |
+
+### `DetectedIssueMitigationStatusOptions` values
+
+| Value | Meaning |
+| --- | --- |
+| `active` | The mitigation applies. The model default |
+| `entered_in_error` | The mitigation is a mistake |
+
+### `DetectedIssueResourceType` values
+
+The type of record that an issue links to. Each value has a handler in `resource_reference.py` that reads the record and checks access.
+
+| Value |
+| --- |
+| `diagnostic_report` |
+| `observation` |
+| `condition` |
+| `allergy_intolerance` |
+| `service_request` |
+| `specimen` |
+| `questionnaire_response` |
+| `file_upload` |
+| `immunization` |
+| `medication_request` |
+
+### `DetectedIssueCategoryOptions` values
+
+The category uses the FHIR DetectedIssue category value set, with codes from `http://terminology.hl7.org/CodeSystem/v3-ActCode`. Care leaves out the abstract grouping codes of that code system. These are the groups, with the codes in each:
+
+| Group | Values |
+| --- | --- |
+| Product and interaction alerts | `FOOD`, `TPROD`, `DRG`, `NHP`, `NONRX` |
+| Observation and patient context | `OBSA`, `AGE`, `ADALRT`, `DOSEHINDA`, `DOSELINDA`, `GEALRT`, `PEALRT`, `COND`, `HGHT`, `LACT`, `PREG`, `WGHT` |
+| Reaction, allergy and genetics | `CREACT`, `GEN`, `GEND`, `LAB`, `REACT`, `ALGY`, `INT`, `RREACT`, `RALG`, `RAR`, `RINT` |
+| Therapy and compliance | `PREVINEF`, `COMPLY`, `DUPTHPY`, `DUPTHPCLS`, `DUPTHPGEN`, `ABUSE`, `FRAUD`, `PLYDOC`, `PLYPHRM` |
+| Dose problems | `DACT`, `DOSE`, `DOSECOND`, `DOSEDUR`, `DOSEDURH`, `DOSEDURHIND`, `DOSEDURL`, `DOSEDURLIND`, `DOSEH`, `DOSEHIND`, `DOSEHINDSA`, `DOSEHINDW`, `DOSEIVL`, `DOSEIVLIND`, `DOSEL`, `DOSELIND`, `DOSELINDSA`, `DOSELINDW`, `MDOSE` |
+| Timing problems | `TIME`, `ALRTENDLATE`, `ALRTSTRTLATE`, `ENDLATE`, `STRTLATE`, `TIMING`, `INTERVAL`, `MINFREQ`, `TOOLATE`, `TOOSOON` |
+| Fulfilment and equivalence | `ALLDONE`, `FULFIL`, `NOTACTN`, `NOTEQUIV`, `NOTEQUIVGEN`, `NOTEQUIVTHER`, `HELD` |
+| Record and preference | `HISTORIC`, `PATPREF`, `PATPREFALT`, `CAREGAP`, `CODINGGAP` |
+
+## Related models
+
+### `DetectedIssueMitigation`
+
+A note about an action against one issue.
+
+```text
+detected_issue       → FK DetectedIssue (CASCADE, related_name="mitigation")
+note                 → TextField, required, at least 1 character after strip
+status               → CharField(25), default "active"
+entered_in_error_by  → FK users.User (PROTECT, nullable)
+entered_in_error_at  → DateTimeField (nullable)
+```
+
+A mitigation cannot change its note. The only update is to set `status` to `entered_in_error`. The server then records who made the change and when.
+
+### `DetectedIssueResource`
+
+A link from one issue to one clinical record.
+
+```text
+detected_issue → FK DetectedIssue (CASCADE, related_name="resources")
+resource_type  → CharField(100), one of DetectedIssueResourceType
+resource_id    → UUIDField, the external_id of the record
+metadata       → JSONField, default {}
+```
+
+The `unique_detected_issue_resource` constraint keeps one live link per `resource_type`, `resource_id` and `detected_issue`, for rows where `deleted` is false. A second link to the same record fails with "Resource is already attached to this detected issue".
+
+## Resource specs (API schema)
+
+| Spec class | Role | Fields and behaviour |
+| --- | --- | --- |
+| `DetectedIssueBaseSpec` | shared | `id`, `status`, `category`, `severity`, `note`. `__exclude__ = ["patient", "encounter", "resources"]` |
+| `DetectedIssueCreateSpec` | write · create | Base fields plus `encounter` (UUID4) and `resources` (a list of `DetectedIssueResourceCreateSpec`, default empty). It reads the encounter and holds the resource list for the viewset |
+| `DetectedIssueUpdateSpec` | write · update | `status`, `category`, `severity` and `note`, each with the `MISSING` sentinel. A field that the request leaves out keeps its stored value. The spec has no `encounter` or `resources` |
+| `DetectedIssueListSpec` | read · list | Base fields plus `id`, `patient`, `encounter`, `created_date`, `modified_date`, `created_by` and `updated_by` |
+| `DetectedIssueRetrieveSpec` | read · detail | List fields plus `resources` (`DetectedIssueResourceReadSpec` list) and `mitigation` (`DetectedIssueMitigationReadSpec` list). Also the response of create and update |
+| `DetectedIssueResourceCreateSpec` | write · create | `resource_type`, `resource_id` and `metadata` (default empty) |
+| `DetectedIssueResourceReadSpec` | read | The create fields plus `id`, `detected_issue`, `created_date`, `modified_date`, `created_by` and `updated_by` |
+| `DetectedIssueMitigationCreateSpec` | write · create | `note` only. Care strips the whitespace and refuses an empty note. The spec forbids extra keys |
+| `DetectedIssueMitigationUpdateSpec` | write · update | `status`, which must be `entered_in_error`. The spec forbids extra keys |
+| `DetectedIssueMitigationReadSpec` | read | `id`, `detected_issue`, `note`, `status`, `entered_in_error_by`, `entered_in_error_at`, `created_date`, `modified_date`, `created_by` and `updated_by` |
+| `DetectedIssueResourceLookupRequest` | write (action body) | `encounter`, `resource_type` and `resource_ids` (1 to 100 UUIDs). The body of `by_resources` |
+| `DetectedIssueResolvedResourceSpec` | read (action response) | `resource_type` and `resource`, the rendered record. The response of `resolve` |
+
+## Methods & save behaviour
+
+- **Create.** `perform_create` runs in one transaction. It sets `patient` from the URL, saves the issue, and then creates each entry of `resources` through the resource viewset. So the resource checks of that viewset apply to the nested list.
+- **Patient check.** On create, the encounter of the request must belong to the patient in the URL. If not, the request fails with "Patient does not match the encounter patient".
+- **Resource checks.** Before Care saves a resource link, it reads the record through its handler and checks that the user can read it. The record must also belong to the patient of the issue.
+- **Files.** A `file_upload` link needs a completed, not archived file. Care checks the file through its `file_type`: a `patient` file must be the patient's file, an `encounter`, `consent`, `diagnostic_report`, `service_request` or `referral` file must resolve to the same patient. Other file types are refused.
+- **Mitigation update.** The update sets `status`, `entered_in_error_by` (the current user) and `entered_in_error_at` (the current time), in one locked transaction. It does nothing when the status is already `entered_in_error`.
+
+## API integration notes
+
+### Endpoints
+
+All routes are nested under `/api/v1/patient/{patient_external_id}/`:
+
+| Route | Methods |
+| --- | --- |
+| `detected_issue/` | `GET` list, `POST` create |
+| `detected_issue/{external_id}/` | `GET` detail, `PUT` update, `PATCH` update, `DELETE` |
+| `detected_issue/by_resources/` | `POST`: the issues of an encounter that link to given records |
+| `detected_issue/{detected_issue_external_id}/resources/` | `GET` list, `POST` create, `GET` detail, `DELETE` |
+| `detected_issue/{detected_issue_external_id}/resources/{external_id}/resolve/` | `GET`: the linked record, rendered |
+| `detected_issue/{detected_issue_external_id}/mitigations/` | `GET` list, `POST` create, `GET` detail, `PUT` update |
+
+The list endpoint needs an `encounter` query parameter. Without it, the request fails with "Detected issues are listed per encounter".
+
+### List filters and ordering
+
+| Filter | Values |
+| --- | --- |
+| `encounter` | Required. The encounter whose issues Care returns |
+| `status` | One or more statuses, separated by commas |
+| `category` | One category |
+| `severity` | One severity |
+
+The `status` filter takes several values since Care 3.1 (`ohcnetwork/care#3894`). Ordering is by `created_date` or `modified_date`.
+
+The resource list filters by `resource_type`.
+
+### Authorization
+
+Detected issues use encounter permissions. Care checks them against the facility organizations of the encounter, and of its current location.
+
+| Permission | Covers | Default roles |
+| --- | --- | --- |
+| `can_read_detected_issue` | Read issues, resources and mitigations | Facility Admin, Administrator, Staff, Doctor, Nurse, Volunteer, Pharmacist |
+| `can_write_detected_issue` | Create, update and delete issues, resources and mitigations | Facility Admin, Doctor, Nurse |
+
+Both permissions also name an Admin role (`ADMIN_ROLE`), which the facility screens do not offer. The lists above leave it out.
+
+A write is refused when the encounter is complete. Each resource link also needs read access to the linked record.
+
+## Related
+
+- Reference: [Encounter](./encounter.mdx)
+- Reference: [Patient](../clinical/patient)
+- Reference: [Observation](./observation.mdx)
+- Reference: [Medication request](../medications/medication-request.mdx)
+- Reference: [Service request](./service-request.mdx)
+- Source (model): [detected_issue.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/models/detected_issue.py)
+- Source (specs): [detected_issue/spec.py](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/detected_issue/spec.py)

@@ -67,7 +67,7 @@ In the tables below, the model type is the Django column, and the API column is 
 | `care_team_users` | `ArrayField[int]`, default `[]` | Never returned | Integer user ids taken from `care_team` on every save |
 | `tags` | `ArrayField[int]`, default `[]` | Read as rendered tag configs | Set by `tags` in the create body, `set_tags` and `remove_tags` |
 | `tags_data` | `JSONField`, default `{}` | Never returned | Expiry per tag. See [`tags_data`](#tags_data) |
-| `extensions` | `JSONField`, default `{}` | `dict` on create and update; returned on retrieve | Checked by `ExtensionValidator` against the extensions registered for `encounter` |
+| `extensions` | `JSONField`, default `{}` | `dict` on create and update; returned on list and on retrieve | Checked by `ExtensionValidator` against the extensions registered for `encounter`. Since Care 3.1 (`ohcnetwork/care#3893`), list reads render it too, through `ExtensionListRenderer`; retrieve reads use `ExtensionRetrieveRenderer`. A read returns a key for every registered extension, with an empty object when the record holds no data for it |
 
 ## Enum values
 
@@ -235,8 +235,8 @@ Bed stays are `FacilityLocationEncounter` records in the location module. The re
 | `EncounterSpecBase` | shared | `id`, `status` (required), `period`, `hospitalization`, `priority` (required), `external_identifier`, `discharge_summary_advice`. No `encounter_class` |
 | `EncounterCreateSpec` | write · create | Base fields plus `patient`, `facility`, `organizations` (default `[]`), `appointment` (optional), `encounter_class` (required) and `extensions` |
 | `EncounterUpdateSpec` | write · update | Base fields plus `extensions`. No `patient`, `facility`, `organizations`, `appointment` or `encounter_class` |
-| `EncounterListSpec` | read · list | Base fields plus `patient` (`PatientListSpec`), `facility` (`FacilityBareMinimumSpec`), `status_history`, `encounter_class`, `created_date`, `modified_date`, `tags`, `current_location` (`FacilityLocationMinimalListSpec` or `null`) and `care_team` |
-| `EncounterRetrieveSpec` | read · detail | List fields, with `patient` as `PatientRetrieveSpec`, plus `appointment` (`TokenBookingReadSpec`), `created_by`, `updated_by`, `organizations` (`FacilityOrganizationReadSpec` list), `location_history`, `extensions` and `permissions` |
+| `EncounterListSpec` | read · list | Base fields plus `patient` (`PatientListSpec`), `facility` (`FacilityBareMinimumSpec`), `status_history`, `encounter_class`, `created_date`, `modified_date`, `tags`, `current_location` (`FacilityLocationMinimalListSpec` or `null`), `care_team` and `extensions` (through `ExtensionListRenderer`) |
+| `EncounterRetrieveSpec` | read · detail | List fields, with `patient` as `PatientRetrieveSpec`, plus `appointment` (`TokenBookingReadSpec`), `created_by`, `updated_by`, `organizations` (`FacilityOrganizationReadSpec` list), `location_history`, `extensions` (through `ExtensionRetrieveRenderer`) and `permissions` |
 | `HospitalizationSpec` | nested | See [`HospitalizationSpec`](#hospitalizationspec-hospitalization) |
 | `EncounterCareTeamMemberSpec` | nested · write | `user_id` (`UUID4`) and `role` (a coding bound to `system-practitioner-role-code`) |
 | `EncounterCareTeamMemberWriteSpec` | write · care team | `members`: a list of `EncounterCareTeamMemberSpec` |

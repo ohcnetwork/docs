@@ -248,6 +248,10 @@ A list request must carry `encounter` or `location`. Without either, Care refuse
 
 With `location`, the list returns the requests whose locations include that location. With `encounter`, it returns that encounter's requests.
 
+With `encounter` and `show_all=true`, the list returns every request of that encounter's patient in the facility, not only the ones of that encounter. Care still checks the permissions against the encounter in the request. `show_all` is new in Care 3.1 (`ohcnetwork/care#3883`).
+
+The scope rules also apply to a superuser: a list still needs `encounter` or `location`.
+
 | Filter | Matches |
 | --- | --- |
 | `status` | Status value, case-insensitive |
@@ -256,7 +260,8 @@ With `location`, the list returns the requests whose locations include that loca
 | `priority` | Priority value |
 | `intent` | Intent value |
 | `do_not_perform` | The do-not-perform flag |
-| `encounter` | The encounter |
+| `encounter` | The encounter. The viewset applies it, not the filter class |
+| `show_all` | With `encounter`: `true` widens the list to the whole patient within the facility |
 | `encounter_class` | The encounter's class, case-insensitive |
 | `patient` | The patient |
 | `requester` | The requester |
@@ -295,6 +300,7 @@ The plain create and `apply_activity_definition` run no status check, so a new r
 | --- | --- |
 | Each `locations` UUID must be a location of the facility | "Location with id ... not found" |
 | `healthcare_service` must be in the request's facility | "Healthcare Service must be from the same facility" |
+| `healthcare_service` must exist | 404 `object_not_found`. Since Care 3.1 (`ohcnetwork/care#3915`), an unknown healthcare service answers 404, not a server error |
 | `requester` must be a member of the facility (plain create only) | "requester must be a member of the facility" |
 | A list needs `location` or `encounter` | "Location or encounter is required" |
 | No questionnaire may use the slug `service_request` | "Slug cannot shadow internal question types" |

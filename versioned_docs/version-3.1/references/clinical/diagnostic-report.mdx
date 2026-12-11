@@ -260,6 +260,7 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | Retrieve | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | None | The detail read shape |
 | Update | `PUT` or `PATCH /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | `DiagnosticReportUpdateSpec` | Approval is an update with `status` `final` |
 | Enter results | `POST /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/upsert_observations/` | `observations` list | See "Entering results" above |
+| Unique codes | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/get_unique_reports/` | None | The distinct `code` codings of the patient's reports. Takes the same list filters. New in Care 3.1 (`ohcnetwork/care#3921`) |
 | Delete | None | None | No destroy action |
 
 - Successful list, retrieve, create and update calls answer HTTP 200. Create answers 200 with the new report, not 201.
@@ -278,6 +279,12 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | `offset` | Reports to skip |
 
 The list body is `count` (the total) and `results`, with no next or previous links. Without `ordering`, the list returns the newest reports first.
+
+### Unique report codes
+
+`get_unique_reports` answers with a plain list of `Coding` objects: one for each distinct `system` and `code` pair in the patient's reports. It leaves out reports with no code, and takes the display of the newest report for each pair. The same list filters apply, so `?status=final` returns only the codes of final reports.
+
+The action uses the same queryset as the list, so a caller that passes `service_request` or `encounter` gets the access of that scope. Without such a parameter, a caller who is not a superuser needs the clinical-data permissions of the list.
 
 ### Authorization
 

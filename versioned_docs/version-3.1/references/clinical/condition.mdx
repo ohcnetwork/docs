@@ -47,7 +47,7 @@ Each table gives the storage type from the Django model and the API shape from t
 | Field | Storage type | API shape | Notes |
 | --- | --- | --- | --- |
 | `code` | `JSONField` (`default=dict`), not null | Write: `ValueSetBoundCoding`, bound to `system-condition-code` (diagnosis API) or `system-symptom-code` (symptom API). Read: `Coding` | Required on create and update. The `name` list filter searches its `display` |
-| `body_site` | `JSONField` (`default=dict`), not null | Not in `ConditionReadSpec` or the update specs | The read and update schemas do not return or change it |
+| `body_site` | `JSONField` (`default=dict`), not null | Write: `ValueSetBoundCoding`, bound to `system-body-site-observation`. Read: `Coding \| None` | Optional on create and update. New in Care 3.1 (`ohcnetwork/care#3882`): before that change, no spec read or wrote it |
 
 ### Timing
 
@@ -153,6 +153,12 @@ On write, `code` is a `ValueSetBoundCoding`. Care checks the coding against the 
 
 On read, `ConditionReadSpec` types `code` as a plain `Coding`, not as a bound coding. For the `Coding` keys, see [`common/coding.py`](https://github.com/ohcnetwork/care/blob/develop/care/emr/resources/common/coding.py).
 
+### `body_site`
+
+On write, `body_site` is a `ValueSetBoundCoding` bound to the Body Site value set. It is optional, so a request can leave it out or send `null`.
+
+On read, `ConditionReadSpec` types it as `Coding | None`.
+
 ## Related models
 
 `Condition` has two foreign keys to clinical records.
@@ -172,12 +178,12 @@ Both APIs read with `ConditionReadSpec`.
 
 | Spec class | Role | Fields and behaviour |
 | --- | --- | --- |
-| `ConditionSpec` | Diagnosis API: create, and upsert datapoints without `id` | Required: `verification_status`, `code` (Condition value set), `encounter` (UUID4), `category`. Optional fields include `clinical_status`, `severity`, `onset`, `abatement` and `note`. Checks that the encounter exists. On create, sets `encounter` and takes `patient` from it |
+| `ConditionSpec` | Diagnosis API: create, and upsert datapoints without `id` | Required: `verification_status`, `code` (Condition value set), `encounter` (UUID4), `category`. Optional fields include `clinical_status`, `severity`, `body_site` (Body Site value set), `onset`, `abatement` and `note`. Checks that the encounter exists. On create, sets `encounter` and takes `patient` from it |
 | `SymptomSpec` | Symptom API: create, and upsert datapoints without `id` | Extends `ConditionSpec` and binds `code` to the Symptom value set. The API then saves `category` as `problem_list_item` |
-| `ConditionUpdateSpec` | Diagnosis API: update, and upsert datapoints with `id` | Extends `BaseConditionSpec`. Required: `verification_status`, `code` (Condition value set). Optional: `clinical_status`, `severity`, `onset`, `abatement`, `note`. Does not take `encounter` or `category` |
+| `ConditionUpdateSpec` | Diagnosis API: update, and upsert datapoints with `id` | Extends `BaseConditionSpec`. Required: `verification_status`, `code` (Condition value set). Optional: `clinical_status`, `severity`, `body_site` (Body Site value set), `onset`, `abatement`, `note`. Does not take `encounter` or `category` |
 | `SymptomUpdateSpec` | Symptom API: update, and upsert datapoints with `id` | Extends `ConditionUpdateSpec` and binds `code` to the Symptom value set |
 | `ChronicConditionUpdateSpec` | Not used | Extends `ConditionUpdateSpec` and adds `encounter` (UUID4). No viewset uses it |
-| `ConditionReadSpec` | Both APIs: read | `id` (the record's `external_id`), `clinical_status`, `verification_status`, `category`, `severity` (each `str`), `code` (`Coding`), `encounter` (UUID4), `onset`, `abatement`, `created_by`, `updated_by`, `note`, `created_date`, `modified_date`. It has no `criticality` field |
+| `ConditionReadSpec` | Both APIs: read | `id` (the record's `external_id`), `clinical_status`, `verification_status`, `category`, `severity` (each `str`), `code` (`Coding`), `body_site` (`Coding \| None`), `encounter` (UUID4), `onset`, `abatement`, `created_by`, `updated_by`, `note`, `created_date`, `modified_date`. It has no `criticality` field |
 | `ConditionOnSetSpec` | Nested: shape of `onset` | `onset_datetime`, `onset_age`, `onset_string`, `note` |
 | `ConditionAbatementSpec` | Nested: shape of `abatement` | `abatement_datetime`, `abatement_age`, `abatement_string`, `note` |
 
@@ -187,6 +193,7 @@ Both APIs read with `ConditionReadSpec`.
 | --- | --- | --- | --- | --- |
 | `ConditionSpec`, `ConditionUpdateSpec`, `ChronicConditionUpdateSpec` | Condition | `CARE_CODITION_CODE_VALUESET` | `system-condition-code` | SNOMED CT concepts `is-a` `64572001` |
 | `SymptomSpec`, `SymptomUpdateSpec` | Symptom | `CARE_SYMPTOM_CODE_VALUESET` | `system-symptom-code` | SNOMED CT concepts that match the constraint `< 404684003 MINUS << 64572001` |
+| Every write spec (field `body_site`) | Body Site | `CARE_BODY_SITE_VALUESET` | `system-body-site-observation` | A fixed list of SNOMED CT body structure concepts |
 
 The Symptom constraint takes the descendants of `404684003` that are not `64572001` or a descendant of `64572001`. So, by default, no code is in both value sets.
 
@@ -205,6 +212,7 @@ Care's frontend searches the same value sets. The symptom search uses `system-sy
 - `verification_status`, `code`, `encounter` and `category` are required on create, by both APIs.
 - `verification_status` and `code` are required on update.
 - `code` must hold a code from the bound value set, on create and on update.
+- `body_site`, when a request sends it, must hold a code from the Body Site value set.
 - The encounter in the request must exist. Otherwise the request fails with "Encounter not found".
 - The condition's encounter must belong to the patient in the URL. Otherwise the request fails with "Patient external ID mismatch with encounter's patient".
 - `onset.onset_datetime` cannot be in the future: "Onset date cannot be in the future". `abatement.abatement_datetime` has no such check.
