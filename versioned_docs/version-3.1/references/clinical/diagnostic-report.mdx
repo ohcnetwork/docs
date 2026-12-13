@@ -260,6 +260,7 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | Retrieve | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | None | The detail read shape |
 | Update | `PUT` or `PATCH /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | `DiagnosticReportUpdateSpec` | Approval is an update with `status` `final` |
 | Enter results | `POST /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/upsert_observations/` | `observations` list | See "Entering results" above |
+| List the distinct codes | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/get_unique_reports/` | None | A `Coding` list, one per distinct report code. Takes the list filters |
 | Delete | None | None | No destroy action |
 
 - Successful list, retrieve, create and update calls answer HTTP 200. Create answers 200 with the new report, not 201.
@@ -278,6 +279,8 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | `offset` | Reports to skip |
 
 The list body is `count` (the total) and `results`, with no next or previous links. Without `ordering`, the list returns the newest reports first.
+
+`get_unique_reports` applies the same filters and the same read checks as the list, then returns a plain `Coding` list: one coding per distinct `code.system` and `code.code`, taken from the newest report with that pair. Reports with no code are left out, and the response is not paginated. Use it to offer the codes a patient actually has, for example in a report filter.
 
 ### Authorization
 
@@ -347,6 +350,23 @@ The Care frontend makes only three kinds of report write.
 - No screen sets `registered`, `partial` or `modified`, edits the note, or changes the category or code after create.
 - The encounter's **Diagnostic Reports** tab lists reports with the `encounter` filter. The print preview for a whole service request lists only `final` reports, with `service_request` and `status=final`.
 - The service request page takes its reports from the service request detail, not from the report list.
+
+### Patient OTP access
+
+A patient who signs in with an OTP can read their own reports through a separate, read-only API.
+
+| Action | Method and path |
+| --- | --- |
+| List | `GET /api/v1/otp/diagnostic_report/` |
+| Retrieve | `GET /api/v1/otp/diagnostic_report/{external_id}/` |
+
+- `OTPDiagnosticReportReadSpec` returns `id`, `encounter_id`, `status`, `category`, `code`, `created_date` and `modified_date`. `OTPDiagnosticReportRetrieveSpec` adds `conclusion` and `observations`. Each observation gives `id`, `status`, `main_code`, `effective_datetime`, `value_type`, `value`, `interpretation`, `reference_range` and `component`.
+- The queryset is scoped to the non-deleted patients whose phone number is the caller's verified number. There is no permission check and no write action.
+- The deployment setting `OTP_QUERYSET_ENABLED` controls the API. It is `False` by default, and the list is empty while it is off.
+- Each resource also takes an optional filter from an environment variable: `OTP_DIAGNOSTIC_REPORT_FILTERS` and `OTP_OBSERVATION_FILTERS`. The value is a JSON list of rules, each with a field `name` and `properties` of `lookup_expr` (default `exact`) and `value`. Every rule must match. Put a field path or a transform in `name`, not in `lookup_expr`.
+- An unset or empty filter shares every row of that resource, drafts included. Set the filters you need before you turn the switch on.
+- Invalid JSON or an unknown field hides that resource, and the server logs the error. Request filters can only narrow the result further.
+- The list filters are `facility`, `status` (multi-select), `encounter`, `patient` and `created_date` (a range).
 
 ### Other integrations
 

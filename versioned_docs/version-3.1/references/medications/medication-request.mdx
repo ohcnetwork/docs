@@ -450,6 +450,21 @@ Lists are paginated with `limit` and `offset` (default 14, at most 200) and retu
 - An empty list fails with "No datapoints provided". More than `MAX_DATAPOINTS_PER_UPSERT` items (100 by default, set by environment variable) fails with "Too many datapoints provided".
 - All items run in one transaction. If any item fails, nothing is saved and the response is HTTP 400 with one result per item.
 
+### Patient OTP access
+
+A patient who signs in with an OTP can read their own prescriptions through a separate, read-only API.
+
+| Action | Method and path |
+| --- | --- |
+| List | `GET /api/v1/otp/medication_prescription/` |
+| Retrieve | `GET /api/v1/otp/medication_prescription/{external_id}/` |
+
+- `OTPMedicationPrescriptionReadSpec` returns `id`, `encounter_id`, `status`, `name`, `created_date` and `modified_date`. `OTPMedicationPrescriptionRetrieveSpec` adds `medications`. Each medication gives `id`, `status`, `intent`, `do_not_perform`, `medication`, `requested_product` (its `name` only), `dosage_instruction` and `authored_on`.
+- The queryset is scoped to the non-deleted patients whose phone number is the caller's verified number. There is no permission check and no write action.
+- The deployment setting `OTP_QUERYSET_ENABLED` controls the API. It is `False` by default, and the list is empty while it is off.
+- `OTP_MEDICATION_REQUEST_PRESCRIPTION_FILTERS` and `OTP_MEDICATION_REQUEST_FILTERS` narrow what is shared. Each is a JSON list of rules, with a field `name` and `properties` of `lookup_expr` (default `exact`) and `value`. Every rule must match. An unset filter shares every row, drafts included, so set the filters you need before you turn the switch on. Invalid JSON or an unknown field hides that resource.
+- The list filters are `facility`, `status` (multi-select), `encounter`, `patient` and `created_date` (a range).
+
 ### Notes
 
 - Send each coded field as one `Coding` object, `{system, version, code, display}`, with a `code` from the bound value set.

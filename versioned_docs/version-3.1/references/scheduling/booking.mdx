@@ -135,6 +135,7 @@ Every spec extends `EMRResource` ([`base.py`](https://github.com/ohcnetwork/care
 - List filters: `status` (multi-select), `date` range on the slot start date, `slot`, `patient`, and facility tags (`SingleFacilityTagFilter`). Ordering: `created_date`, `token_slot__start_datetime`.
 - Other `TokenBookingViewSet` actions: `available_users` (practitioner resources in the facility, optionally filtered by `organization_ids`), `set_tags` / `remove_tags` (`EMRTagMixin`, tag resource `token_booking`), and `execute_action` (runs one performable action of the `appointment` context; `PERFORM_INDEPENDENT_ACTIONS = True`).
 - The OTP flow (`otp/slots`) books and cancels through the same handlers with `booked_by = None`, and returns `TokenBookingOTPReadSpec`.
+- `otp/slots/get_appointments` lists the bookings of every non-deleted patient with the caller's verified phone number. `TokenBookingOTPReadSpec` adds `associated_encounter`: an `OTPEncounterBaseSpec` with `id`, `status`, `period` (its `start` and `end` only) and `priority`. It stays `{}` unless the encounter is not deleted, belongs to the booking's patient, and is in the slot resource's facility.
 
 ## Related
 

@@ -97,6 +97,8 @@ A tag is scoped to at most one owner — an instance-wide organization, a facili
 | `supply_request_order` |
 | `supply_delivery_order` |
 | `account` |
+| `location` |
+| `product_knowledge` |
 
 ### `TagStatus` values
 
@@ -158,6 +160,8 @@ Every spec extends `EMRResource` (`care/emr/resources/base.py`), which supplies 
 | `TagConfigRetrieveSpec` | read · detail | Extends read spec + `created_by` (`dict`), `updated_by` (`dict`), `facility_organization` (`dict \| None`), `organization` (`dict \| None`). Adds audit users and full org/facility-org serialization |
 
 ### Write-spec validation (`TagConfigWriteSpec`)
+
+`TagConfigBaseSpec` has a `@field_validator("display")` that both write specs inherit. It strips the outer whitespace from `display` and stores the stripped value. A `display` of only whitespace is rejected with `ValueError("Display cannot be empty")`. Two tag configs that differ only in surrounding whitespace are therefore saved the same way.
 
 Two `@model_validator(mode="after")` checks run before deserialization:
 
