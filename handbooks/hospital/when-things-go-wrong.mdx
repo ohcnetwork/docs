@@ -1,0 +1,388 @@
+---
+sidebar_position: 4
+title: When things go wrong
+description: "Problems that hospital staff meet in Care 3.1, grouped by area, with why each one happens and what to do."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+
+# When things go wrong
+
+This page lists problems that hospital staff meet in Care 3.1, grouped by area. Each problem is named by what you see or what you tried to do, and says why it happens and what to do.
+
+## Patients and appointments
+
+### The same patient is registered twice
+
+Why: Each registration creates its own patient record.
+
+What to do: <FlowLink id="clinical/patient/search-patient">Search for the patient</FlowLink> before you register a new one. When you enter the phone number in the registration form, Care looks for patients with the same number. If Care shows **Patient Records Found**, look for the patient in the list. Use one record for the patient. Ask your Care administrator about the other record.
+
+### You cannot change a patient's details or tags
+
+Why: You need a role on the patient. A role in Administration counts only while the patient has an open encounter.
+
+What to do: <FlowLink id="clinical/patient/update-patient-details">Change the details</FlowLink> while the patient has an open encounter, for example during the visit. If the front office must change details at other times, ask your Care administrator about the global patient edit setting.
+
+### The appointment cannot be cancelled or rescheduled
+
+Why: Its fee is on a bill (invoice) that is issued or balanced, and Care shows "Cannot cancel charge item in a non-draft invoice".
+
+What to do: Ask your hospital administrator to cancel the bill. Then <FlowLink id="scheduling/appointment/cancel-appointment">cancel</FlowLink> or <FlowLink id="scheduling/appointment/reschedule-appointment">reschedule</FlowLink> the appointment. The payment stays active on the cancelled bill. If you cancelled the appointment, return the money as in [The patient needs money back](#the-patient-needs-money-back). If you rescheduled it, the new appointment has a new charge. Bill it, and handle the old payment as in [A bill has a mistake](#a-bill-has-a-mistake).
+
+### Check-In or Start Consultation is not available
+
+Why: Care offers both only from one day before to one day after the start of the appointment's slot. **Start Consultation** also needs a Booked or Checked-In appointment.
+
+What to do: Check the date and time of the slot on the appointment. If the patient came on another day, reschedule the appointment to a slot on that day. If its fee is on an issued or balanced bill, first follow [The appointment cannot be cancelled or rescheduled](#the-appointment-cannot-be-cancelled-or-rescheduled).
+
+### Start Consultation fails for the front office
+
+Why: Starting a consultation creates an encounter, and by default the Staff role cannot create encounters. Care shows "You do not have permission to create encounter".
+
+What to do: Ask the doctor or the nurse to <FlowLink id="scheduling/appointment/start-consultation">start the consultation</FlowLink>.
+
+### The appointment cannot get another token
+
+Why: An appointment can have only one token, even after that token is cancelled. Care shows "Token already generated".
+
+What to do: If the token is not cancelled, open the patient's tokens and <FlowLink id="scheduling/token/view-patient-tokens">print the token</FlowLink> again. If the token was cancelled, the appointment keeps its status. Tell the doctor. The doctor can still <FlowLink id="scheduling/appointment/find-appointments">open the appointment</FlowLink> from **Appointments** and start the consultation there.
+
+### A doctor's leave cannot be added
+
+Why: Leave is a schedule exception in Care, and the slots that it covers must be free of appointments. Otherwise Care shows "There are bookings during this exception".
+
+What to do: Reschedule or cancel the appointments in that time. For an appointment whose fee is on an issued or balanced bill, see [The appointment cannot be cancelled or rescheduled](#the-appointment-cannot-be-cancelled-or-rescheduled). Then <FlowLink id="scheduling/exception/create-schedule-exception">add the exception</FlowLink> again.
+
+### The patient has too many appointments or encounters
+
+Why: By default, a patient can have at most 10 upcoming appointments, counted at all facilities, and 5 encounters that are not closed at your hospital. Discharged encounters count. Care shows "Patient already has maximum number of appointments (10)" or "Patient already has maximum number of active encounters (5) in the facility".
+
+What to do: Complete the encounters that are over, for example an emergency (casualty) encounter after the patient was admitted. Cancel the appointments that the patient no longer needs. For an appointment whose fee is on an issued or balanced bill, see [The appointment cannot be cancelled or rescheduled](#the-appointment-cannot-be-cancelled-or-rescheduled). Then try again.
+
+### The encounter was completed too early
+
+Why: A completed encounter can be restarted only within the restart limit of your installation, which is 0 hours by default.
+
+What to do: Ask your Care administrator whether your installation lets you <FlowLink id="clinical/encounter/restart-encounter">restart an encounter</FlowLink>. If it does not, record the rest of the care in a new encounter. Add bed charges and generate the discharge summary before you complete an inpatient encounter.
+
+### The encounter has the wrong type
+
+Why: The encounter type is set once, when the encounter is created.
+
+What to do: <FlowLink id="clinical/encounter/update-encounter-details">Mark the encounter Entered in error</FlowLink>. Then <FlowLink id="clinical/encounter/create-encounter">create a new encounter</FlowLink> with the right type, for example Emergency.
+
+## Billing and payments
+
+### A bill has a mistake
+
+Why: The items of a bill can be changed while the bill is a draft. An issued or balanced bill must be cancelled first. By default, only the Facility Admin role can cancel a bill, or change the price or quantity of a charge item.
+
+What to do: On a draft bill, <FlowLink id="billing/invoice/edit-invoice-items">remove the wrong item</FlowLink>. To change its price or quantity, ask your hospital administrator to <FlowLink id="billing/charge-item/edit-charge-item">fix the charge item</FlowLink>. Then add the item to the bill again.
+
+On an issued or balanced bill, ask your hospital administrator to cancel the bill. Cancelling puts the charge items back to Billable, so that you can add them to a new bill. The payments on the cancelled bill stay active, and the new bill does not count them. Ask your hospital administrator to cancel those payments too. Then issue the new bill, and record the payment again.
+
+If **Can Edit Charge Item** is cleared on the price definition, Care keeps the old price and quantity.
+
+<Flow id="billing/invoice/cancel-invoice" />
+
+:::info[Hospital policy]
+By default, only the Facility Admin role can cancel bills and payments. Other billing roles can cancel them only within a period that your installation sets, 0 minutes by default. Decide who may ask for a cancellation, how soon after the bill, and who checks the reason.
+:::
+
+### A payment has the wrong payment method
+
+Why: The payment method is set when the payment is recorded.
+
+What to do: Ask your hospital administrator to cancel the payment. The bill stays Balanced, so ask them to cancel the bill too. Then <FlowLink id="billing/invoice/create-invoice">create a new bill</FlowLink>, issue it, and record the payment again with the right method.
+
+<Flow id="billing/payment-reconciliation/cancel-payment" />
+
+### The bill still shows unpaid after the payment
+
+Why: In Care, a bill is paid when it is Balanced. Care marks it Balanced by itself only when the payments, less any credit notes, equal the bill total exactly.
+
+What to do: Check the payments on the bill. If they cover the bill, <FlowLink id="billing/invoice/mark-invoice-balanced">mark the bill as balanced</FlowLink>. If the patient paid only a part, record the rest as another payment.
+
+:::info[Hospital policy]
+Care lets anyone who can write bills mark a bill Balanced without full payment. The unpaid part stays as the account's amount due, and a consultation bill marked Balanced starts the revisit period. Decide who may do this, and when.
+:::
+
+### The payment form shows the full bill total
+
+Why: Care fills **Amount Paid** with the full bill total, not the Amount Due.
+
+What to do: Check the Amount Due on the form. If the bill already has payments, or the patient pays only a part, change the amount. Then <FlowLink id="billing/payment-reconciliation/record-payment">record the payment</FlowLink>.
+
+### Print Receipt opens the bill
+
+Why: **Print Receipt** in the payment form opens the print page of the bill, not the receipt.
+
+What to do: Open the payment, and <FlowLink id="billing/payment-reconciliation/print-payment-receipt">print its receipt</FlowLink> from there.
+
+### Care refuses the location of the payment
+
+Why: By default, each payment needs a location, such as the cash counter. You need a role in a department of that location or in Administration, otherwise Care shows "You do not have permission to given location".
+
+What to do: Select another location where you work. If the counter is yours, ask your hospital administrator to <FlowLink id="facility/location/manage-location-organizations">link the location to your department</FlowLink>.
+
+### The account totals look wrong
+
+Why: **Total Billable** changes only when someone rebalances the account, changes a bill, records a payment or moves charge items to another account.
+
+What to do: Ask your hospital administrator to rebalance the account. By default, only the Facility Admin role can do this.
+
+<Flow id="billing/account/rebalance-account" />
+
+### Charges went to a new account
+
+Why: Care puts the charges that it creates by itself on the patient's Active, Open account. If there is none, Care creates a new account named with the patient's name and the date.
+
+What to do: Open the new account. Move its Billable charge items that are on no bill to the right account with **Change Account**. Move charge items only between accounts that are not Closed Completed. The front office and billing can do this.
+
+<Flow id="billing/charge-item/move-charge-items" />
+
+### A new account cannot be created for the patient
+
+Why: A patient can have only one Active, Open account at your hospital. Care shows "Active account already exists for this patient".
+
+What to do: Use the open account. For an admission that needs its own account, ask your hospital administrator to admit the patient with **Create New Account**. It moves the old account to Care Completed and opens a new one. By default, a doctor or a nurse can select only **System Default**.
+
+### The account cannot be closed
+
+Why: By default, only the Facility Admin role can close an account. Care shows "You are not authorized to update accounts".
+
+What to do: Ask your hospital administrator to <FlowLink id="billing/account/settle-and-close-account">settle and close the account</FlowLink>.
+
+### The patient needs money back
+
+Why: Care returns money as a credit note, a payment that records a refund. Returned medicines go back to stock through a medication return, which by default only the Facility Admin role records.
+
+What to do: <FlowLink id="billing/payment-reconciliation/record-credit-note">Record a credit note</FlowLink> on the patient's account. For returned medicines, see [Care refuses Create Return](#care-refuses-create-return).
+
+### Discounts stopped applying to new charges
+
+Why: The discount configuration limits how many discounts Care applies to each charge item. If someone saved it at 0, new charge items get no discounts. The form starts at 0 when your facility in Care has no saved configuration.
+
+What to do: Open the <FlowLink id="billing/billing-settings/set-discount-configuration">discount configuration</FlowLink>. Enter the number of discounts that you need in **Maximum Applicable Discounts**, and save it. Charge items that exist already keep their old configuration.
+
+## Admission, beds and discharge
+
+### The admission has no bed or no account
+
+Why: By default, only the Facility Admin role can pick a bed or an account choice at admission. A doctor or a nurse can use only **System Default**. If they pick a bed, Care admits the patient but saves no bed, care team or account link.
+
+What to do: Do not admit the patient again, because that creates a second Inpatient encounter. In the encounter that Care opened, <FlowLink id="clinical/care-team/add-care-team-members">add the care team</FlowLink>. Ask your hospital administrator to assign the bed and to <FlowLink id="billing/account/link-encounter-to-account">link the encounter to the account</FlowLink>. If the patient has no account, your hospital administrator can create one from the encounter.
+
+At the next admission, leave **Bed** empty if you are a doctor or a nurse.
+
+<Flow id="clinical/encounter/assign-encounter-location" />
+
+### Billing finds no account for the advance
+
+Why: The admission used **System Default**, and the patient had no open account.
+
+What to do: Ask your hospital administrator to create an account from the **Account** card of the encounter. See [The admission has no bed or no account](#the-admission-has-no-bed-or-no-account). Then <FlowLink id="billing/payment-reconciliation/record-advance-payment">record the advance</FlowLink> on that account.
+
+### A ward nurse cannot find the patient
+
+Why: The encounter list opens on the encounters created today. It shows an encounter only if you hold a role in one of its departments, or in a department of its current location. An inpatient without a bed has no current location. Care team members also need a role in one of these departments.
+
+What to do: Open the Inpatient list, which has no date filter, or find the bed in **Search by Location**. If the patient is still missing, ask your hospital administrator to assign the patient's bed in your ward. You can also ask the doctor or your hospital administrator to <FlowLink id="clinical/encounter/manage-encounter-departments">add the ward's department</FlowLink> to the encounter.
+
+### A nurse cannot move the patient to another bed
+
+Why: Care saves the bed stay and the change to the bed together. By default, only the Facility Admin role holds every permission that this needs.
+
+What to do: Ask your hospital administrator to move the patient, as in [The admission has no bed or no account](#the-admission-has-no-bed-or-no-account).
+
+### The bed stays occupied after discharge
+
+Why: Care frees the bed when someone completes the bed stay or the encounter. After a discharge, the patient keeps the bed.
+
+What to do: After the patient leaves, generate the discharge summary, and check that billing has added the bed charges. Then <FlowLink id="clinical/encounter/complete-encounter">complete the encounter</FlowLink>.
+
+### Bed charges fail with Invalid service resource
+
+Why: The encounter is Completed, Cancelled, Entered in error or Discontinued. Bed charges go on an encounter only before that.
+
+What to do: Check the encounter's status. Add bed charges before anyone completes the encounter. If they were missed, follow your hospital's rule for this case.
+
+<Flow id="billing/charge-item/add-bed-charges" />
+
+:::info[Hospital policy]
+Add bed charges while the encounter is open. Decide how the ward tells billing about a discharge, and who checks the bed charges before an inpatient encounter is completed. Decide what billing does if they were missed.
+:::
+
+### The Bed Charge Items tab shows No encounter associated
+
+Why: The tab shows the bed stays of the account's primary encounter. **No encounter associated** means that the account has no primary encounter, often after an admission with **System Default**.
+
+The tab can also show **No locations**. Then the primary encounter has no bed stay, often because a doctor or a nurse admitted the patient without a bed.
+
+What to do: For **No encounter associated**, ask your hospital administrator to link the encounter to the account. See [The admission has no bed or no account](#the-admission-has-no-bed-or-no-account). For **No locations**, ask your hospital administrator to assign the bed. Then add the bed charges.
+
+### The discharge summary cannot be generated
+
+Why: After the encounter is completed, by default only the Facility Admin role can generate its discharge summary. Care also needs an Active Discharge Summary template in your facility in Care.
+
+What to do: <FlowLink id="platform/report-template/generate-and-view-a-report">Generate the discharge summary</FlowLink> before you complete the encounter. For a completed encounter, ask your hospital administrator to generate it. If there is no Discharge Summary template, ask your hospital administrator for one.
+
+### Discharging an emergency encounter
+
+Why: Emergency and Observation encounters are discharged from the encounter form. Their side panel offers **Mark as Completed**.
+
+What to do: <FlowLink id="clinical/encounter/discharge-patient">Discharge the patient</FlowLink> from the encounter form. The task page shows how for Emergency and Observation encounters.
+
+## Lab and imaging
+
+### The front office cannot order a test
+
+Why: A test order (service request) needs an encounter, and the Staff role cannot create encounters or service requests.
+
+What to do: Ask a doctor or a nurse to <FlowLink id="clinical/service-request/create-a-service-request">order the test</FlowLink> in the patient's encounter.
+
+### A test is not on the lab's list
+
+Why: The lab's list shows one status at a time, and only the requests that name this location.
+
+What to do: Check the other tabs, such as **On Hold**, **Completed** and **Draft**. If the test is still missing, ask your hospital administrator to check which locations the test names.
+
+<Flow id="clinical/service-request/find-service-requests-for-a-location" />
+
+### Lab staff cannot collect a specimen or save results
+
+Why: By default, collecting specimens and entering results need the Doctor, Nurse or Facility Admin role. Care shows "Failed to update specimen" or "You do not have permission to write this diagnostic report".
+
+What to do: Ask your hospital administrator for the role that your hospital uses for lab work, in the lab's department. Your Care administrator can also create a new role for the lab. Then <FlowLink id="clinical/specimen/collect-a-specimen">collect the specimen</FlowLink> again.
+
+:::info[Hospital policy]
+Anyone who can enter results can also approve them. Decide who approves results in your lab.
+:::
+
+### Results cannot be entered from the encounter
+
+Why: The encounter is closed.
+
+What to do: Open the request from the lab's list, and <FlowLink id="clinical/diagnostic-report/enter-diagnostic-report-results">enter the results</FlowLink> there.
+
+### Mark as Complete is disabled on the request
+
+Why: A report of the request is pending final review. Unpaid charges and specimens that are not collected show only as reminders.
+
+What to do: <FlowLink id="clinical/diagnostic-report/review-and-approve-diagnostic-report-results">Review and approve</FlowLink> each pending report. Then <FlowLink id="clinical/service-request/complete-a-service-request">complete the request</FlowLink>.
+
+### A test order cannot be cancelled
+
+Why: Its charges are on an issued or balanced bill, and Care shows "Cannot cancel charge item in a non-draft invoice".
+
+What to do: Ask your hospital administrator to cancel the bill first, as in [A bill has a mistake](#a-bill-has-a-mistake). Then <FlowLink id="clinical/service-request/cancel-a-service-request">cancel the order</FlowLink>.
+
+## Pharmacy
+
+### Complete Dispense is disabled
+
+Why: Care enables **Complete Dispense** only when every charge of the order is on a Balanced bill. The footer says **Settle all pending invoices before completing the dispense.**
+
+What to do: Collect the payment. If your hospital allows it, mark the bill as balanced without full payment.
+
+<Flow id="medications/medication-dispense/complete-dispense-order" />
+
+### There is not enough stock to bill the medicines
+
+Why: Care shows **No Stock** when the pharmacy has no stock of the product that can be dispensed. It shows **Insufficient stock** when the quantity is more than the stock of the lot.
+
+What to do: Select another lot that has enough stock. If no lot has enough, ask your hospital administrator who raises stock requests to stores for the pharmacy. By default, the Pharmacist role cannot <FlowLink id="supply/supply-request/raise-supply-request">raise a stock request</FlowLink>.
+
+### A pharmacist cannot sell without a prescription
+
+Why: A sale without a prescription needs an encounter, and the Pharmacist role cannot list or create encounters.
+
+What to do: Ask your hospital administrator to <FlowLink id="medications/medication-dispense/dispense-without-prescription">make the sale</FlowLink>.
+
+### Care refuses Create Return
+
+Why: By default, only the Facility Admin role can record a return. Care prices the refund at the current price of each product.
+
+What to do: Ask your hospital administrator to <FlowLink id="medications/medication-dispense/return-medicines">record the return</FlowLink>. Compare the refund bill with the patient's bill before you pay out the refund.
+
+### A dispense order cannot be cancelled
+
+Why: The order has an issued or balanced bill, which must be cancelled first.
+
+What to do: Ask your hospital administrator to cancel the bill from the payment banner of the order. Then <FlowLink id="medications/medication-dispense/cancel-dispense-order">cancel the order</FlowLink>.
+
+## Stores
+
+### Stock does not show after a delivery
+
+Why: Care adds stock at the receiving location only when that location receives each item as **Completed**. The sending location loses the stock as soon as the items are saved.
+
+What to do: Ask your hospital administrator to receive each item of the internal delivery at the receiving location. By default, only the Facility Admin role can receive items. For goods from a supplier, ask your hospital administrator to <FlowLink id="supply/purchase-delivery/receive-purchase-delivery">receive the purchase delivery</FlowLink> at the store.
+
+<Flow id="supply/supply-delivery/receive-supply-delivery" />
+
+:::info[Hospital policy]
+Care counts items received as **Damaged** in the stock, the same as **Normal** items. Decide how your stores and wards record damaged goods.
+:::
+
+### The delivery cannot be completed
+
+Why: An item is neither received nor abandoned. Or you do not hold the permission that Care checks at the sending location, which by default only the Facility Admin role holds. Care keeps **Mark as Completed** disabled, or shows "Finalise Deliveries before completing order".
+
+What to do: Ask your hospital administrator to receive each item as **Completed**, or as **Abandoned** if it did not arrive. Then ask them to complete the delivery. A role in Administration covers both locations.
+
+### Care refuses an item on an internal delivery
+
+Why: Each item must be a batch in stock at the sending location. Care shows "Insufficient stock" or "Supplied inventory item is not part of the origin or its children".
+
+What to do: <FlowLink id="supply/inventory-item/view-stock-levels">Check the stock levels</FlowLink> at the sending location. Select a batch that the sending location holds, with enough stock.
+
+### The location has no Inventory or Purchase Orders menu
+
+Why: A location shows **Pharmacy** and **Inventory** only when its **Inventory Usage** is not **None**, and **Purchase Orders** only when it is **Store**. Care shows "Inventory and pharmacy aren't available here" or "External supply isn't available here".
+
+What to do: Ask your hospital administrator to <FlowLink id="facility/location/edit-location">set the Inventory Usage of the location</FlowLink>.
+
+### Stores staff cannot record a delivery
+
+Why: By default, only the Facility Admin role can record purchase deliveries and send internal deliveries. Care refuses the save, or shows "Cannot write delivery orders".
+
+What to do: Ask your hospital administrator to <FlowLink id="supply/purchase-delivery/create-purchase-delivery">record the purchase delivery</FlowLink> or <FlowLink id="supply/supply-delivery/create-supply-delivery">send the internal delivery</FlowLink>. With the Staff role in a department of the store location, you can still create and approve purchase orders. A stock request is approved at the location that raised it.
+
+### The supplier is not in the list
+
+Why: Your Care administrator adds the suppliers.
+
+What to do: Ask your Care administrator to create the supplier.
+
+## Access and roles
+
+### A menu item is missing from the sidebar
+
+Why: Care shows some menu items only to roles that hold the permission behind them. For example, the Administrator, Pharmacist and Volunteer roles do not see **Search patients** or **Encounters**. Other items, such as **Billing** and **Settings**, show to every user.
+
+What to do: Ask your hospital administrator to give you the role that your [staff guide](./index.mdx#staff-guides) names, in your department. For a missing location menu, see [The location has no Inventory or Purchase Orders menu](#the-location-has-no-inventory-or-purchase-orders-menu).
+
+### A button shows, but Care refuses the action
+
+Why: For some actions, Care checks your role when you save. Examples are **Start Consultation**, **Administer**, **Settle & Close** and **Create Return**.
+
+What to do: Select "Open the full page" on the task's card, and read its Permissions table. Ask a colleague whose role holds that permission, or ask your hospital administrator.
+
+### You cannot give a colleague a role
+
+Why: You can give only a role whose permissions you already hold in that department, a department above it, or Administration. Care shows "User does not have permission for this action". With the default roles, only Facility Admin can give every role.
+
+What to do: Ask your hospital administrator to <FlowLink id="facility/department/add-users-to-department">add the colleague to the department</FlowLink> with that role.
+
+### You cannot create a role or delete a patient or a user
+
+Why: Roles, suppliers, and deleting a patient, a user or a facility are tasks of your Care administrator.
+
+What to do: Ask your Care administrator, who runs your Care installation.
+
+## Related
+
+- [How the hospital runs on Care](./index.mdx)
+- [Hospital administrator](./staff/hospital-administrator.mdx)

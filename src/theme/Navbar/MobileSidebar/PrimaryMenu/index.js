@@ -2,8 +2,8 @@ import React from 'react';
 import {useThemeConfig} from '@docusaurus/theme-common';
 import {useNavbarMobileSidebar} from '@docusaurus/theme-common/internal';
 import NavbarItem from '@theme/NavbarItem';
-import PlaybookNavbarBack from '@site/src/components/PlaybookNavbarBack';
-import {useActivePlaybook} from '@site/src/utils/useActivePlaybook';
+import HandbookNavbarBack from '@site/src/components/HandbookNavbarBack';
+import {useActiveHandbook} from '@site/src/utils/useActiveHandbook';
 
 function useNavbarItems() {
   return useThemeConfig().navbar.items;
@@ -11,15 +11,15 @@ function useNavbarItems() {
 
 export default function NavbarMobilePrimaryMenu() {
   const mobileSidebar = useNavbarMobileSidebar();
-  const activePlaybook = useActivePlaybook();
+  const activeHandbook = useActiveHandbook();
   const items = useNavbarItems();
 
-  if (activePlaybook) {
+  if (activeHandbook) {
     return (
       <ul className="menu__list">
         <li className="menu__list-item">
-          <PlaybookNavbarBack
-            deployment={activePlaybook}
+          <HandbookNavbarBack
+            handbook={activeHandbook}
             onNavigate={() => mobileSidebar.toggle()}
           />
         </li>

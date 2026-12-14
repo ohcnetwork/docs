@@ -1,0 +1,149 @@
+---
+sidebar_position: 7
+description: "How stores staff run the hospital store in Care 3.1: purchase orders, supplier deliveries, internal deliveries to the pharmacy and wards, stock levels and products."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+
+# Stores
+
+This guide is for the staff who run the hospital store. You order stock from suppliers, receive their deliveries, send stock to the pharmacy and the wards, and watch the stock levels. In Care, the store is a [location](/concepts/facility/location) whose inventory usage is **Store**.
+
+By default, the Staff, Doctor, Nurse and Facility Admin roles, in a department of the store location, can create and approve purchase orders. By default, only the Facility Admin role can record purchase deliveries and send internal deliveries.
+
+## Where you work in Care
+
+- **Services**: the store's service has a card for the store location. Its **View Inventory** button opens the store's **Inventory** page.
+- **Inventory** in the location sidebar: **Items** lists the stock, one row for each batch. Under **Internal Transfers**, **To Receive** and **To Dispatch** list the stock requests and the internal deliveries.
+- **External Supply** under **Inventory**: **Purchase Orders** and **Purchase Deliveries**. Only a store location shows them.
+- **Settings**, in the **Inventory** group: **Product Knowledge** and **Product**, the items and batches of your facility. By default, only the Facility Admin role can change them.
+
+## Before your first shift
+
+- Your hospital administrator gives you a role in a department of the store location. A department of a location is one linked to it or to a location that contains it, a department above it, or **Administration**.
+- Your Care administrator can also set up a role made for stores staff.
+- Your hospital administrator sets up the store: a location with the inventory usage **Store**, and a healthcare service with the Internal Type **Store** at that location.
+- The pharmacy and each ward that asks you for stock need an inventory usage other than None to raise a stock request.
+- Each item that you order needs an Active Product Knowledge. Your hospital administrator creates it.
+- Each supplier must be in Care. Ask your Care administrator to add a missing one.
+- Open the store from **Services**. Check that **Purchase Orders** shows under **External Supply**.
+
+:::info[Hospital policy]
+Decide which role your stores staff hold: Staff, Doctor, Nurse, or a role that your Care administrator creates for them. Tell your hospital administrator, who gives the roles.
+
+By default, only the Facility Admin role can record purchase deliveries and send or receive internal deliveries. Decide who does this work: the hospital administrator, or stores staff with a role that your Care administrator creates.
+:::
+
+## Your part in each journey
+
+The store has no patient journey of its own. Stock meets the journeys at the pharmacy and on the wards, and both can ask you for stock with a stock request.
+
+| Journey | Your steps |
+| --- | --- |
+| [Medicines from the pharmacy](../journeys/medicines-from-the-pharmacy.mdx) | [Variations](../journeys/medicines-from-the-pharmacy.mdx#variations): when stock is low, the pharmacy raises a stock request to you. The pharmacy's stock drops when it bills, so keep the pharmacy stocked. |
+| [Admission and ward stay](../journeys/admission-and-ward-stay.mdx) | [Give medicines](../journeys/admission-and-ward-stay.mdx#give-medicines): a ward can dispense from its own stock on the encounter, and Care reduces that stock. The ward asks you for more with a stock request. |
+
+## Your routines
+
+### Start of the day
+
+Open **To Dispatch**. Check the stock requests that wait for you. A request shows there only after the location that raised it approves it.
+
+Check the deliveries on their way to the store, under **In Transit** in <FlowLink id="supply/internal-transfers/track-incoming-stock">To Receive</FlowLink>.
+
+Check the stock of the store on **Items**. A stock below 10 shows in yellow, and an expired batch shows **Expired**.
+
+<Flow id="supply/internal-transfers/track-outgoing-stock" />
+
+<Flow id="supply/inventory-item/view-stock-levels" />
+
+### When the pharmacy or a ward asks for stock
+
+The pharmacy or the ward <FlowLink id="supply/supply-request/raise-supply-request">raises a stock request</FlowLink> and approves it. For the pharmacy, a user with the Staff, Doctor, Nurse or Facility Admin role raises it.
+
+By default, the delivery steps below need the Facility Admin role.
+
+Answer each request with an internal delivery that you create from the request. Care fills the delivery from the request, including where it goes.
+
+<FlowLink id="supply/supply-delivery/add-items-supply-delivery">Add the batches and quantities</FlowLink> that you send. The stock leaves the store as soon as you save each delivered item, not when the ward receives it.
+
+After the store approves the delivery, the receiving location receives the items. Its stock rises only then.
+
+**Mark as Completed** shows at the receiving location and needs the permission at the sending location. A role in **Administration** covers both locations.
+
+The stock request stays open after the delivery is received. The location that raised the request marks it as completed.
+
+<Flow id="supply/supply-delivery/create-supply-delivery" />
+
+<Flow id="supply/supply-delivery/receive-supply-delivery" />
+
+### When stock runs low
+
+Order the stock from a supplier with a purchase order on the store location. Check the supplier before you create the order.
+
+<FlowLink id="supply/purchase-order/add-items-purchase-order">Add the items</FlowLink>. Then approve the order. Its status changes from **Draft** to **Pending**, and the order shows **Create Delivery Order**.
+
+To send the order to the supplier on paper, <FlowLink id="supply/print-order-or-delivery">print it</FlowLink>.
+
+<Flow id="supply/purchase-order/create-purchase-order" />
+
+<Flow id="supply/purchase-order/update-purchase-order-status" />
+
+:::info[Hospital policy]
+The same permission that creates a purchase order also approves it. Decide who approves purchase orders at your hospital.
+:::
+
+### When the supplier delivers
+
+Record the goods in a purchase delivery, from the approved purchase order or on its own. By default, this needs the Facility Admin role.
+
+<FlowLink id="supply/purchase-delivery/add-items-purchase-delivery">Add the delivered items</FlowLink>, with the batch of each item. For a new batch, Care <FlowLink id="supply/product/add-product-instance">creates a new product</FlowLink> when you save the item.
+
+The stock of the store rises when the items of the approved delivery are received. Completing the delivery adds no more stock.
+
+To read or print a delivery later, <FlowLink id="supply/purchase-delivery/view-purchase-delivery">open it</FlowLink>.
+
+<Flow id="supply/purchase-delivery/create-purchase-delivery" />
+
+<Flow id="supply/purchase-delivery/receive-purchase-delivery" />
+
+:::info[Hospital policy]
+Care adds items received with the condition Damaged to the stock, the same as Normal items. Decide how the store handles damaged goods before they reach the pharmacy or a ward.
+:::
+
+### End of the day
+
+Check the **Created** tab of **Outgoing Deliveries** in **To Dispatch**. A Draft delivery reaches the receiving location once it is approved.
+
+### Products and the catalogue
+
+Product Knowledge describes an item that the hospital stocks, such as a medicine. A product is one batch of it, with its own lot number, expiry, pack size and purchase price.
+
+Your hospital administrator <FlowLink id="supply/product/add-product-to-catalog">creates the Product Knowledge</FlowLink>. Care creates each product from a purchase delivery.
+
+## Permissions you need
+
+| Task | What your role needs | Note |
+| --- | --- | --- |
+| Open the store, its lists and its stock levels | Can List Facility Locations, in a department of the location | Every default role except Volunteer holds it. |
+| Create, fill and approve a purchase order | Can Create Supply Request on Facility, in a department of the store location | Facility Admin, Staff, Doctor and Nurse hold it by default. |
+| Create, receive and complete a purchase delivery | Can Create External Supply Delivery on Facility, in a department of the store location | Only Facility Admin holds it by default. |
+| Save a new batch in a purchase delivery | Can Create Product on Facility, in **Administration**. Also Can Create Charge Item Definition on Facility when Care creates a price for it. | Only Facility Admin holds them by default. |
+| Create, approve and complete an internal delivery | Can Create Supply Delivery on Facility, in a department of the sending location | Only Facility Admin holds it by default. Receiving the items also counts at the receiving location. |
+| Create or change Product Knowledge | Can Create Product Knowledge on Facility, in **Administration** | Only Facility Admin holds it by default. |
+| Add a supplier | Your Care administrator does this | Ask your Care administrator. |
+
+## When things go wrong
+
+- The store has no **Purchase Orders**, or Care shows **External supply isn't available here**: the inventory usage of the location is not **Store**. Ask your hospital administrator to change it. See [The location has no Inventory or Purchase Orders menu](../when-things-go-wrong.mdx#the-location-has-no-inventory-or-purchase-orders-menu).
+- The supplier is not in **Vendor/Distributor**: ask your Care administrator to add it. See [The supplier is not in the list](../when-things-go-wrong.mdx#the-supplier-is-not-in-the-list).
+- A purchase delivery, an internal delivery or its items fail to save: by default, only the Facility Admin role can record them. Ask your hospital administrator to do it. See [Stores staff cannot record a delivery](../when-things-go-wrong.mdx#stores-staff-cannot-record-a-delivery).
+- The ward's stock has not changed after you sent a delivery: the delivery is still Draft, or no one has received its items. By default, only the Facility Admin role can approve the delivery and receive the items in **To Receive**. Ask your hospital administrator to do it. See [Stock does not show after a delivery](../when-things-go-wrong.mdx#stock-does-not-show-after-a-delivery).
+- Care refuses **Mark as Completed** at the receiving location: Care checks the permission at the sending location. Ask a Facility Admin in **Administration** to complete it. See [The delivery cannot be completed](../when-things-go-wrong.mdx#the-delivery-cannot-be-completed).
+
+## Related
+
+- [Medicines from the pharmacy](../journeys/medicines-from-the-pharmacy.mdx)
+- [Admission and ward stay](../journeys/admission-and-ward-stay.mdx)
+- Staff guides: [Pharmacy](./pharmacy.mdx), [Nurses](./nurses.mdx), [Hospital administrator](./hospital-administrator.mdx)
+- [When things go wrong](../when-things-go-wrong.mdx)

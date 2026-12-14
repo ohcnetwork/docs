@@ -1,0 +1,152 @@
+---
+sidebar_position: 5
+description: "How a lab or imaging test runs in a hospital on Care 3.1: the order in the encounter, the fee, the lab's request list, the specimen, the results and the report the doctor reads."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Lab and imaging tests
+
+A patient needs a laboratory test or an imaging study, and a doctor or nurse orders it in the patient's encounter as a [service request](/concepts/clinical/service-request). Billing collects the fee, and the lab collects the specimen, enters the results and approves them. The journey ends when the doctor reads the approved report in the encounter.
+
+<JourneyStrip steps={[
+  {title: 'Order the test', who: 'Doctor, nurse', to: '#order-the-test'},
+  {title: 'Collect the fee', who: 'Billing, front office', to: '#collect-the-fee'},
+  {title: 'Find the request', who: 'Lab and imaging staff', to: '#find-the-request'},
+  {title: 'Collect and process the specimen', who: 'Lab and imaging staff', to: '#collect-and-process-the-specimen'},
+  {title: 'Enter and approve the results', who: 'Lab and imaging staff', to: '#enter-and-approve-the-results'},
+  {title: 'Complete the request', who: 'Lab and imaging staff', to: '#complete-the-request'},
+  {title: 'Read and print the results', who: 'Doctor, nurse, lab and imaging staff', to: '#read-and-print-the-results'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Doctor or nurse | Orders the test in the encounter, and reads the results there | [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx) |
+| Billing and cash counter, front office | Bills the test and records the payment | [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Front office](../staff/front-office.mdx) |
+| Lab and imaging staff | Find the request, collect the specimen, enter and approve the results, and complete the request | [Laboratory and imaging](../staff/laboratory-and-imaging.mdx) |
+| Hospital administrator | Cancels a bill (invoice) that is already issued, when an order must be cancelled | [Hospital administrator](../staff/hospital-administrator.mdx) |
+
+A doctor or a nurse orders each test in the patient's encounter.
+
+By default, only the Doctor, Nurse and Facility Admin roles can do lab work in Care. Your hospital administrator gives roles in the department of the lab location. The Care administrator can also set up a role made for lab staff.
+
+## Order the test
+
+<Who>Doctor, nurse</Who>
+
+The doctor or nurse orders the test from the patient's open encounter. Care puts the request on the list of each location the test names, such as the lab, and adds its charges to the patient's account at once.
+
+<Flow id="clinical/service-request/create-a-service-request" />
+
+:::info[Hospital policy]
+By default, Care needs an encounter and an order from a doctor or nurse for every test, also for a walk-in patient who comes only for a test. Decide which doctor or nurse places these orders, and tell the front office where to send such patients.
+:::
+
+## Collect the fee
+
+<Who>Billing, front office</Who>
+
+The test's charges are already on the patient's account. Billing creates the bill from the account or from the test's request page, issues it and records the payment. When the payments equal the total of the issued bill, Care marks it Balanced, which is Care's word for paid.
+
+The lab sees each charge of the request as Paid or Unpaid on the request page.
+
+<Flow id="billing/invoice/create-invoice" />
+
+<Flow id="billing/invoice/issue-invoice" />
+
+<Flow id="billing/payment-reconciliation/record-payment" />
+
+:::info[Hospital policy]
+Decide whether the patient pays before the specimen, the results or the report. Decide whether the lab checks that the charges show Paid before it collects the specimen. Tell billing and the lab.
+
+For inpatients, decide whether each test is paid before the lab work or added to the final bill at discharge.
+:::
+
+## Find the request
+
+<Who>Lab and imaging staff</Who>
+
+The lab works from its own list of requests. It shows the requests of all patients that name this lab location. When the patient arrives, find their requests in that list.
+
+<Flow id="clinical/service-request/find-service-requests-for-a-location" />
+
+## Collect and process the specimen
+
+<Who>Lab and imaging staff</Who>
+
+Collect the specimens that the test needs. For a patient with several tests, collect the specimens of all the tests at once from the list.
+
+Record any processing steps before anyone creates the report.
+
+For a test that needs no specimen, go on to the results. For other tests, enter the results after every specimen that the test needs is collected.
+
+<Flow id="clinical/specimen/collect-a-specimen" />
+
+<Flow id="clinical/specimen/process-a-specimen" />
+
+<Flow id="clinical/specimen/find-a-specimen-by-qr-code" />
+
+## Enter and approve the results
+
+<Who>Lab and imaging staff</Who>
+
+Enter the results on the request page. The report stays Preliminary until a user approves it. Approval makes it Final. Check the results before you approve them.
+
+If the doctor has already closed the encounter, open the request from the lab's list and enter the results there.
+
+<Flow id="clinical/diagnostic-report/enter-diagnostic-report-results" />
+
+<Flow id="clinical/diagnostic-report/review-and-approve-diagnostic-report-results" />
+
+:::info[Hospital policy]
+A user who can enter results can also approve them, including results they entered. Decide who in the lab approves results, and tell the lab.
+:::
+
+## Complete the request
+
+<Who>Lab and imaging staff</Who>
+
+When every report of the request is Final, check its specimens, results and charges, then complete the request. The request moves to the **Completed** tab of the lab's list.
+
+The completion bar lists unpaid charges as a reminder. **Mark as Complete** is enabled once no report waits for approval.
+
+<Flow id="clinical/service-request/complete-a-service-request" />
+
+## Read and print the results
+
+<Who>Doctor, nurse, lab and imaging staff</Who>
+
+The doctor or nurse reads the results on the encounter's **Diagnostic Reports** tab. The Doctor, Nurse and Facility Admin roles can read them there even after the encounter is closed.
+
+The lab or the doctor prints the approved report for the patient.
+
+<Flow id="clinical/diagnostic-report/view-a-diagnostic-report" />
+
+<Flow id="clinical/diagnostic-report/print-a-diagnostic-report" />
+
+## Variations
+
+- Walk-in patient who comes only for a test: a doctor or nurse first <FlowLink id="clinical/encounter/create-encounter">creates an encounter</FlowLink>, then orders the test.
+- Test ordered on the ward or in emergency (casualty): the request reaches the lab's list in the same way. See [Admission and ward stay](./admission-and-ward-stay.mdx) and [Emergency visit](./emergency-visit.mdx).
+- Specimen that cannot be used: <FlowLink id="clinical/specimen/discard-a-specimen">discard it</FlowLink>, then collect a replacement for the same requirement.
+- Test no longer needed: <FlowLink id="clinical/service-request/cancel-a-service-request">cancel the order</FlowLink> before it is completed. Care aborts its charges at the same time.
+
+## When things go wrong
+
+- The front office cannot order a test: the Staff role cannot create service requests. Ask a doctor or nurse to order it. See [The front office cannot order a test](../when-things-go-wrong.mdx#the-front-office-cannot-order-a-test).
+- A test is not on the lab's list: the list shows one status at a time, and only requests that name this location. Check the other tabs, then ask your hospital administrator to check the test's locations. See [A test is not on the lab's list](../when-things-go-wrong.mdx#a-test-is-not-on-the-labs-list).
+- "Failed to update specimen" or "You do not have permission to write this diagnostic report": your role does not cover lab work. Ask your hospital administrator for a role that covers lab work, in the lab location's department. If no role fits, ask your Care administrator to create one. See [Lab staff cannot collect a specimen or save results](../when-things-go-wrong.mdx#lab-staff-cannot-collect-a-specimen-or-save-results).
+- Results cannot be entered from the encounter: the encounter is closed. Open the request from the lab's list instead. See [Results cannot be entered from the encounter](../when-things-go-wrong.mdx#results-cannot-be-entered-from-the-encounter).
+- "Cannot cancel charge item in a non-draft invoice" when you cancel an order: its charges are on an issued or Balanced bill. Ask a hospital administrator with the Facility Admin role to cancel the bill first. See [A test order cannot be cancelled](../when-things-go-wrong.mdx#a-test-order-cannot-be-cancelled).
+
+## Related
+
+- [Outpatient visit](./outpatient-visit.mdx)
+- [Emergency visit](./emergency-visit.mdx)
+- [Admission and ward stay](./admission-and-ward-stay.mdx)
+- [Discharge and final bill](./discharge-and-final-bill.mdx)
+- [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx)
+- Staff guides: [Laboratory and imaging](../staff/laboratory-and-imaging.mdx), [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Front office](../staff/front-office.mdx), [Hospital administrator](../staff/hospital-administrator.mdx)

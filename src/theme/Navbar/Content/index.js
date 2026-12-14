@@ -15,8 +15,8 @@ import SearchBar from '@theme/SearchBar';
 import NavbarMobileSidebarToggle from '@theme/Navbar/MobileSidebar/Toggle';
 import NavbarLogo from '@theme/Navbar/Logo';
 import NavbarSearch from '@theme/Navbar/Search';
-import PlaybookNavbarBack from '@site/src/components/PlaybookNavbarBack';
-import {useActivePlaybook} from '@site/src/utils/useActivePlaybook';
+import HandbookNavbarBack from '@site/src/components/HandbookNavbarBack';
+import {useActiveHandbook} from '@site/src/utils/useActiveHandbook';
 
 import styles from './styles.module.css';
 
@@ -68,21 +68,21 @@ function NavbarContentLayout({left, right}) {
 
 export default function NavbarContent() {
   const mobileSidebar = useNavbarMobileSidebar();
-  const activePlaybook = useActivePlaybook();
+  const activeHandbook = useActiveHandbook();
 
   const items = useNavbarItems();
   const [leftItems, rightItems] = splitNavbarItems(items);
 
   const searchBarItem = items.find((item) => item.type === 'search');
 
-  if (activePlaybook) {
+  if (activeHandbook) {
     return (
       <NavbarContentLayout
         left={
           <>
             {!mobileSidebar.disabled && <NavbarMobileSidebarToggle />}
             <NavbarLogo />
-            <PlaybookNavbarBack deployment={activePlaybook} />
+            <HandbookNavbarBack handbook={activeHandbook} />
           </>
         }
         right={

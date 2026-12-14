@@ -1,0 +1,209 @@
+---
+sidebar_position: 3
+description: "How a patient is admitted to a ward in Care 3.1 and looked after during the stay: admission, bed, account, advance, rounds, medicines, tests, transfers and notes."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Admission and ward stay
+
+This journey starts when a doctor decides to admit a patient from the outpatient clinic or the emergency (casualty), and ends when the doctor discharges the patient. In Care the whole stay is one Inpatient [encounter](/concepts/clinical/encounter), with a bed, a care team and an [account](/concepts/billing/account) that collects its charges. Discharge and the final bill (invoice) continue in [Discharge and final bill](./discharge-and-final-bill.mdx).
+
+<JourneyStrip steps={[
+  {title: 'Admit the patient', who: 'Hospital administrator, doctor or nurse', to: '#admit-the-patient'},
+  {title: 'Assign the bed and link the account', who: 'Hospital administrator', to: '#assign-the-bed-and-link-the-account'},
+  {title: 'Take the advance', who: 'Billing', to: '#take-the-advance'},
+  {title: 'Find ward patients', who: 'Nurse, doctor', to: '#find-ward-patients'},
+  {title: 'Do the ward rounds', who: 'Doctor, nurse', to: '#do-the-ward-rounds'},
+  {title: 'Give medicines', who: 'Doctor, pharmacy, nurse', to: '#give-medicines'},
+  {title: 'Order tests and read results', who: 'Doctor, nurse, laboratory', to: '#order-tests-and-read-results'},
+  {title: 'Move the patient to another bed or ward', who: 'Hospital administrator, doctor or nurse', to: '#move-the-patient-to-another-bed-or-ward'},
+  {title: 'Keep notes for the team', who: 'Doctor, nurse', to: '#keep-notes-for-the-team'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Hospital administrator | Admits with every account choice, assigns and moves beds, and links the stay to the account. By default only the Facility Admin role can do all of these. | [Hospital administrator](../staff/hospital-administrator.mdx) |
+| Doctors | Decide the admission and can admit without a bed. Do the rounds, prescribe medicines and order tests. | [Doctors](../staff/doctors.mdx) |
+| Nurses | Can admit without a bed. Record doses and forms, and can dispense ward stock from the encounter. | [Nurses](../staff/nurses.mdx) |
+| Billing and cash counter | Take the advance on the account and print the receipt. | [Billing and cash counter](../staff/billing-and-cash-counter.mdx) |
+| Pharmacy | Bill and dispense ward prescriptions from the prescription queue. | [Pharmacy](../staff/pharmacy.mdx) |
+| Laboratory and imaging | Pick up ward test orders on the Service Requests page of their location. | [Laboratory and imaging](../staff/laboratory-and-imaging.mdx) |
+| Front office | Finds or registers the patient before the admission. | [Front office](../staff/front-office.mdx) |
+
+## Admit the patient
+
+<Who>Hospital administrator (every choice), doctor or nurse (System Default, no bed)</Who>
+
+The **Admit Patient** form on Patient Home creates an Inpatient encounter that is already In Progress, with its care team, bed and account choice.
+
+By default, a doctor or a nurse can choose only **System Default** for the account, and should leave **Bed** empty. The hospital administrator assigns the bed in the next step.
+
+In **Departments and Teams**, add the departments whose staff look after the patient, so that they can open the stay.
+
+<Flow id="clinical/encounter/admit-patient" />
+
+:::info[Hospital policy]
+Decide which account choice to use for each admission. **Use Open Account** makes the stay the primary encounter of the patient's open account. **Create New Account** sets that account to Care Completed with its dues on it, and opens a new account for the stay.
+
+Care warns about dues on earlier accounts when you admit. Decide whether earlier dues are settled before the admission. Some hospitals settle the outpatient account and open a new account for each stay.
+:::
+
+:::info[Hospital policy]
+Decide who admits patients at your hospital. If a doctor or a nurse admits with **System Default**, decide who then assigns the bed and links the account, at all hours.
+
+By default, only a Facility Admin can pick a bed or another account choice at admission. If other staff must do this, ask your Care administrator about a role that allows it.
+:::
+
+## Assign the bed and link the account
+
+<Who>Hospital administrator</Who>
+
+Do this step when the admission saved no bed or no account link.
+
+Link the account early. Billing adds bed charges from the account's **Bed Charge Items** tab, which shows bed stays only for its primary encounter.
+
+If the patient has no open account, create one in the same flow. A new account has no primary encounter yet, so make the stay its primary encounter as well.
+
+<Flow id="clinical/encounter/assign-encounter-location" />
+
+<Flow id="billing/account/link-encounter-to-account" />
+
+## Take the advance
+
+<Who>Billing</Who>
+
+Billing records the advance on the account of the stay with **Advance/Receipt**, and prints the receipt for the patient.
+
+The advance sits on the account, not on a bill. It lowers the account's Amount Due at once, but no bill counts it as a payment against that bill.
+
+<Flow id="billing/payment-reconciliation/record-advance-payment" />
+
+<Flow id="billing/payment-reconciliation/print-payment-receipt" />
+
+:::info[Hospital policy]
+Decide whether billing takes an advance before the admission or the ward care, how much it is, and what happens when the patient cannot pay it.
+:::
+
+## Find ward patients
+
+<Who>Nurse, doctor</Who>
+
+Ward staff find their patients in two places. Under **Encounters & Locations**, the Inpatient list shows Planned and In Progress stays with no date filter. **Search by Location** shows each bed with the patient on it.
+
+The encounter list shows only encounters of your departments, or of the departments of the patient's bed. If a patient is missing, check the encounter's departments and bed.
+
+<Flow id="clinical/encounter/find-an-encounter" />
+
+<Flow id="facility/location/view-the-bed-board" />
+
+## Do the ward rounds
+
+<Who>Doctor, nurse</Who>
+
+On each round, fill the forms that your hospital uses for rounds on the patient's encounter.
+
+Check the latest vital signs on the **Vitals** panel of the **Overview** tab.
+
+When another doctor takes charge, <FlowLink id="clinical/care-team/modify-the-care-team">change the care team</FlowLink>, so that the encounter shows who looks after the patient. To follow values over the stay, <FlowLink id="clinical/observation/chart-observations-over-time">chart the observations</FlowLink>.
+
+<Flow id="clinical/questionnaire-response/fill-a-form" />
+
+<Flow id="clinical/observation/check-vital-signs" />
+
+:::info[Hospital policy]
+Decide which forms doctors and nurses fill on each round, and how often the ward records vital signs.
+:::
+
+## Give medicines
+
+<Who>Doctor, pharmacy, nurse</Who>
+
+The doctor prescribes on the encounter, and the pharmacist bills and dispenses it from the prescription queue, as in [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx).
+
+The nurse records each dose on the encounter, with or without a dispense first. To see every dose, open the <FlowLink id="medications/medication-administration/view-medicine-administration">medicine administration chart</FlowLink>.
+
+For ward stock, a nurse can <FlowLink id="medications/medication-dispense/dispense-medication">dispense from the encounter</FlowLink> instead. With the default roles, Care saves those dispenses as Completed and reduces the stock, but the dispense order stays Draft.
+
+<Flow id="medications/medication-request/prescribe-medication" />
+
+<Flow id="medications/medication-dispense/dispense-prescribed-medicines" />
+
+<Flow id="medications/medication-administration/administer-dose" />
+
+:::info[Hospital policy]
+The pharmacist completes the dispense once the medicine bill is Balanced. Decide whether ward medicines are paid at each dispense or at discharge.
+
+If they are paid at discharge, the pharmacist marks each medicine bill Balanced to complete the dispense. That bill stays separate from the final bill, and its unpaid amount stays in the account's Amount Due.
+:::
+
+## Order tests and read results
+
+<Who>Doctor, nurse, laboratory</Who>
+
+The doctor or nurse orders tests on the encounter. Each order appears on the Service Requests page of every location that it names, and Care adds its charges to the patient's open account at once.
+
+The doctor reads the results on the encounter's **Diagnostic Reports** tab. For the laboratory's part, see [Lab and imaging tests](./lab-and-imaging-tests.mdx).
+
+<Flow id="clinical/service-request/create-a-service-request" />
+
+<Flow id="clinical/diagnostic-report/view-a-diagnostic-report" />
+
+:::info[Hospital policy]
+Decide whether ward tests are paid before the laboratory collects the specimen, or go on the final bill.
+:::
+
+## Move the patient to another bed or ward
+
+<Who>Hospital administrator (bed), doctor or nurse (departments)</Who>
+
+When the ward asks for a move, the hospital administrator moves the patient to the new bed, as in [Assign the bed and link the account](#assign-the-bed-and-link-the-account).
+
+Each bed gets its own bed stay, which billing charges at discharge. To keep the old bed for the patient, select **Bed Hold** during the move.
+
+When another department takes over the patient, a doctor or nurse links that department to the encounter, so that its staff can open the stay.
+
+<Flow id="clinical/encounter/manage-encounter-departments" />
+
+:::info[Hospital policy]
+By default only the Facility Admin role can move a patient between beds. Decide who moves patients at all hours, and how the ward asks for a move.
+:::
+
+## Keep notes for the team
+
+<Who>Doctor, nurse</Who>
+
+Use the Notes of the encounter for messages within the ward team, such as a hand-over between shifts. Each encounter has its own list of discussions.
+
+To reply in a discussion, <FlowLink id="clinical/notes/post-a-message">post a message</FlowLink>. To read earlier ones, <FlowLink id="clinical/notes/find-discussions">find the discussions</FlowLink>.
+
+<Flow id="clinical/notes/start-a-discussion" />
+
+## Variations
+
+- From the emergency department: the admission creates a new Inpatient encounter, and the emergency encounter stays open until someone completes it. See [Emergency visit](./emergency-visit.mdx).
+- The patient can be admitted while an outpatient or emergency encounter is open. That encounter counts toward the patient's limit of open encounters, 5 by default.
+- Observation instead of a full admission: select Observation in **Type of Encounter** on the same form.
+- The patient is already admitted: Care first shows **Patient is already admitted**. Select **View Encounter** to open the stay that is already open.
+- A bed for later: on the encounter, the hospital administrator plans a bed with **Schedule for later**, or reserves one with **Add Reserved Bed**. By default, only the Facility Admin role can save these bed stays.
+- Without the admission form: the <FlowLink id="clinical/encounter/create-encounter">encounter form</FlowLink> can also create an Inpatient encounter. Then set the bed, the care team and the account from the encounter.
+
+## When things go wrong
+
+- Care shows "Patient admitted, but the bed, care team or account link could not be saved. Update them from the encounter." The admitting user lacked a permission, often a doctor or nurse who picked a bed. <FlowLink id="clinical/care-team/add-care-team-members">Add the care team</FlowLink> from the encounter. Then ask the hospital administrator to do [Assign the bed and link the account](#assign-the-bed-and-link-the-account). See [The admission has no bed or no account](../when-things-go-wrong.mdx#the-admission-has-no-bed-or-no-account).
+- Care shows "Patient already has maximum number of active encounters (5) in the facility". The patient has too many open encounters, for example an emergency encounter that nobody completed. Complete the finished encounters, then admit again. See [The patient has too many appointments or encounters](../when-things-go-wrong.mdx#the-patient-has-too-many-appointments-or-encounters).
+- A ward nurse cannot find the patient in the encounter list. The list opens on today's encounters, and shows only encounters of the nurse's departments or of the departments of the patient's bed. Open the Inpatient list, which has no date filter, or find the bed in **Search by Location**. If the patient is still missing, ask the hospital administrator to assign the patient's bed in the ward. You can also ask the doctor or the hospital administrator to add the ward's department to the encounter. See [A ward nurse cannot find the patient](../when-things-go-wrong.mdx#a-ward-nurse-cannot-find-the-patient).
+- The account's **Bed Charge Items** tab shows **No encounter associated**. The admission used **System Default**, so the stay is not the account's primary encounter. Ask the hospital administrator to link the encounter to the account. See [The Bed Charge Items tab shows No encounter associated](../when-things-go-wrong.mdx#the-bed-charge-items-tab-shows-no-encounter-associated).
+- Billing finds no account for the advance. The admission used **System Default** and the patient had no open account. Ask the hospital administrator to create one from the encounter's **Account** card, and to make the stay its primary encounter. See [Billing finds no account for the advance](../when-things-go-wrong.mdx#billing-finds-no-account-for-the-advance).
+
+## Related
+
+- [Outpatient visit](./outpatient-visit.mdx)
+- [Emergency visit](./emergency-visit.mdx)
+- [Discharge and final bill](./discharge-and-final-bill.mdx)
+- [Lab and imaging tests](./lab-and-imaging-tests.mdx)
+- [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx)
+- Staff guides: [Hospital administrator](../staff/hospital-administrator.mdx), [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Pharmacy](../staff/pharmacy.mdx), [Laboratory and imaging](../staff/laboratory-and-imaging.mdx), [Front office](../staff/front-office.mdx)

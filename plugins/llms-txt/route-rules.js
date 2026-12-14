@@ -15,7 +15,7 @@ const SITE_DIR = path.resolve(__dirname, '..', '..');
 /** Content folders on disk, and the route each one is served at. */
 const ROOTS = [
   {dir: 'versioned_docs/version-3.1', route: ''},
-  {dir: 'deployments', route: '/deployments', label: 'Playbooks', position: 5},
+  {dir: 'handbooks', route: '/handbooks', label: 'Handbooks', position: 5},
   {dir: 'deployment', route: '/deployment', label: 'Deployment', position: 6},
   {dir: 'contributing', route: '/contributing', label: 'Contributing', position: 7},
 ];
@@ -26,8 +26,8 @@ const FALLBACK_LABELS = {
   '/apps/abdm': 'ABDM',
   '/apps/ai-vision': 'AI Vision',
   '/apps/filly': 'Filly',
-  '/deployments/hmis': 'HMIS',
-  '/deployments/palliative': 'Palliative',
+  '/handbooks/hospital': 'Hospital',
+  '/handbooks/palliative': 'Palliative care',
 };
 
 /** Top-level sections in the order llms.txt lists them. */
@@ -37,7 +37,7 @@ export const SECTION_ORDER = [
   '/flows/**',
   '/references/**',
   '/apps/**',
-  '/deployments/**',
+  '/handbooks/**',
   '/deployment/**',
   '/contributing/**',
 ];

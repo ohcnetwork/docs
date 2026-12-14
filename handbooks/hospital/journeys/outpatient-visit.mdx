@@ -1,0 +1,212 @@
+---
+sidebar_position: 1
+description: "How an outpatient visit runs on Care, from the front office to the doctor and the follow-up, with who does each step and what they hand on."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Outpatient visit
+
+An outpatient comes to see a doctor and goes home the same day. The visit starts at the front office, moves through the doctor's queue to the consultation, and ends when the doctor completes the visit. Tests and medicines that the doctor orders continue in their own journeys.
+
+<JourneyStrip steps={[
+  {title: 'Find or register the patient', who: 'Front office', to: '#find-or-register-the-patient'},
+  {title: 'Book the appointment', who: 'Front office', to: '#book-the-appointment'},
+  {title: 'Give a token', who: 'Front office', to: '#give-a-token'},
+  {title: 'Collect the consultation fee', who: 'Billing, front office', to: '#collect-the-consultation-fee'},
+  {title: 'Check in the patient', who: 'Front office', to: '#check-in-the-patient'},
+  {title: 'Call the patient', who: 'Doctor, nurse', to: '#call-the-patient'},
+  {title: 'Start the consultation', who: 'Doctor, nurse', to: '#start-the-consultation'},
+  {title: 'Order tests', who: 'Doctor, nurse', to: '#order-tests'},
+  {title: 'Prescribe medicines', who: 'Doctor', to: '#prescribe-medicines'},
+  {title: 'Complete the visit', who: 'Doctor', to: '#complete-the-visit'},
+  {title: 'Book the follow-up', who: 'Front office', to: '#book-the-follow-up'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Front office | Finds or registers the patient, books the appointment, gives the token, checks the patient in and books the follow-up. | [Front office](../staff/front-office.mdx) |
+| Billing and cash counter | Creates the bill (invoice) for the consultation, issues it and records the payment. The front office can do this too. | [Billing and cash counter](../staff/billing-and-cash-counter.mdx) |
+| Doctors | Call the patient, start the consultation, record it, order tests, prescribe and complete the visit. | [Doctors](../staff/doctors.mdx) |
+| Nurses | Can call the patient, start the consultation and order tests, as the doctor does. | [Nurses](../staff/nurses.mdx) |
+| Laboratory and imaging | Receive the tests that the doctor orders. | [Laboratory and imaging](../staff/laboratory-and-imaging.mdx) |
+| Pharmacy | Receives the prescriptions. | [Pharmacy](../staff/pharmacy.mdx) |
+| Hospital administrator | Sets the consultation and revisit charges on each doctor's schedule. | [Hospital administrator](../staff/hospital-administrator.mdx) |
+
+## Find or register the patient
+
+<Who>Front office</Who>
+
+Search for the patient first, so that each person has only one record.
+
+If the search finds no one, register the patient. Care needs the name, phone, sex, date of birth or age, and address, unless your installation turns on minimal registration.
+
+Search and registration both end on Patient Home, where you book the appointment.
+
+<Flow id="clinical/patient/search-patient" />
+
+<Flow id="clinical/patient/register-patient" />
+
+## Book the appointment
+
+<Who>Front office</Who>
+
+Book the patient into a slot of the doctor's schedule from Patient Home.
+
+The booking adds the consultation charge to the patient's account at once, with the doctor as performer. Billing collects it in a later step.
+
+<Flow id="scheduling/appointment/book-appointment" />
+
+## Give a token
+
+<Who>Front office</Who>
+
+Generate the token from the appointment that you just booked. Care puts it in the doctor's Primary Queue for the date of the appointment, and an appointment can have only one token.
+
+Print the token with **Print Token** on the token card.
+
+<Flow id="scheduling/token/generate-token-for-appointment" />
+
+## Collect the consultation fee
+
+<Who>Billing, front office</Who>
+
+The appointment page lists the consultation charge as unpaid until its bill is Balanced.
+
+The fee takes three tasks: create the bill from the appointment, issue it, and record the payment. When the payments equal the bill total, Care marks the bill Balanced and the charge shows **Paid**.
+
+If your hospital uses the Cash Management plugin, start your cash session before you take cash. See [Billing and cash counter](../staff/billing-and-cash-counter.mdx#if-your-hospital-uses-the-cash-management-plugin).
+
+For the patient's slip, <FlowLink id="billing/invoice/print-invoice">print the bill</FlowLink>, or <FlowLink id="scheduling/appointment/print-appointment">print the appointment</FlowLink>, which lists its charges and paid bills.
+
+<Flow id="billing/invoice/create-invoice" />
+
+<Flow id="billing/invoice/issue-invoice" />
+
+<Flow id="billing/payment-reconciliation/record-payment" />
+
+:::info[Hospital policy]
+Decide whether the patient pays before check-in or the consultation, and tell the front office, billing and the doctors.
+:::
+
+## Check in the patient
+
+<Who>Front office</Who>
+
+Check-in moves the appointment to the **Checked-In** column of the Appointments board. Care allows it from one day before to one day after the slot starts.
+
+The doctor can start the consultation without a check-in.
+
+<Flow id="scheduling/appointment/check-in-patient" />
+
+:::info[Hospital policy]
+Check-in is optional in Care. Decide whether the front office checks in every patient, and when, for example once the fee is paid.
+:::
+
+## Call the patient
+
+<Who>Doctor, nurse</Who>
+
+The doctor or the outpatient nurse calls the next patient from the doctor's queue under **Queues**, or picks the appointment on the <FlowLink id="scheduling/appointment/find-appointments">Appointments board</FlowLink>.
+
+The board shows **Serve Next Patient** only for the service points chosen in its **Service Points** selector. Choose your service points there. If Care shows "No service points found", ask your hospital administrator to <FlowLink id="scheduling/token/set-up-service-points">set up the service points</FlowLink>.
+
+From the second patient on, the doctor can call the next patient from the encounter, without going back to the queue board.
+
+<Flow id="scheduling/token/manage-token-queue" />
+
+<Flow id="scheduling/token/serve-next-patient-from-encounter" />
+
+## Start the consultation
+
+<Who>Doctor, nurse</Who>
+
+Start the consultation from the appointment, or with **Encounter** on the queue board.
+
+If the doctor's schedule has <FlowLink id="scheduling/schedule/edit-schedule-template">encounter defaults</FlowLink> with a department and an encounter type that your installation allows, Care creates the encounter at once. It opens a form only if the defaults name one.
+
+Record the consultation in your hospital's outpatient form. Then record the diagnosis.
+
+<Flow id="scheduling/appointment/start-consultation" />
+
+<Flow id="clinical/questionnaire-response/fill-a-form" />
+
+<Flow id="clinical/condition/record-diagnosis" />
+
+## Order tests
+
+<Who>Doctor, nurse</Who>
+
+Order lab and imaging tests from the encounter.
+
+Each order adds its charges to the patient's account at once. It appears on the Service Requests page of each location that it names.
+
+Tell the patient where to pay and where to go for the tests. The rest of their path is in [Lab and imaging tests](./lab-and-imaging-tests.mdx).
+
+<Flow id="clinical/service-request/create-a-service-request" />
+
+## Prescribe medicines
+
+<Who>Doctor</Who>
+
+Prescribe from the encounter. If the patient needs a copy, print the prescription.
+
+The prescription reaches the pharmacy's prescription queue, on its Billing Pending tab. The rest is in [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx).
+
+<Flow id="medications/medication-request/prescribe-medication" />
+
+<Flow id="medications/medication-request/print-prescription" />
+
+## Complete the visit
+
+<Who>Doctor</Who>
+
+Check the notes, orders and prescription before you complete the visit.
+
+Use **Complete** on the appointment bar, which closes the encounter, the appointment and the token together.
+
+Completion leaves the patient's account and its charges as they are.
+
+<Flow id="clinical/encounter/complete-encounter" />
+
+## Book the follow-up
+
+<Who>Front office</Who>
+
+If the doctor wants to see the patient again, book the follow-up as in [Book the appointment](#book-the-appointment).
+
+Care gives the follow-up the revisit charge when the patient's last full consultation on the same schedule was paid within the schedule's revisit days. Otherwise it gives the consultation charge.
+
+The days count from the moment that the consultation's bill was marked Balanced, not from the visit.
+
+:::info[Hospital policy]
+Decide the revisit days and the revisit fee for each doctor's schedule. Without a revisit fee, a follow-up inside the revisit days gets no charge. Your hospital administrator sets both in the <FlowLink id="scheduling/schedule/set-schedule-charges">schedule charges</FlowLink>.
+:::
+
+## Variations
+
+- Walk-in without an appointment: if your installation turns it on, the front office can <FlowLink id="scheduling/token/create-token">give a token from the patient's page</FlowLink>. This token adds no charge.
+- The patient booked online: <FlowLink id="scheduling/patient-portal/handle-an-online-booking">find the appointment</FlowLink> and handle it as any other, from [Give a token](#give-a-token).
+- The doctor sees a patient who has no appointment: the doctor or the nurse <FlowLink id="clinical/encounter/create-encounter">creates the encounter</FlowLink> from Patient Home.
+- The patient does not come: <FlowLink id="scheduling/appointment/mark-appointment-no-show">mark the appointment as no-show</FlowLink>.
+- The patient cannot come at the booked time: <FlowLink id="scheduling/appointment/reschedule-appointment">reschedule the appointment</FlowLink> or <FlowLink id="scheduling/appointment/cancel-appointment">cancel it</FlowLink>. If the fee is on an Issued or Balanced bill, ask a Facility Admin to cancel that bill first.
+- The doctor admits the patient: continue with [Admission and ward stay](./admission-and-ward-stay.mdx).
+
+## When things go wrong
+
+- Cancel or reschedule fails with "Cannot cancel charge item in a non-draft invoice": the fee is on an Issued or Balanced bill. Ask a Facility Admin to cancel the bill. Then try again. The payment stays active on the cancelled bill. See [The appointment cannot be cancelled or rescheduled](../when-things-go-wrong.mdx#the-appointment-cannot-be-cancelled-or-rescheduled).
+- The front office sees "You do not have permission to create encounter" after **Start Consultation**: the Staff role cannot create encounters. Ask the doctor or the nurse to start it. See [Start Consultation fails for the front office](../when-things-go-wrong.mdx#start-consultation-fails-for-the-front-office).
+- The fee still shows unpaid after the payment: the bill is still Issued. If the payment covers the bill, select **Mark as balanced** on it. See [The bill still shows unpaid after the payment](../when-things-go-wrong.mdx#the-bill-still-shows-unpaid-after-the-payment).
+- Care refuses the encounter with "Patient already has maximum number of active encounters (5) in the facility": complete one of the patient's open encounters, or continue in one. See [The patient has too many appointments or encounters](../when-things-go-wrong.mdx#the-patient-has-too-many-appointments-or-encounters).
+- A visit was completed too early, and the restart fails: the restart limit is 0 hours by default. Ask your Care administrator whether your installation allows restarts, or record the rest in a new encounter. See [The encounter was completed too early](../when-things-go-wrong.mdx#the-encounter-was-completed-too-early).
+
+## Related
+
+- [Emergency (casualty) visit](./emergency-visit.mdx)
+- [Lab and imaging tests](./lab-and-imaging-tests.mdx)
+- [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx)
+- [Admission and ward stay](./admission-and-ward-stay.mdx)
+- Staff guides: [Front office](../staff/front-office.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx), [Laboratory and imaging](../staff/laboratory-and-imaging.mdx), [Pharmacy](../staff/pharmacy.mdx), [Hospital administrator](../staff/hospital-administrator.mdx)

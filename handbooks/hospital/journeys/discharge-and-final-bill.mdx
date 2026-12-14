@@ -1,0 +1,193 @@
+---
+sidebar_position: 4
+description: "How a ward patient is discharged in Care 3.1 and how billing closes the stay: discharge, discharge summary, bed charges, completing the encounter, the final bill, payment and closing the account."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Discharge and final bill
+
+This journey starts when the doctor decides that an admitted patient can leave. It ends when billing has collected the final bill (invoice) and closed the [account](/concepts/billing/account) of the stay. The ward tells billing when the doctor discharges the patient in the [encounter](/concepts/clinical/encounter).
+
+<JourneyStrip steps={[
+  {title: 'Discharge the patient', who: 'Doctor or nurse', to: '#discharge-the-patient'},
+  {title: 'Write the discharge summary', who: 'Doctor', to: '#write-the-discharge-summary'},
+  {title: 'Add bed and other charges', who: 'Billing', to: '#add-bed-and-other-charges'},
+  {title: 'Complete the encounter', who: 'Doctor or nurse', to: '#complete-the-encounter'},
+  {title: 'Move the account to billing', who: 'Hospital administrator', to: '#move-the-account-to-billing'},
+  {title: 'Make the final bill', who: 'Billing', to: '#make-the-final-bill'},
+  {title: 'Take the payment', who: 'Billing and cash counter', to: '#take-the-payment'},
+  {title: 'Settle and close the account', who: 'Hospital administrator', to: '#settle-and-close-the-account'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Doctors | Discharge the patient, generate the discharge summary and complete the encounter. | [Doctors](../staff/doctors.mdx) |
+| Nurses | Can discharge and complete the encounter. Tell billing that the patient is going. | [Nurses](../staff/nurses.mdx) |
+| Billing and cash counter | Add bed and other charges, make the final bill and take the payment. | [Billing and cash counter](../staff/billing-and-cash-counter.mdx) |
+| Pharmacy | Bill the ward medicines on their own bills. If your hospital collects for medicines at discharge, the pharmacy marks each medicine bill Balanced, and the unpaid part waits in the account's Amount Due. | [Pharmacy](../staff/pharmacy.mdx) |
+| Hospital administrator | Moves the account through its billing statuses, rebalances it, closes it and makes corrections. By default only the Facility Admin role can do these. | [Hospital administrator](../staff/hospital-administrator.mdx) |
+
+## Discharge the patient
+
+<Who>Doctor or nurse</Who>
+
+The doctor decides that the patient can go.
+
+The discharge records where the patient goes, when the patient left, and the advice for the patient.
+
+Discharge sets the encounter to Discharged. The encounter stays open and keeps its bed until someone completes it, so billing can still add the charges of the stay.
+
+<Flow id="clinical/encounter/discharge-patient" />
+
+:::info[Hospital policy]
+Decide how the ward tells billing that a patient is discharged, for example by a call from the nursing station. The discharge shows on the encounter as the Discharged status. Decide who checks it there.
+:::
+
+## Write the discharge summary
+
+<Who>Doctor</Who>
+
+Generate the discharge summary on the encounter before anyone completes it. After completion, by default only the Facility Admin role can generate it.
+
+The summary shows the data of the encounter at the moment Care generated it. If notes or results change after that, regenerate it. Care shows **Generate Report** only when your facility in Care has an Active Discharge Summary template.
+
+<Flow id="platform/report-template/generate-and-view-a-report" />
+
+<Flow id="platform/report-template/print-a-report" />
+
+## Add bed and other charges
+
+<Who>Billing</Who>
+
+Billing adds bed charges on the account's **Bed Charge Items** tab, one bed stay at a time, while the encounter is still open.
+
+The tab shows the bed stays of the account's primary encounter. If it shows **No encounter associated**, ask the hospital administrator to <FlowLink id="billing/account/link-encounter-to-account">link the encounter to the account</FlowLink>. If it shows **No locations**, ask them to <FlowLink id="clinical/encounter/assign-encounter-location">assign the bed</FlowLink> first.
+
+Add the other services of the stay on the **Charge Items** tab, or add a package with **Quick Add**. Care updates the account's totals when someone rebalances the account, or when a bill or a payment of the account changes.
+
+<Flow id="billing/charge-item/add-bed-charges" />
+
+<Flow id="billing/charge-item/add-charge-items" />
+
+<Flow id="billing/charge-item/quick-add-charge-items" />
+
+:::info[Hospital policy]
+Add the bed charges before anyone completes the encounter. Decide how billing tells the ward that the charges are in, and who completes the encounter after that.
+
+Also decide what billing does when an encounter is completed before its bed charges are added.
+:::
+
+## Complete the encounter
+
+<Who>Doctor or nurse</Who>
+
+Complete the encounter when the patient has left, the discharge summary is generated, and billing has added the bed charges. Completing the encounter frees the bed for the next patient.
+
+Check these three things before you complete the encounter.
+
+<Flow id="clinical/encounter/complete-encounter" />
+
+## Move the account to billing
+
+<Who>Hospital administrator</Who>
+
+Open the account of the stay from the account list, which can show only the inpatient accounts.
+
+The account's Billing Status runs Open, Care Completed, Billing and Closed. By default only the Facility Admin role can change it or rebalance the account.
+
+Once the account leaves Open, Care sends the next charge it creates by itself, such as a pharmacy bill, to another open account or a new one. Move the account on only when the ward and the pharmacy have no more charges.
+
+Rebalance the account before billing makes the final bill, so that **Total Billable** includes every charge.
+
+<Flow id="billing/account/view-account" />
+
+<Flow id="billing/account/advance-account-billing-status" />
+
+<Flow id="billing/account/rebalance-account" />
+
+:::info[Hospital policy]
+An account in Care Completed or Billing still takes new charges. Decide what each status means at your hospital, for example no more ward charges after Care Completed. Decide who moves the account.
+:::
+
+## Make the final bill
+
+<Who>Billing</Who>
+
+Create the final bill from the account. It takes the Billable charge items of the account that are on no other bill. Medicines that the pharmacy billed are already on their own bills.
+
+Check the draft, then issue it. Issuing fixes the lines of the bill and opens the payment form. To give the patient an itemised list, <FlowLink id="billing/charge-item/print-charge-items">print the charge items</FlowLink>, or <FlowLink id="billing/invoice/print-invoice">print the bill</FlowLink>.
+
+<Flow id="billing/invoice/create-invoice" />
+
+<Flow id="billing/invoice/issue-invoice" />
+
+## Take the payment
+
+<Who>Billing and cash counter</Who>
+
+Collect what the account still owes. The account's Amount Due is the billed total minus everything paid on the account, the advance included.
+
+A payment recorded against the final bill counts toward that bill. Care marks the bill Balanced by itself only when the payments against it equal its total, and the advance is not one of them.
+
+Billing can mark a bill Balanced without full payment. The unpaid part then stays in the account's Amount Due.
+
+The bill page shows **Record Payment** while the bill is Issued. For a medicine bill already marked Balanced, <FlowLink id="billing/payment-reconciliation/record-advance-payment">record the payment of its unpaid part on the account</FlowLink> with **Advance/Receipt**.
+
+If the advance was more than the bills, the account shows an overpaid amount. Refund it with a <FlowLink id="billing/payment-reconciliation/record-credit-note">credit note</FlowLink>.
+
+<Flow id="billing/payment-reconciliation/record-payment" />
+
+<Flow id="billing/invoice/mark-invoice-balanced" />
+
+<Flow id="billing/payment-reconciliation/print-payment-receipt" />
+
+:::info[Hospital policy]
+The advance lowers the account's Amount Due, and the final bill counts only the payments recorded against it. Decide how the cash counter settles a final bill after an advance. Write the rule down for every cashier.
+
+For example, record the patient's payment of the Amount Due on the account with **Advance/Receipt**. Then mark the final bill Balanced.
+:::
+
+## Settle and close the account
+
+<Who>Hospital administrator</Who>
+
+When the patient has paid, close the account with a closing reason. Care selects Closed Completed when the Amount Due is zero, and Closed Bad Debt otherwise.
+
+Care warns when money is still due or charge items are not yet billed, but it lets you close the account. By default only the Facility Admin role can close it.
+
+After the account is closed, the next charge for the patient goes to another open account of the patient, or to a new one.
+
+<Flow id="billing/account/settle-and-close-account" />
+
+:::info[Hospital policy]
+Care lets an account close with money still due. Decide who may close an account that still has dues, and which closing reason they use.
+:::
+
+## Variations
+
+- Emergency (casualty) or Observation stay: discharge only through the encounter form, with <FlowLink id="clinical/encounter/update-encounter-details">Update encounter details</FlowLink>. See [Emergency visit](./emergency-visit.mdx).
+- The patient leaves against advice or dies: select Left against advice or Expired in **Discharge Disposition**. To record a death, also <FlowLink id="clinical/patient/mark-patient-deceased">mark the patient as deceased</FlowLink>.
+- The discharge is called off before the patient leaves: on the encounter form, set **Encounter Status** back to In Progress. Care clears the discharge date and time.
+- Dues on an earlier account: when the admission opened a new account, the earlier account stays Active and Care Completed, with its own Amount Due. Settle it on its own, or <FlowLink id="billing/payment-reconciliation/transfer-payment">transfer an amount</FlowLink> between the patient's accounts.
+- A completed encounter needs a change: a <FlowLink id="clinical/encounter/restart-encounter">restart</FlowLink> works only within the time limit that your Care administrator sets, 0 hours by default. Otherwise, record the rest in a new encounter.
+
+## When things go wrong
+
+- Care shows "Invalid service resource" when billing adds bed charges. The encounter is Completed, Cancelled, Entered in error or Discontinued, and Care adds bed charges only before that. Check the encounter's status. Follow your hospital's rule in [Add bed and other charges](#add-bed-and-other-charges). See [Bed charges fail with Invalid service resource](../when-things-go-wrong.mdx#bed-charges-fail-with-invalid-service-resource).
+- The **Bed Charge Items** tab shows **No encounter associated** or **No locations**. The stay is not the account's primary encounter, or it has no bed stay. Both happen often after a doctor or nurse admits the patient. Ask the hospital administrator to link the encounter or assign the bed, as in [Add bed and other charges](#add-bed-and-other-charges). See [The Bed Charge Items tab shows No encounter associated](../when-things-go-wrong.mdx#the-bed-charge-items-tab-shows-no-encounter-associated).
+- **Total Billable** looks too low. The totals change when someone rebalances the account. Ask the hospital administrator to rebalance it. See [The account totals look wrong](../when-things-go-wrong.mdx#the-account-totals-look-wrong).
+- A late charge went to a new account. The stay's account had already left Open. If the charge items are Billable and on no bill, <FlowLink id="billing/charge-item/move-charge-items">move them</FlowLink> to the account of the stay. Move charge items only between accounts that are not Closed Completed. See [Charges went to a new account](../when-things-go-wrong.mdx#charges-went-to-a-new-account).
+- A bill or a payment is wrong. With the default settings, only the Facility Admin role can <FlowLink id="billing/invoice/cancel-invoice">cancel a bill</FlowLink> or <FlowLink id="billing/payment-reconciliation/cancel-payment">cancel a payment</FlowLink>. Cancelling a bill puts its charge items back to Billable and leaves its payments in place. See [A bill has a mistake](../when-things-go-wrong.mdx#a-bill-has-a-mistake) and [A payment has the wrong payment method](../when-things-go-wrong.mdx#a-payment-has-the-wrong-payment-method).
+
+## Related
+
+- [Admission and ward stay](./admission-and-ward-stay.mdx)
+- [Emergency visit](./emergency-visit.mdx)
+- [Outpatient visit](./outpatient-visit.mdx)
+- [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx)
+- [Lab and imaging tests](./lab-and-imaging-tests.mdx)
+- Staff guides: [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Pharmacy](../staff/pharmacy.mdx), [Hospital administrator](../staff/hospital-administrator.mdx)
