@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC_DIRS = [
     "versioned_docs/version-3.1",
     "versioned_docs/version-3.0",
-    "deployments",
+    "handbooks",
     "deployment",
     "contributing",
 ]
