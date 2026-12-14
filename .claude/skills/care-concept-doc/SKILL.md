@@ -53,7 +53,7 @@ Take the structure from `assets/concept-template.md`. In order:
 - `## Key Attributes` — a `| Components | What it captures |` table of what a reader can see or set, in screen terms; `###` sub-sections for attributes that need more, and `### Status` with the **real** statuses as en.json labels when it has statuses.
 - `## How it connects` — what it belongs to and links to, and what it is not linked to where readers might expect it. Omit it when the Definition already says it.
 - `## Permissions` — see the methodology below. This must be accurate to the code.
-- `## Related` — links (always the technical reference; 2–4 closely-related concepts; a flow/playbook if relevant).
+- `## Related` — links (always the technical reference; 2–4 closely-related concepts; a flow or a handbook page if relevant).
 
 ## Permissions: trace what the viewset actually authorizes
 
