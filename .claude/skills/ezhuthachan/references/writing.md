@@ -77,6 +77,8 @@ The pages will be translated, so the writing has to translate cleanly. That does
 - Simple words: "use" not "utilize", "start" not "initiate", "show" not "render".
 - No "will", "simply", "easily", "seamless", "powerful", "via", "e.g.", "i.e." or "etc.".
 - Labels are quoted exactly, even where they break these rules.
+- Say what the reader does, not what Care lacks. "Care has no triage screen" or "no screen in Care changes the payment method" becomes the working path: the form to use, the step to take, or whom to ask. A rule the reader must follow is a condition or an order of steps ("Cancel the bill first. Then cancel the order."). A check that Care does not make is the hospital's decision ("Decide whether the patient pays before the specimen is collected."). Quoted error messages and what a role can do by default stay: they name what the reader sees and whom to ask (14 December 2026).
+- Name screen sizes the way readers know them: "On a mobile phone", "On a computer or a tablet". Never a pixel width (14 December 2026).
 
 Keep the terms in `$S/terms.md` as you settle them: the term, what it means in one line, its label key, and the synonyms not to use. The other locale files in `care_fe/public/locale/` hold the same keys in other languages, so a translator can use the words the translated screen uses.
 
