@@ -168,7 +168,7 @@ const QuickLinks = [
     }),
     description: translate({
       id: 'homepage.quicklinks.model.description',
-      message: 'How concepts, flows, and playbooks fit together.',
+      message: 'How concepts, flows, and handbooks fit together.',
     }),
     to: '/intro',
     // Lucide: layers

@@ -27,21 +27,25 @@ const EDIT_URL = 'https://github.com/ohcnetwork/docs/tree/main/';
 const CURRENT_LOCALE = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en';
 const IS_DEFAULT_LOCALE = CURRENT_LOCALE === 'en';
 
-/** @type {Array<{id: string, label: string, path: string, routeBasePath: string, sidebarPath: string, sidebarId: string}>} */
-const CARE_DEPLOYMENTS = [
+/**
+ * Handbooks: how one kind of organisation runs on Care, day to day, built from
+ * the current release's flows. Each is its own (unversioned) docs instance.
+ * @type {Array<{id: string, label: string, path: string, routeBasePath: string, sidebarPath: string, sidebarId: string}>}
+ */
+const HANDBOOKS = [
   {
-    id: 'hmis',
-    label: 'HMIS',
-    path: 'deployments/hmis',
-    routeBasePath: 'deployments/hmis',
-    sidebarPath: './sidebarsHmis.js',
-    sidebarId: 'hmisSidebar',
+    id: 'hospital',
+    label: 'Hospital',
+    path: 'handbooks/hospital',
+    routeBasePath: 'handbooks/hospital',
+    sidebarPath: './sidebarsHospital.js',
+    sidebarId: 'hospitalSidebar',
   },
   {
     id: 'palliative',
-    label: 'Palliative',
-    path: 'deployments/palliative',
-    routeBasePath: 'deployments/palliative',
+    label: 'Palliative care',
+    path: 'handbooks/palliative',
+    routeBasePath: 'handbooks/palliative',
     sidebarPath: './sidebarsPalliative.js',
     sidebarId: 'palliativeSidebar',
   },
@@ -92,7 +96,7 @@ const config = {
   projectName: 'docs',
 
   customFields: {
-    playbookDeployments: CARE_DEPLOYMENTS.map(({id, label, routeBasePath}) => ({
+    handbooks: HANDBOOKS.map(({id, label, routeBasePath}) => ({
       id,
       label,
       routeBasePath,
@@ -165,7 +169,7 @@ const config = {
   ],
 
   plugins: [
-    ...[...CARE_DEPLOYMENTS, ...GUIDE_SECTIONS].map(
+    ...[...HANDBOOKS, ...GUIDE_SECTIONS].map(
       (instance) =>
         /** @type {import('@docusaurus/types').PluginConfig} */ ([
           '@docusaurus/plugin-content-docs',
@@ -178,6 +182,9 @@ const config = {
           },
         ])
     ),
+    // Lets handbooks show current-release flow pages without copying them:
+    // <Flow id="..."> in a handbook loads the flow page itself.
+    ['./plugins/handbook-flows/index.js', {version: '3.1'}],
     // Generates /llms.txt, /llms-full.txt and a Markdown copy of every page
     // (the page's URL + ".md") so AI agents can read the Care docs without
     // scraping HTML. See https://llmstxt.org
@@ -203,7 +210,7 @@ const config = {
             '- Concepts answer "What is…?": what each Care resource is, in plain language, and who can access it.',
             '- Flows answer "How do I…?": step-by-step tasks in the Care web app, with the permissions each task needs.',
             '- References answer "How is it built?": the Django models, API resource specs, enums and validation behind each module.',
-            '- Apps are optional add-ons that a deployment can install. Playbooks combine flows for one kind of deployment. Deployment covers self-hosting Care, and Contributing covers developing it.',
+            '- Apps are optional add-ons that a deployment can install. Handbooks show how one kind of organisation, such as a hospital, runs on Care day to day: patient journeys and staff guides built from the flows. Deployment covers self-hosting Care, and Contributing covers developing it.',
             '- Care 3.0 is no longer maintained. Its pages are under https://docs.ohc.network/3.0/ and are not listed here. Some pages are translated into Malayalam, under https://docs.ohc.network/ml/.',
             '- Where these pages and the code disagree, the code is right. The repositories are listed under Optional.',
           ].join('\n'),
@@ -225,7 +232,9 @@ const config = {
           // Generated category pages only repeat the links that llms.txt
           // already lists under each section heading.
           includeGeneratedIndex: false,
-          excludeRoutes: ['/search/**', '/ml/**', '/**/tags/**', '/**/category/**'],
+          // /deployments/ holds only redirects from the old playbook routes
+          // to /handbooks/ (src/pages/deployments); they have no content.
+          excludeRoutes: ['/search/**', '/ml/**', '/**/tags/**', '/**/category/**', '/deployments/**'],
           routeRules: buildRouteRules(),
           beforeDefaultRehypePlugins: [rehypeCleanForLlms],
           remarkPlugins: [remarkFixMarkdownLinks],
@@ -301,13 +310,13 @@ const config = {
           },
           {
             type: 'dropdown',
-            label: 'Playbooks',
+            label: 'Handbooks',
             position: 'left',
-            items: CARE_DEPLOYMENTS.map((deployment) => ({
+            items: HANDBOOKS.map((handbook) => ({
               type: 'docSidebar',
-              sidebarId: deployment.sidebarId,
-              label: deployment.label,
-              docsPluginId: deployment.id,
+              sidebarId: handbook.sidebarId,
+              label: handbook.label,
+              docsPluginId: handbook.id,
             })),
           },
           ...GUIDE_SECTIONS.map((section) => ({

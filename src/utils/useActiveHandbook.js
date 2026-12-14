@@ -2,17 +2,17 @@ import {useLocation} from '@docusaurus/router';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 /**
- * Returns the active playbook deployment when the user is on a playbook route.
+ * Returns the active handbook when the user is on a handbook route.
  * @returns {{ id: string, label: string, routeBasePath: string } | null}
  */
-export function useActivePlaybook() {
+export function useActiveHandbook() {
   const {pathname} = useLocation();
   const {siteConfig} = useDocusaurusContext();
-  const deployments = siteConfig.customFields?.playbookDeployments ?? [];
+  const handbooks = siteConfig.customFields?.handbooks ?? [];
 
   return (
-    deployments.find((deployment) =>
-      pathname.includes(`/${deployment.routeBasePath}`),
+    handbooks.find((handbook) =>
+      pathname.includes(`/${handbook.routeBasePath}`),
     ) ?? null
   );
 }
