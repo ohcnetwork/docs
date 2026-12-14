@@ -1,0 +1,184 @@
+---
+sidebar_position: 2
+description: "How an emergency (casualty) visit runs on Care, from a known or unknown patient's arrival to triage, treatment, admission or discharge, and the bill."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Emergency (casualty) visit
+
+A patient comes to the emergency (casualty) department for urgent care, known to the hospital or not. Staff find or register the patient, open an emergency encounter, triage, treat and order tests. The visit ends with admission to a ward or discharge home, and billing collects the charges from the patient's account.
+
+<JourneyStrip steps={[
+  {title: 'Find or register the patient', who: 'Front office, nurse', to: '#find-or-register-the-patient'},
+  {title: 'Open the emergency encounter', who: 'Doctor, nurse', to: '#open-the-emergency-encounter'},
+  {title: 'Triage the patient', who: 'Nurse', to: '#triage-the-patient'},
+  {title: 'Treat the patient', who: 'Doctor, nurse', to: '#treat-the-patient'},
+  {title: 'Order tests', who: 'Doctor, nurse', to: '#order-tests'},
+  {title: 'Admit or send home', who: 'Doctor, nurse, hospital administrator', to: '#admit-or-send-home'},
+  {title: 'Bill the visit', who: 'Billing', to: '#bill-the-visit'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Front office | Finds or registers the patient. | [Front office](../staff/front-office.mdx) |
+| Nurses | Register the patient if needed, open the emergency encounter, fill the triage form, set the priority and record the doses given. | [Nurses](../staff/nurses.mdx) |
+| Doctors | Open the encounter, treat, prescribe, order tests, and admit or discharge the patient. | [Doctors](../staff/doctors.mdx) |
+| Laboratory and imaging | Receive the tests ordered in the emergency department. | [Laboratory and imaging](../staff/laboratory-and-imaging.mdx) |
+| Pharmacy | Receives the prescriptions. | [Pharmacy](../staff/pharmacy.mdx) |
+| Billing and cash counter | Bills the charges from the patient's account. | [Billing and cash counter](../staff/billing-and-cash-counter.mdx) |
+| Hospital administrator | Builds the triage form, and admits with a bed and an account choice. | [Hospital administrator](../staff/hospital-administrator.mdx) |
+
+## Find or register the patient
+
+<Who>Front office, nurse</Who>
+
+Search for the patient first. If the patient is new, register them. Care needs the name, phone, sex, date of birth or age, and address, unless your installation turns on minimal registration.
+
+Register an unknown patient with the required fields, as for any patient. <FlowLink id="clinical/patient/update-patient-details">Correct the details</FlowLink> once the patient is identified.
+
+<Flow id="clinical/patient/search-patient" />
+
+<Flow id="clinical/patient/register-patient" />
+
+:::info[Hospital policy]
+Decide what staff enter in the required fields for a patient who cannot be identified. Decide who corrects the record later.
+:::
+
+## Open the emergency encounter
+
+<Who>Doctor, nurse</Who>
+
+Create the encounter from Patient Home, with **Type of Encounter** set to Emergency. Check the type before you save.
+
+The form opens with **Status** set to Planned. Set it to In Progress for a patient whom you treat now.
+
+Choose your emergency department in **Departments**, so that its staff can list and open the encounter.
+
+<Flow id="clinical/encounter/create-encounter" />
+
+:::info[Hospital policy]
+Decide how the emergency department opens encounters: from Patient Home, or from appointments on a healthcare service for the emergency department. With appointments, each booking gets the consultation or revisit charge set on that schedule, if it has one.
+:::
+
+## Triage the patient
+
+<Who>Nurse</Who>
+
+The nurse records triage on a triage form that your hospital builds, on the emergency encounter.
+
+<FlowLink id="clinical/observation/record-observations-with-a-form">Record the vital signs with a form</FlowLink>. To see them later, <FlowLink id="clinical/observation/check-vital-signs">check the Vitals panel</FlowLink>.
+
+Set the encounter's priority from the triage result, for example Emergency or Urgent.
+
+<Flow id="clinical/questionnaire-response/fill-a-form" />
+
+<Flow id="clinical/encounter/update-encounter-details" />
+
+:::info[Hospital policy]
+Decide which triage scale the emergency department uses, and which Care priority matches each level. Ask your hospital administrator to build the triage form and share it with the emergency department.
+:::
+
+## Treat the patient
+
+<Who>Doctor, nurse</Who>
+
+The doctor prescribes from the encounter, and the nurse records each dose given.
+
+A dose can be recorded without a dispense first. The prescriptions also reach the pharmacy's prescription queue.
+
+Record each procedure done in the emergency department on the encounter's Procedure form.
+
+<Flow id="medications/medication-request/prescribe-medication" />
+
+<Flow id="medications/medication-administration/administer-dose" />
+
+<Flow id="clinical/procedure/record-a-procedure" />
+
+## Order tests
+
+<Who>Doctor, nurse</Who>
+
+Order tests from the encounter. Set the priority on each urgent order.
+
+Each order adds its charges to the patient's account at once. It appears on the Service Requests page of each location that it names.
+
+The doctor reads the results on the encounter's <FlowLink id="clinical/diagnostic-report/view-a-diagnostic-report">Diagnostic Reports tab</FlowLink>. The lab's part is in [Lab and imaging tests](./lab-and-imaging-tests.mdx).
+
+<Flow id="clinical/service-request/create-a-service-request" />
+
+## Admit or send home
+
+<Who>Doctor, nurse, hospital administrator</Who>
+
+To admit, use **Admission** on Patient Home, which creates a new Inpatient encounter for the stay.
+
+After the admission, complete the emergency encounter, because it counts toward the patient's limit of open encounters, 5 by default.
+
+To send the patient home, discharge from the encounter form, not from the side panel. Then complete the encounter to close it.
+
+The ward stay continues in [Admission and ward stay](./admission-and-ward-stay.mdx).
+
+<Flow id="clinical/encounter/admit-patient" />
+
+<Flow id="clinical/encounter/discharge-patient" />
+
+<Flow id="clinical/encounter/complete-encounter" />
+
+:::info[Hospital policy]
+By default, a doctor or a nurse can admit only with **System Default** and no bed. Only a Facility Admin can pick a bed or another account choice.
+
+Decide who admits patients from the emergency department. If a doctor or a nurse admits, decide who then assigns the bed and links the encounter to an account.
+:::
+
+## Bill the visit
+
+<Who>Billing</Who>
+
+Charges from tests and medicines go to the patient's Active, Open account, whichever encounter they belong to.
+
+Billing collects the charges in four tasks: open the account, create the bill (invoice) from its billable charges, <FlowLink id="billing/invoice/issue-invoice">issue it</FlowLink>, and record the payment.
+
+To bill an emergency fee or a procedure that has no order, <FlowLink id="billing/charge-item/add-charge-items">add charge items</FlowLink> on the account.
+
+<Flow id="billing/account/view-account" />
+
+<Flow id="billing/invoice/create-invoice" />
+
+<Flow id="billing/payment-reconciliation/record-payment" />
+
+:::info[Hospital policy]
+Decide whether the patient pays before the encounter, the admission or the tests. Decide how the emergency department tells billing about a discharge.
+
+Decide whether emergency charges are paid before the patient leaves, or go on the final bill after an admission.
+
+At admission, **Use Open Account** keeps the emergency charges and the stay on one account. **Create New Account** leaves them on the old account and opens a new one for the stay. Only a Facility Admin can use these two by default. After a **System Default** admission, the stay's charges go to the patient's Active, Open account, as the emergency charges did.
+:::
+
+## Variations
+
+- The emergency department runs on appointments: the front office <FlowLink id="scheduling/appointment/book-appointment">books the patient</FlowLink> on its healthcare service. If that schedule's encounter defaults set a department and the type Emergency, and your installation allows that type, <FlowLink id="scheduling/appointment/start-consultation">Start Consultation</FlowLink> creates the emergency encounter directly.
+- The patient needs a few hours of observation: admit as an Observation encounter instead of Inpatient.
+- The patient leaves against advice: discharge with the disposition Left against advice.
+- The patient goes to another hospital: discharge with the disposition Other health care facility.
+- The patient dies: discharge with the disposition Expired, and <FlowLink id="clinical/patient/mark-patient-deceased">mark the patient as deceased</FlowLink>.
+
+## When things go wrong
+
+- The encounter has the wrong type, for example Ambulatory instead of Emergency: mark the encounter Entered in error, and create a new one with the right type. See [The encounter has the wrong type](../when-things-go-wrong.mdx#the-encounter-has-the-wrong-type).
+- To discharge an emergency encounter, use the encounter form: select **Edit**, then **Mark for discharge** in the **Discharge Patient** box. See [Discharging an emergency encounter](../when-things-go-wrong.mdx#discharging-an-emergency-encounter).
+- Admission fails with "Patient already has maximum number of active encounters (5) in the facility": open and discharged encounters count. Complete the encounters that are over, then admit again. See [The patient has too many appointments or encounters](../when-things-go-wrong.mdx#the-patient-has-too-many-appointments-or-encounters).
+- The front office sees "You do not have permission to create encounter": the Staff role cannot create encounters. Ask the doctor or the nurse to open it. See [Start Consultation fails for the front office](../when-things-go-wrong.mdx#start-consultation-fails-for-the-front-office).
+- At admission, Care disables an account choice and shows "You don't have permission to make this account change.": a doctor or a nurse can use only **System Default**. Admit with it. Then ask a Facility Admin to assign the bed and link the account. See [The admission has no bed or no account](../when-things-go-wrong.mdx#the-admission-has-no-bed-or-no-account).
+
+## Related
+
+- [Outpatient visit](./outpatient-visit.mdx)
+- [Admission and ward stay](./admission-and-ward-stay.mdx)
+- [Discharge and final bill](./discharge-and-final-bill.mdx)
+- [Lab and imaging tests](./lab-and-imaging-tests.mdx)
+- [Medicines from the pharmacy](./medicines-from-the-pharmacy.mdx)
+- Staff guides: [Nurses](../staff/nurses.mdx), [Doctors](../staff/doctors.mdx), [Front office](../staff/front-office.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Laboratory and imaging](../staff/laboratory-and-imaging.mdx), [Pharmacy](../staff/pharmacy.mdx), [Hospital administrator](../staff/hospital-administrator.mdx)

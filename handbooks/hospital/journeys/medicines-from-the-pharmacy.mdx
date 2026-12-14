@@ -1,0 +1,144 @@
+---
+sidebar_position: 6
+description: "How prescribed medicines reach the patient in a hospital on Care 3.1: the prescription, the pharmacy queue, the bill, the payment and the dispense, plus sales without a prescription and returns."
+---
+
+import Flow, {FlowLink} from '@site/src/components/Handbook/Flow';
+import JourneyStrip, {Who} from '@site/src/components/Handbook/JourneyStrip';
+
+# Medicines from the pharmacy
+
+A doctor prescribes medicines in the patient's encounter, and the patient collects them at the hospital pharmacy. The pharmacist finds the prescription in the queue, bills the medicines, collects the payment and completes the [dispense order](/concepts/medications/dispense-order). This page also covers sales without a prescription and returns.
+
+<JourneyStrip steps={[
+  {title: 'Prescribe the medicines', who: 'Doctor', to: '#prescribe-the-medicines'},
+  {title: 'Open the prescription queue', who: 'Pharmacist', to: '#open-the-prescription-queue'},
+  {title: 'Bill the medicines', who: 'Pharmacist', to: '#bill-the-medicines'},
+  {title: 'Collect the payment and complete the dispense', who: 'Pharmacist, billing and cash counter', to: '#collect-the-payment-and-complete-the-dispense'},
+  {title: 'Sell without a prescription', who: 'Hospital administrator', to: '#sell-without-a-prescription'},
+  {title: 'Take back returned medicines', who: 'Hospital administrator, pharmacist, billing', to: '#take-back-returned-medicines'},
+]} />
+
+## Who is involved
+
+| Staff | What they do in this journey | Their guide |
+| --- | --- | --- |
+| Doctor | Prescribes the medicines in the patient's encounter | [Doctors](../staff/doctors.mdx) |
+| Pharmacist | Opens the prescription queue, bills the medicines, collects the payment and completes the dispense | [Pharmacy](../staff/pharmacy.mdx) |
+| Hospital administrator | With the Facility Admin role, by default the only user who sells without a prescription or records a return | [Hospital administrator](../staff/hospital-administrator.mdx) |
+| Billing and cash counter | Takes medicine payments at the counter if your hospital decides so, and can pay out the refund of a return as a credit note | [Billing and cash counter](../staff/billing-and-cash-counter.mdx) |
+| Nurse | Gives the doses on the ward, and can dispense ward medicines from the encounter | [Nurses](../staff/nurses.mdx) |
+| Stores | Supplies stock to the pharmacy on a stock request. By default, only the Facility Admin role can dispatch the delivery. | [Stores](../staff/stores.mdx) |
+
+## Prescribe the medicines
+
+<Who>Doctor</Who>
+
+The doctor prescribes in the patient's open encounter. Each save makes one new prescription, which shows in the prescription queue of every pharmacy of your facility in Care. The doctor can also <FlowLink id="medications/medication-request/print-prescription">print the prescription</FlowLink> for the patient.
+
+<Flow id="medications/medication-request/prescribe-medication" />
+
+## Open the prescription queue
+
+<Who>Pharmacist</Who>
+
+The pharmacist works from the **Prescription Queue** of the pharmacy. It lists the prescriptions of your whole facility in Care, not only those for this pharmacy. Check the patient's prescriptions in the preview before you bill.
+
+<Flow id="medications/medication-dispense/open-prescription-queue" />
+
+<Flow id="medications/medication-dispense/preview-prescriptions" />
+
+:::info[Hospital policy]
+Every pharmacy of your facility in Care sees each prescription. If your hospital has more than one pharmacy, decide which one serves which patients, for example by the **Encounter Class** filter of the queue.
+:::
+
+## Bill the medicines
+
+<Who>Pharmacist</Who>
+
+When you bill, Care checks the stock, reduces it and creates the charges on the patient's account, before the patient pays. When the medicines have charges and the patient has an account, Care also creates and issues the bill (invoice) in the same step and opens the payment sheet.
+
+<Flow id="medications/medication-dispense/dispense-prescribed-medicines" />
+
+:::info[Hospital policy]
+Care reduces the stock when the pharmacy bills, not when the patient pays. Decide what the pharmacy does when a patient leaves without paying. Decide who cancels that order to put the stock back.
+:::
+
+## Collect the payment and complete the dispense
+
+<Who>Pharmacist, billing and cash counter</Who>
+
+Record the payment in the payment sheet. When the payments equal the total of the issued bill, Care marks the bill Balanced.
+
+If the patient pays at the cash counter, the cashier finds the issued bill and <FlowLink id="billing/payment-reconciliation/record-payment">records the payment on it</FlowLink>. The pharmacist then completes the dispense.
+
+**Complete Dispense** is enabled once every charge of the order is on a Balanced bill. Complete the dispense. Then hand the medicines to the patient.
+
+To open an order again later, <FlowLink id="medications/medication-dispense/find-dispense-order">find it in the pharmacy's dispense list</FlowLink>.
+
+<Flow id="medications/medication-dispense/complete-dispense-order" />
+
+:::info[Hospital policy]
+Decide where patients pay for medicines: at the pharmacy or at the cash counter. Tell the pharmacy and every cashier.
+
+Decide whether inpatients pay for medicines at each dispense or on the final bill at discharge. A dispense is completed after its bill is Balanced, so billing at discharge means the pharmacist marks each bill Balanced without payment.
+
+Care lets a user mark a bill Balanced without full payment, and the unpaid part stays on the account as amount due. Decide who may do this, and for which patients.
+:::
+
+## Sell without a prescription
+
+<Who>Hospital administrator (Facility Admin role)</Who>
+
+A patient asks for medicines without a prescription. **New Dispense** bills them in one of the patient's encounters, and the order is then paid and completed as in the step above.
+
+By default, only the Facility Admin role can make this sale, because it needs an encounter and the Pharmacist role cannot list or create encounters.
+
+<Flow id="medications/medication-dispense/dispense-without-prescription" />
+
+:::info[Hospital policy]
+Decide who sells medicines without a prescription. If your pharmacists do it, ask your Care administrator for a role that lets them.
+:::
+
+## Take back returned medicines
+
+<Who>Hospital administrator (Facility Admin role), pharmacist, billing</Who>
+
+A patient brings back medicines that this pharmacy dispensed. By default, only the Facility Admin role can record the return, so a pharmacist asks the hospital administrator to record it.
+
+Care puts the received items back into stock and, when the return is complete, issues a refund bill on the patient's account. The pharmacist or billing then pays the refund as a credit note.
+
+Care prices the refund at the current price of each product, which can differ from the price the patient paid. Compare the refund bill with the patient's bill before you pay out the refund.
+
+<Flow id="medications/medication-dispense/return-medicines" />
+
+<Flow id="billing/payment-reconciliation/record-credit-note" />
+
+:::info[Hospital policy]
+Care puts every item received as Completed back into stock, including items marked Damaged. Decide which returns the pharmacy accepts, who records them, and where the patient collects the refund.
+:::
+
+## Variations
+
+- Medicines for a ward patient: the ward can also <FlowLink id="medications/medication-dispense/dispense-medication">dispense from the encounter</FlowLink>. Staff, Doctor and Nurse roles can save these dispenses, but the order stays Draft. See [Admission and ward stay](./admission-and-ward-stay.mdx).
+- A prescription that the pharmacy does not bill: complete it without billing from the prescription preview, as in [Open the prescription queue](#open-the-prescription-queue).
+- Medicines to change before the order is complete: <FlowLink id="medications/medication-dispense/change-dispense-order-items">change the items of the open order</FlowLink>.
+- An order to pause or stop: <FlowLink id="medications/medication-dispense/put-dispense-order-on-hold">put it on hold</FlowLink>, or <FlowLink id="medications/medication-dispense/cancel-dispense-order">cancel it</FlowLink>. Cancelling puts the stock back. An issued or Balanced bill of the order must be cancelled first, by default by the Facility Admin role.
+- Low stock: <FlowLink id="supply/inventory-item/view-stock-levels">check the stock levels</FlowLink>, and get stock from stores with a <FlowLink id="supply/supply-request/raise-supply-request">stock request</FlowLink>. By default the Pharmacist role cannot raise one, so agree who raises it for the pharmacy: a user with the Staff, Doctor, Nurse or Facility Admin role. By default, only the Facility Admin role can dispatch and receive the delivery. Ask your hospital administrator to do both.
+
+## When things go wrong
+
+- **Complete Dispense** is disabled: a charge of the order is not on a Balanced bill. Collect the payment, or mark the bill Balanced if your hospital allows it. See [Complete Dispense is disabled](../when-things-go-wrong.mdx#complete-dispense-is-disabled).
+- **No Stock** or **Insufficient stock** while billing: the pharmacy has no stock that can be dispensed, or less than the quantity. Choose another lot, or get more stock from stores (see the low stock variation above). See also [There is not enough stock to bill the medicines](../when-things-go-wrong.mdx#there-is-not-enough-stock-to-bill-the-medicines).
+- A pharmacist sees no **Dispense Medicine** or **Create Encounter** for a sale without a prescription: the Pharmacist role cannot list or create encounters. Ask a hospital administrator with the Facility Admin role to make the sale. See [A pharmacist cannot sell without a prescription](../when-things-go-wrong.mdx#a-pharmacist-cannot-sell-without-a-prescription).
+- Care refuses **Create Return**: by default, only the Facility Admin role can record returns. Ask a hospital administrator with that role to record it. See [Care refuses Create Return](../when-things-go-wrong.mdx#care-refuses-create-return).
+- The patient leaves without paying, and the order cannot be cancelled: its bill is already issued. Ask a hospital administrator with the Facility Admin role to cancel the bill, then cancel the order. See [A dispense order cannot be cancelled](../when-things-go-wrong.mdx#a-dispense-order-cannot-be-cancelled).
+
+## Related
+
+- [Outpatient visit](./outpatient-visit.mdx)
+- [Emergency visit](./emergency-visit.mdx)
+- [Admission and ward stay](./admission-and-ward-stay.mdx)
+- [Discharge and final bill](./discharge-and-final-bill.mdx)
+- [Lab and imaging tests](./lab-and-imaging-tests.mdx)
+- Staff guides: [Pharmacy](../staff/pharmacy.mdx), [Doctors](../staff/doctors.mdx), [Nurses](../staff/nurses.mdx), [Billing and cash counter](../staff/billing-and-cash-counter.mdx), [Stores](../staff/stores.mdx), [Hospital administrator](../staff/hospital-administrator.mdx)
