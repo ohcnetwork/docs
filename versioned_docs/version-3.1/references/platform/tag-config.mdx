@@ -97,6 +97,8 @@ A tag is scoped to at most one owner — an instance-wide organization, a facili
 | `supply_request_order` |
 | `supply_delivery_order` |
 | `account` |
+| `location` |
+| `product_knowledge` |
 
 ### `TagStatus` values
 
@@ -166,6 +168,19 @@ Two `@model_validator(mode="after")` checks run before deserialization:
   - If `organization` is set, it must exist, else `ValidationError("Organization not found")`.
   - If `parent` is set, a `TagConfig` with that `external_id` **and the same `resource`** must exist (and, when `facility` is set, belong to that facility), else `ValueError("Parent tag config not found")`.
 - `validate_organizations`: a `facility_organization` without a `facility` is rejected — `ValueError("Facility Organization not allowed in instance level tag configs")`.
+
+A `@field_validator("display")` on `TagConfigBaseSpec` runs for create and update. It strips the surrounding whitespace from `display` and stores the stripped text. A `display` that is empty or only whitespace fails with `Display cannot be empty`.
+
+### Duplicate name validation
+
+`TagConfigViewSet.validate_data` rejects a second tag config with the same name in the same place. It compares `display` case-insensitively and matches on the same `resource` and the same `parent`. An update leaves the record itself out of the comparison.
+
+| Tag config | Clashes with |
+| --- | --- |
+| Instance-level (no `facility`) | Another instance-level tag config of the same `resource` and `parent` |
+| Facility-level | A tag config of the same `resource` and `parent` in that facility, or an instance-level one |
+
+A duplicate fails with `A tag config with this name already exists`. Two facilities can each hold a tag with the same name, because neither sees the other's rows.
 
 ### Server-maintained behaviour
 

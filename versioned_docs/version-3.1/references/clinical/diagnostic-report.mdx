@@ -260,6 +260,7 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | Retrieve | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | None | The detail read shape |
 | Update | `PUT` or `PATCH /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/` | `DiagnosticReportUpdateSpec` | Approval is an update with `status` `final` |
 | Enter results | `POST /api/v1/patient/{patient_external_id}/diagnostic_report/{external_id}/upsert_observations/` | `observations` list | See "Entering results" above |
+| Unique report codes | `GET /api/v1/patient/{patient_external_id}/diagnostic_report/get_unique_reports/` | None | See "Unique report codes" below |
 | Delete | None | None | No destroy action |
 
 - Successful list, retrieve, create and update calls answer HTTP 200. Create answers 200 with the new report, not 201.
@@ -278,6 +279,17 @@ All routes are under `/api/v1/`, nested under the patient. Every action sees onl
 | `offset` | Reports to skip |
 
 The list body is `count` (the total) and `results`, with no next or previous links. Without `ordering`, the list returns the newest reports first.
+
+### Unique report codes
+
+`GET .../diagnostic_report/get_unique_reports/` returns the distinct report codes of the patient. The body is a plain list of `Coding` objects, not a paginated list.
+
+- The action takes the same list filters (`status`, `encounter`, `service_request`), through the same filter backend.
+- Reports without a code are left out, and so are deleted reports.
+- Care makes the list distinct on the coding's `system` and `code` together. For each pair it keeps the coding of the newest report, so the `display` is the most recent one.
+- The action runs the same read checks as the list. A caller with "Can Read Diagnostic Report" only on a service request must send `service_request`, or Care answers 403.
+
+Use it to build a filter list of the report types that a patient actually has.
 
 ### Authorization
 

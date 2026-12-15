@@ -244,9 +244,9 @@ There is no delete endpoint.
 
 ### List filters and ordering
 
-A list request must carry `encounter` or `location`. Without either, Care refuses with "Location or encounter is required".
+A list request must carry `encounter` or `location`. Without either, Care refuses with "Location or encounter is required". This holds for a superuser too: the list has no superuser shortcut.
 
-With `location`, the list returns the requests whose locations include that location. With `encounter`, it returns that encounter's requests.
+With `location`, the list returns the requests whose locations include that location. With `encounter`, it returns that encounter's requests. With `encounter` and `show_all=true`, it returns every request of that encounter's patient in the encounter's facility, past encounters included.
 
 | Filter | Matches |
 | --- | --- |
@@ -256,7 +256,8 @@ With `location`, the list returns the requests whose locations include that loca
 | `priority` | Priority value |
 | `intent` | Intent value |
 | `do_not_perform` | The do-not-perform flag |
-| `encounter` | The encounter |
+| `encounter` | The encounter. The queryset applies it, not the filter class, so it also chooses the scope and the read check |
+| `show_all` | With `encounter`, `true` widens the list to the patient's requests in that facility. Any other value keeps the encounter's own requests. The queryset applies it |
 | `encounter_class` | The encounter's class, case-insensitive |
 | `patient` | The patient |
 | `requester` | The requester |
@@ -295,6 +296,7 @@ The plain create and `apply_activity_definition` run no status check, so a new r
 | --- | --- |
 | Each `locations` UUID must be a location of the facility | "Location with id ... not found" |
 | `healthcare_service` must be in the request's facility | "Healthcare Service must be from the same facility" |
+| `healthcare_service` must exist | 404, error type `object_not_found`, instead of a server error |
 | `requester` must be a member of the facility (plain create only) | "requester must be a member of the facility" |
 | A list needs `location` or `encounter` | "Location or encounter is required" |
 | No questionnaire may use the slug `service_request` | "Slug cannot shadow internal question types" |
@@ -315,7 +317,7 @@ A location's departments are its parent location's departments, the departments 
 | Retrieve | `can_read_service_request` | "Can Read Service Request" on the request. Refusal: "You do not have permission to read this service request" |
 | Update, `complete`, `cancel`, `set_tags`, `remove_tags`, `apply_activity_definition` | `can_write_service_request` | "Can Write Service Request on Facility" on the request. Refusal: "You do not have permission to update this service request" |
 | List by `location` | `can_list_location_service_request` | "Can Read Service Request" in the location's departments. Refusal: "You do not have permission to view service requests for this location" |
-| List by `encounter` | `can_view_service_request_for_encounter` | "Can Read Service Request" in the encounter's departments. Refusal: "You do not have permission to view service requests for this encounter" |
+| List by `encounter` | `can_view_service_request_for_encounter` | "Can Read Service Request" in the encounter's departments. The same check covers `show_all=true`, which then widens the list to the patient's requests in that facility. Refusal: "You do not have permission to view service requests for this encounter" |
 | `create_specimen`, `create_specimen_from_definition` | `can_write_specimen` on the request | "Can Create Specimen on Facility" on the request. Refusal: "You do not have permission to create a specimen for this encounter" |
 | Files with file type `service_request` | `can_read_service_request` to read, `can_write_service_request` to write | As retrieve and update |
 

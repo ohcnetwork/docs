@@ -226,9 +226,9 @@ The model defines no `save()` or `delete()` override. The behaviour below lives 
 
 - A dispense in a cancelling status refuses any update ("No updates allowed on cancelled medication dispense").
 - Care locks the old and the new order. Neither can be `abandoned` or `entered_in_error`. If another request moved the dispense to another order meanwhile, Care answers HTTP 423.
-- A change into a cancelling status on a dispense with a charge item cancels that charge item. Care takes it off its draft invoice, recalculates the invoice totals and sets the charge item to `aborted`.
+- A change into a cancelling status cancels the dispense's charge item, when it has one. Care takes the charge item off its draft invoice, recalculates the invoice totals and sets the charge item to `aborted`.
 - If the charge item is on an invoice that is not a draft, the update fails with "Cannot cancel charge item in a non-draft invoice".
-- In the same case, Care sets the request's `dispense_status` to `incomplete` and clears `authorizing_request`. Only a dispense with a charge item gets this reset.
+- On every cancellation, Care sets the request's `dispense_status` to `incomplete` and clears `authorizing_request`. A dispense with no charge item gets this reset too.
 - Care then recalculates the item's stock and applies `fully_dispensed` to the request again.
 
 ### Order cancellation
