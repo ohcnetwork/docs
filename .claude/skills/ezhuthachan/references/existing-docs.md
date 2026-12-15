@@ -16,10 +16,10 @@ These are separate, unversioned sections. A module page does not go in them:
 | --- | --- |
 | `contributing/` | How to contribute |
 | `deployment/` | How to deploy Care |
-| `deployments/hmis/`, `deployments/palliative/` | Playbooks for one deployment |
+| `handbooks/hospital/`, `handbooks/palliative/` | Handbooks: how one kind of organisation runs on Care. See `handbooks.md` |
 | `blog/` | Blog |
 
-`versioned_docs/version-<v>/intro.mdx` is the reader's map of the four layers: concepts, flows, references, playbooks. Read it. A sentence in it can be stale. The templates in `.claude/skills/` win where they disagree.
+`versioned_docs/version-<v>/intro.mdx` is the reader's map of the four layers: concepts, flows, references, handbooks. Read it. A sentence in it can be stale. The templates in `.claude/skills/` win where they disagree.
 
 ## Find a page
 
@@ -80,7 +80,7 @@ Concepts and references show up on their own: their sidebar entry is autogenerat
 
 ## What you write, and what you link
 
-You write concept and flow pages into the versioned docs. You do not write a reference page unless the user asks. You do not write a playbook. If a deployment playbook already walks through this module, link it.
+You write concept and flow pages into the versioned docs. You do not write a reference page unless the user asks. You do not write a handbook page unless the user asks for one; then read `handbooks.md`. If a handbook already walks through this module, link it.
 
 Use the heading and the terms the existing page uses, where the pinned code still supports them. One term for one thing includes the pages already on the site.
 

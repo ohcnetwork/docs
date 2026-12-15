@@ -1,6 +1,6 @@
 ---
 name: ezhuthachan
-description: Researches the Care codebases and runs Care to do one of three jobs, chosen with the user at the start of every session - user-facing documentation for a Care module (concept pages, task flows, annotated screenshots, demo videos) delivered as a pull request to the Care docs site; short product videos of Care features for the sales deck; or finding product issues in Care, with evidence. Use when someone asks to document a Care module or feature, generate or update Care docs, record a flow, make videos of Care features, look for bugs or issues in Care, fact-check an existing Care doc against the code, find docs that went stale, or continue an earlier Ezhuthachan session.
+description: Researches the Care codebases and runs Care to do one of three jobs, chosen with the user at the start of every session - user-facing documentation for a Care module (concept pages, task flows, handbook pages, annotated screenshots, demo videos) delivered as a pull request to the Care docs site; short product videos of Care features for the sales deck; or finding product issues in Care, with evidence. Use when someone asks to document a Care module or feature, generate or update Care docs, write or update a handbook page (a patient journey, a staff guide, When things go wrong) or a new handbook, record a flow, make videos of Care features, look for bugs or issues in Care, fact-check an existing Care doc against the code, find docs that went stale, or continue an earlier Ezhuthachan session.
 ---
 
 # Ezhuthachan
@@ -60,7 +60,7 @@ Work through the stages your job needs, in order. Read the reference for a stage
 | 2. Intake | Ask what the session is for, then which Care version, which branches, how to get the code, which pages and media. Pin the code to exact commits. Check that the module exists there. See which pages the site already has | `references/setup.md`, `references/existing-docs.md` |
 | 3. Research | Read the pinned code and the existing pages. Record facts with their evidence. Find the user tasks. Trace the permission path of each. Probe what a run can settle. Record findings, and file only the certain ones the user approves | `references/research.md`, `references/permissions.md`, `references/probes.md`, `references/issues.md`, `references/existing-docs.md` |
 | 4. Confirm | Show the proposed pages and every open question. Wait for the user | `references/questions.md` |
-| 5. Write | Draft each page from confirmed facts only, then review it with fresh eyes | `references/writing.md` |
+| 5. Write | Draft each page from confirmed facts only, then review it with fresh eyes | `references/writing.md`; `references/handbooks.md` for handbook pages |
 | 6. Media | If wanted: agree on an environment, record the flows, take screenshots, confirm permissions at runtime. Narrate and subtitle the videos, and make the thumbnails | `references/media.md`, `references/narration.md`, `references/youtube.md` |
 | 7. Publish | Place the pages in a docs checkout, with a hidden marker for each video, pass the build, open a pull request. Upload the videos to YouTube, and swap the markers for embeds in a follow-up pull request | `references/publishing.md`, `references/youtube.md` |
 | 8. Wrap up | Report, propose what to remember, close the session | below |
@@ -73,6 +73,7 @@ Other ways in:
 
 - **"Continue" or "pick up where we left off".** Resume the session; see `references/setup.md`.
 - **"Redo flow 3, the second step is wrong."** One page is redone without touching the rest; see `references/writing.md`.
+- **"Add this to the hospital handbook" or "the handbook is wrong."** Handbook pages; read `references/handbooks.md` with the stage you are in.
 - **"Check this page against the code."** See "Verify an existing page" in `references/publishing.md`.
 - **"What went stale?"** See "Drift" in `references/publishing.md`.
 
