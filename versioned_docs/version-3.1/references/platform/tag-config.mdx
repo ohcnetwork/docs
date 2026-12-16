@@ -97,6 +97,8 @@ A tag is scoped to at most one owner — an instance-wide organization, a facili
 | `supply_request_order` |
 | `supply_delivery_order` |
 | `account` |
+| `location` |
+| `product_knowledge` |
 
 ### `TagStatus` values
 
@@ -165,7 +167,19 @@ Two `@model_validator(mode="after")` checks run before deserialization:
   - If `facility` is set, it must exist; if `facility_organization` is also set it must belong to that facility, else `ValidationError("Facility Organization not found")`.
   - If `organization` is set, it must exist, else `ValidationError("Organization not found")`.
   - If `parent` is set, a `TagConfig` with that `external_id` **and the same `resource`** must exist (and, when `facility` is set, belong to that facility), else `ValueError("Parent tag config not found")`.
+- `validate_display`: `display` is stripped of leading and trailing whitespace and must not then be empty, else `ValueError("Display cannot be empty")`. The stripped value is what is stored.
 - `validate_organizations`: a `facility_organization` without a `facility` is rejected — `ValueError("Facility Organization not allowed in instance level tag configs")`.
+
+### Duplicate name rule
+
+Create and update both refuse a name that is already taken, with `ValidationError("A tag config with this name already exists")`. The viewset compares `display` without case, after the spec strips whitespace, within one scope. An update does not compare the record with itself.
+
+A name is taken when another tag config has the same `display`, the same `resource` and the same `parent`, and:
+
+- for a facility tag, that other tag is in the same facility or is an instance tag;
+- for an instance tag, that other tag is also an instance tag.
+
+So the same name is free for another resource type, under another parent, or in another facility. An instance tag may reuse the name of a facility tag, but not the other way round. An archived tag still holds its name; a soft-deleted one does not.
 
 ### Server-maintained behaviour
 
